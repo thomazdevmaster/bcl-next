@@ -1,3 +1,4 @@
+import { readFrame } from './frame';
 import { plainTextFromHtml } from './richText';
 import type { MediaKind, MediaPost, MediaStatus, PostBlock, SectionLayout } from './types';
 
@@ -58,15 +59,20 @@ export function createBlock(type: PostBlock['type'], blocks: PostBlock[]): PostB
   return { id, type, src: '', title: '' };
 }
 
+function attachFrame(block: PostBlock, raw: Record<string, unknown>): PostBlock {
+  const frame = readFrame(raw.frame);
+  return frame ? { ...block, frame } : block;
+}
+
 function sanitizeBlock(raw: unknown, index: number): PostBlock | null {
   if (!isRecord(raw) || typeof raw.type !== 'string') return null;
   if (!BLOCK_TYPES.includes(raw.type as PostBlock['type'])) return null;
   const id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `block-${index + 1}`;
   if (raw.type === 'text') {
-    return { id, type: 'text', text: typeof raw.text === 'string' ? raw.text : '' };
+    return attachFrame({ id, type: 'text', text: typeof raw.text === 'string' ? raw.text : '' }, raw);
   }
   if (raw.type === 'section') {
-    return {
+    return attachFrame({
       id,
       type: 'section',
       layout: sectionLayout(raw.layout),
@@ -75,17 +81,17 @@ function sanitizeBlock(raw: unknown, index: number): PostBlock | null {
       alt: typeof raw.alt === 'string' ? raw.alt : '',
       caption: typeof raw.caption === 'string' ? raw.caption : '',
       size: mediaSize(raw.size),
-    };
+    }, raw);
   }
   if (raw.type === 'image') {
-    return {
+    return attachFrame({
       id,
       type: 'image',
       src: safeMediaUrl(typeof raw.src === 'string' ? raw.src : ''),
       alt: typeof raw.alt === 'string' ? raw.alt : '',
       caption: typeof raw.caption === 'string' ? raw.caption : '',
       size: mediaSize(raw.size),
-    };
+    }, raw);
   }
   if (raw.type === 'album') {
     const layout = raw.layout === 'carousel' || raw.layout === 'thumbnails' || raw.layout === 'gallery' ? raw.layout : 'gallery';
@@ -97,29 +103,29 @@ function sanitizeBlock(raw: unknown, index: number): PostBlock | null {
           return [{ src, alt: typeof item.alt === 'string' ? item.alt : '', size: mediaSize(item.size) }];
         })
       : [];
-    return {
+    return attachFrame({
       id,
       type: 'album',
       layout,
       caption: typeof raw.caption === 'string' ? raw.caption : '',
       images,
-    };
+    }, raw);
   }
   if (raw.type === 'video') {
-    return {
+    return attachFrame({
       id,
       type: 'video',
       youtubeId: youtubeIdFromInput(typeof raw.youtubeId === 'string' ? raw.youtubeId : ''),
       src: safeMediaUrl(typeof raw.src === 'string' ? raw.src : ''),
       caption: typeof raw.caption === 'string' ? raw.caption : '',
-    };
+    }, raw);
   }
-  return {
+  return attachFrame({
     id,
     type: 'audio',
     src: safeMediaUrl(typeof raw.src === 'string' ? raw.src : ''),
     title: typeof raw.title === 'string' ? raw.title : '',
-  };
+  }, raw);
 }
 
 export function blocksFromLegacy(post: Pick<MediaPost, 'body' | 'videoUrl'>): PostBlock[] {

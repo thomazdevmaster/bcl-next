@@ -11,6 +11,8 @@ import { ReadingProgress } from '@/components/blog/ReadingProgress';
 import { ShareButtons } from '@/components/blog/ShareButtons';
 import { MusicLoader } from '@/components/MusicLoader';
 import { BlogPostCard } from '@/components/public/BlogPostCard';
+import { useAuth } from '@/contexts/AuthContext';
+import { can } from '@/core/auth/permissions';
 import { adjacentBlogPosts, outlinePostBlocks, relatedBlogPosts } from '@/domains/blog/reading';
 import { readBlocks } from '@/domains/media/blocks';
 import { apiFetch } from '@/lib/api';
@@ -23,6 +25,8 @@ const ARTICLE_ID = 'post-article';
 
 export default function BlogPostPage() {
   const params = useParams<{ slug: string }>();
+  const { isHydrated, roles, permissions } = useAuth();
+  const canEditPost = isHydrated && can(roles, 'media', 'update', permissions);
   const [posts, setPosts] = useState<MediaPost[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -95,6 +99,19 @@ export default function BlogPostPage() {
     <>
       <ReadingProgress targetId={ARTICLE_ID} />
       <article id={ARTICLE_ID} className="mx-auto w-[85%] max-w-6xl py-6 md:py-10">
+        {canEditPost ? (
+          <div className="mb-4 flex justify-end">
+            <Link
+              href={`/gestao/midias/${encodeURIComponent(String(post.id))}`}
+              className="btn-outline-primary inline-flex min-h-11 items-center gap-2 px-4 text-sm"
+            >
+              <span className="material-icons text-lg" aria-hidden>
+                edit
+              </span>
+              Editar post
+            </Link>
+          </div>
+        ) : null}
         <nav aria-label="Trilha de navegação">
           <ol className="flex min-w-0 items-center gap-1 text-sm text-[var(--muted)]">
             <li className="shrink-0">

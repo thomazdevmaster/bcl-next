@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { MusicLoader } from "@/components/MusicLoader";
 import { MediaSourceField } from "@/components/blog/MediaSourceField";
 import { PostBlocks } from "@/components/blog/PostBlocks";
+import { PostStructure, blockKindLabel } from "@/components/blog/PostStructure";
 import { RichTextEditor } from "@/components/blog/RichTextEditor";
 import {
   bodyFromBlocks,
@@ -18,6 +19,7 @@ import {
   validatePost,
   youtubeIdFromInput,
 } from "@/domains/media/blocks";
+import { withoutFrames } from "@/domains/media/frame";
 import type {
   AlbumLayout,
   MediaKind,
@@ -43,6 +45,7 @@ export function PostEditor({ postId }: PostEditorProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notifyAll, setNotifyAll] = useState(true);
+  const [openBlockId, setOpenBlockId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!postId) {
@@ -84,13 +87,20 @@ export function PostEditor({ postId }: PostEditorProps) {
     );
   };
 
-  const moveBlock = (index: number, direction: -1 | 1) => {
-    const target = index + direction;
-    if (target < 0 || target >= blocks.length) return;
+  const insertBlock = (type: PostBlock["type"]) => {
+    const created = createBlock(type, blocks);
+    const openIndex = blocks.findIndex((block) => block.id === openBlockId);
+    const at = openIndex >= 0 ? openIndex + 1 : blocks.length;
     const next = blocks.slice();
-    const [item] = next.splice(index, 1);
-    next.splice(target, 0, item);
+    next.splice(at, 0, created);
     updateBlocks(next);
+    setOpenBlockId(created.id);
+  };
+
+  const removeBlock = (id: string) => {
+    if (blocks.length <= 1) return;
+    updateBlocks(blocks.filter((block) => block.id !== id));
+    if (openBlockId === id) setOpenBlockId(null);
   };
 
   const save = async () => {
@@ -187,7 +197,7 @@ export function PostEditor({ postId }: PostEditorProps) {
         {postId ? "Editar post" : "Novo post"}
       </h1>
       <p className="mt-2 text-[var(--muted)]">
-        Os blocos abaixo aparecem na publicação na mesma ordem.
+        A estrutura lista os blocos. Abra um para editar; arraste para mudar a ordem.
       </p>
       {error ? (
         <p className="mt-4 text-sm text-[var(--destructive)]">{error}</p>
@@ -306,68 +316,33 @@ export function PostEditor({ postId }: PostEditorProps) {
         />
       </div>
 
-      <ol className="mt-8 space-y-4">
-        {blocks.map((block, index) => (
-          <li
-            key={block.id}
-            className="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4"
+      <section className="mt-8" aria-labelledby="estrutura-do-post">
+        <h2 id="estrutura-do-post" className="text-lg font-semibold">
+          Estrutura
+        </h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">
+          {blocks.length} {blocks.length === 1 ? "bloco" : "blocos"}. O novo bloco entra depois do que estiver aberto.
+        </p>
+        <div className="mt-3">
+          <PostStructure
+            blocks={blocks}
+            openId={openBlockId}
+            onOpen={setOpenBlockId}
+            onReorder={updateBlocks}
+            onRemove={removeBlock}
           >
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                {index + 1} · {blockLabel(block.type)}
-              </span>
-              <div className="flex">
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 items-center justify-center"
-                  aria-label="Subir bloco"
-                  disabled={index === 0}
-                  onClick={() => moveBlock(index, -1)}
-                >
-                  <span className="material-icons" aria-hidden>
-                    arrow_upward
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 items-center justify-center"
-                  aria-label="Descer bloco"
-                  disabled={index === blocks.length - 1}
-                  onClick={() => moveBlock(index, 1)}
-                >
-                  <span className="material-icons" aria-hidden>
-                    arrow_downward
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex h-11 w-11 items-center justify-center text-[var(--destructive)]"
-                  aria-label="Remover bloco"
-                  disabled={blocks.length <= 1}
-                  onClick={() =>
-                    updateBlocks(
-                      blocks.filter((_, blockIndex) => blockIndex !== index),
-                    )
-                  }
-                >
-                  <span className="material-icons" aria-hidden>
-                    delete
-                  </span>
-                </button>
-              </div>
-            </div>
-            <BlockFields
-              block={block}
-              onChange={(next) => {
-                const copy = blocks.slice();
-                copy[index] = next;
-                updateBlocks(copy);
-              }}
-              onError={setError}
-            />
-          </li>
-        ))}
-      </ol>
+            {(block) => (
+              <BlockFields
+                block={block}
+                onChange={(next) =>
+                  updateBlocks(blocks.map((item) => (item.id === block.id ? next : item)))
+                }
+                onError={setError}
+              />
+            )}
+          </PostStructure>
+        </div>
+      </section>
 
       <div className="mt-4 flex flex-wrap gap-2">
         {(["text", "section", "image", "album", "video", "audio"] as const).map(
@@ -376,19 +351,33 @@ export function PostEditor({ postId }: PostEditorProps) {
               key={type}
               type="button"
               className="btn-outline-primary min-h-11 px-4 text-sm"
-              onClick={() =>
-                updateBlocks([...blocks, createBlock(type, blocks)])
-              }
+              onClick={() => insertBlock(type)}
             >
-              {blockLabel(type)}
+              Adicionar {blockKindLabel(type).toLowerCase()}
             </button>
           ),
         )}
       </div>
 
       <section className="mt-10 border-t border-[var(--border)] pt-6">
-        <h2 className="text-lg font-semibold">Prévia do conteúdo</h2>
-        <PostBlocks blocks={blocks} />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-lg font-semibold">Prévia do conteúdo</h2>
+            <p className="mt-1 max-w-xl text-sm text-[var(--muted)]">
+              Arraste para o lado para colocar um bloco ao lado de outro. O canto muda a largura; a altura acompanha a foto e os blocos de baixo sobem junto. A legenda permanece logo abaixo da imagem.
+            </p>
+          </div>
+          {blocks.some((block) => block.frame) ? (
+            <button
+              type="button"
+              className="btn-outline-primary min-h-11 px-4 text-sm"
+              onClick={() => updateBlocks(withoutFrames(blocks))}
+            >
+              Restaurar fluxo
+            </button>
+          ) : null}
+        </div>
+        <PostBlocks blocks={blocks} arrange onArrange={updateBlocks} />
       </section>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--card)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -528,15 +517,6 @@ function BlockFields({
       />
     </div>
   );
-}
-
-function blockLabel(type: PostBlock["type"]): string {
-  if (type === "text") return "Texto";
-  if (type === "section") return "Seção";
-  if (type === "image") return "Foto";
-  if (type === "album") return "Álbum";
-  if (type === "video") return "Vídeo";
-  return "Áudio";
 }
 
 const SECTION_LAYOUTS: { value: SectionLayout; label: string }[] = [

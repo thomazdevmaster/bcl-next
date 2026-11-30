@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MediaPost } from '@/domains/media/types';
 import { apiFetch } from '@/lib/api';
 
+const session = vi.hoisted(() => ({
+  isHydrated: true,
+  roles: ['public'] as string[],
+  permissions: null as string[] | null,
+}));
+
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => session,
+}));
 vi.mock('@/lib/api', () => ({ apiFetch: vi.fn() }));
 vi.mock('next/navigation', () => ({ useParams: () => ({ slug: 'post-2' }) }));
 
@@ -38,6 +47,9 @@ async function renderPost() {
 describe('BlogPostPage', () => {
   beforeEach(() => {
     vi.mocked(apiFetch).mockReset();
+    session.isHydrated = true;
+    session.roles = ['public'];
+    session.permissions = null;
   });
   afterEach(cleanup);
 
@@ -55,7 +67,33 @@ describe('BlogPostPage', () => {
     const toc = screen.getByRole('navigation', { name: 'Nesta publicação' });
     expect(within(toc).getByRole('link', { name: 'Sede' }).getAttribute('href')).toBe('#secao-sede');
     expect(screen.getByRole('heading', { level: 2, name: 'Sede' }).id).toBe('secao-sede');
-    expect(document.title).toBe('Cem anos de música · Banda Carmelitana Luminarense');
+    await waitFor(() => {
+      expect(document.title).toBe('Cem anos de música · Banda Carmelitana Luminarense');
+    });
+    expect(screen.queryByRole('link', { name: 'Editar post' })).toBeNull();
+  });
+
+  it('showsTheEditLinkOnlyWhenTheSessionCanUpdatePosts', async () => {
+    vi.mocked(apiFetch).mockResolvedValue([current]);
+    session.roles = ['maestro'];
+    await renderPost();
+
+    const edit = await screen.findByRole('link', { name: 'Editar post' });
+    expect(edit.getAttribute('href')).toBe('/gestao/midias/2');
+    cleanup();
+
+    session.roles = ['musico'];
+    session.permissions = ['media:update'];
+    vi.mocked(apiFetch).mockResolvedValue([current]);
+    await renderPost();
+    expect((await screen.findByRole('link', { name: 'Editar post' })).getAttribute('href')).toBe('/gestao/midias/2');
+    cleanup();
+
+    session.isHydrated = false;
+    vi.mocked(apiFetch).mockResolvedValue([current]);
+    await renderPost();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cem anos de música' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Editar post' })).toBeNull();
   });
 
   it('linksToAdjacentAndRelatedPublishedPostsOnly', async () => {
