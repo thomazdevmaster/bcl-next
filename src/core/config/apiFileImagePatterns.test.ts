@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+
+import { allowsLocalApiImages, apiFileImagePatterns } from "./apiFileImagePatterns";
+
+describe("allowsLocalApiImages", () => {
+  it("allows the local API and keeps a public host blocked", () => {
+    expect(allowsLocalApiImages()).toBe(true);
+    expect(allowsLocalApiImages("http://localhost:8080")).toBe(true);
+    expect(allowsLocalApiImages("http://192.168.0.20:8080")).toBe(true);
+    expect(allowsLocalApiImages("https://api.bandacarmelitana.org")).toBe(false);
+    expect(allowsLocalApiImages("not a url")).toBe(false);
+  });
+});
+
+describe("apiFileImagePatterns", () => {
+  it("adds the configured public API host", () => {
+    const patterns = apiFileImagePatterns("https://api.bandacarmelitana.org");
+    expect(patterns?.some((pattern) => pattern.hostname === "api.bandacarmelitana.org" && pattern.protocol === "https")).toBe(true);
+  });
+});

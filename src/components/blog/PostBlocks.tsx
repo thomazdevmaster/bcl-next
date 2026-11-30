@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AlbumBlock } from '@/components/blog/AlbumBlock';
-import { toEditorHtml } from '@/domains/media/richText';
+import { FreeformCanvas } from '@/components/blog/FreeformCanvas';
+import { outlinePostBlocks } from '@/domains/blog/reading';
 import type { MediaSize, PostBlock, SectionLayout } from '@/domains/media/types';
 
 const IMAGE_LIMIT: Record<MediaSize, string> = {
@@ -9,7 +10,16 @@ const IMAGE_LIMIT: Record<MediaSize, string> = {
   large: 'max-h-[32rem] max-w-4xl',
 };
 
+const proseClass =
+  'post-rich-text min-w-0 text-[1.0625rem] leading-[1.75] text-[var(--foreground)] md:text-lg [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:scroll-mt-24 [&_h2]:text-2xl [&_h2]:leading-tight [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:scroll-mt-24 [&_h3]:text-xl [&_h3]:leading-snug [&_p]:mb-5 [&_li]:mb-1.5 [&>:first-child]:mt-0';
+
+const readingColumnClass = 'mx-auto w-full max-w-[68ch]';
+
 const naturalImageClass = 'mx-auto block h-auto w-auto max-w-full rounded-2xl shadow-[var(--shadow-soft)]';
+
+const fittedImageClass = 'block h-auto w-full min-w-0 rounded-2xl object-contain shadow-[var(--shadow-soft)]';
+
+const captionClass = 'mt-2 block w-0 min-w-full text-sm text-[var(--muted)]';
 
 function sectionColumns(layout: SectionLayout, size: MediaSize): string {
   if (layout === 'stack-image' || layout === 'stack-text') return 'grid-cols-1';
@@ -23,31 +33,43 @@ function sectionColumns(layout: SectionLayout, size: MediaSize): string {
   return 'md:grid-cols-2';
 }
 
-function SectionBlock({ block }: { block: Extract<PostBlock, { type: 'section' }> }) {
+function SectionBlock({
+  block,
+  html,
+  fitted = false,
+  controls = null,
+}: {
+  block: Extract<PostBlock, { type: 'section' }>;
+  html: string;
+  fitted?: boolean;
+  controls?: ReactNode;
+}) {
   const imageFirst = block.layout === 'image-text' || block.layout === 'stack-image';
-  const stacked = block.layout === 'stack-image' || block.layout === 'stack-text';
-  const text = block.text.trim() ? (
-    <div className="post-rich-text min-w-0 text-base leading-relaxed text-[var(--foreground)]" dangerouslySetInnerHTML={{ __html: toEditorHtml(block.text) }} />
+  const stacked = fitted || block.layout === 'stack-image' || block.layout === 'stack-text';
+  const text = html ? (
+    <div className={stacked && !fitted ? `${readingColumnClass} ${proseClass}` : proseClass} dangerouslySetInnerHTML={{ __html: html }} />
   ) : null;
   const image = block.src ? (
-    <figure className="m-0 min-w-0">
+    <figure className={`m-0 min-w-0 ${fitted ? 'w-full' : stacked ? 'mx-auto w-fit max-w-full' : ''}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- URLs definidos no post */}
       <img
         src={block.src}
         alt={block.alt}
         className={
-          stacked
-            ? `${naturalImageClass} ${IMAGE_LIMIT[block.size]}`
-            : 'h-auto max-h-80 w-full rounded-2xl object-cover object-center shadow-[var(--shadow-soft)]'
+          fitted
+            ? fittedImageClass
+            : stacked
+              ? `${naturalImageClass} ${IMAGE_LIMIT[block.size]}`
+              : 'h-auto max-h-80 w-full rounded-2xl object-cover object-center shadow-[var(--shadow-soft)]'
         }
       />
-      {block.caption ? <figcaption className="mt-2 text-sm text-[var(--muted)]">{block.caption}</figcaption> : null}
+      {block.caption ? <figcaption className={`${captionClass}${stacked ? ' text-center' : ''}`}>{block.caption}</figcaption> : null}
     </figure>
   ) : null;
 
   return (
-    <section>
-      <div className={`grid items-center gap-6 ${sectionColumns(block.layout, block.size)}`}>
+    <section data-frame-content className={`relative ${fitted ? 'w-full' : 'mx-auto w-full max-w-4xl'}`}>
+      <div className={`grid items-center gap-6 ${fitted ? 'grid-cols-1' : sectionColumns(block.layout, block.size)}`}>
         {imageFirst ? (
           <>
             {image}
@@ -60,14 +82,15 @@ function SectionBlock({ block }: { block: Extract<PostBlock, { type: 'section' }
           </>
         )}
       </div>
+      {controls}
     </section>
   );
 }
 
-function VideoFigure({ block }: { block: Extract<PostBlock, { type: 'video' }> }) {
+function VideoFigure({ block, controls = null }: { block: Extract<PostBlock, { type: 'video' }>; controls?: ReactNode }) {
   if (block.youtubeId) {
     return (
-      <figure className="m-0 min-w-0">
+      <figure data-frame-content className="relative m-0 min-w-0">
         <div className="aspect-video overflow-hidden rounded-2xl bg-black">
           <iframe
             src={`https://www.youtube.com/embed/${block.youtubeId}`}
@@ -77,25 +100,45 @@ function VideoFigure({ block }: { block: Extract<PostBlock, { type: 'video' }> }
             allowFullScreen
           />
         </div>
-        {block.caption ? <figcaption className="mt-2 text-sm text-[var(--muted)]">{block.caption}</figcaption> : null}
+        {block.caption ? <figcaption className={captionClass}>{block.caption}</figcaption> : null}
+        {controls}
       </figure>
     );
   }
   if (!block.src) return null;
   return (
-    <figure className="m-0 min-w-0">
+    <figure data-frame-content className="relative m-0 min-w-0">
       <video src={block.src} controls className="aspect-video w-full rounded-2xl bg-black object-contain" />
-      {block.caption ? <figcaption className="mt-2 text-sm text-[var(--muted)]">{block.caption}</figcaption> : null}
+      {block.caption ? <figcaption className={captionClass}>{block.caption}</figcaption> : null}
+      {controls}
     </figure>
   );
 }
 
-export function PostBlocks({ blocks }: { blocks: PostBlock[] }) {
+export function PostBlocks({
+  blocks,
+  arrange = false,
+  onArrange,
+}: {
+  blocks: PostBlock[];
+  arrange?: boolean;
+  onArrange?: (blocks: PostBlock[]) => void;
+}) {
+  const { html } = outlinePostBlocks(blocks);
+  const placed = blocks.some((block) => block.frame);
+  if (arrange || placed) {
+    return (
+      <FreeformCanvas blocks={blocks} arrange={arrange} onArrange={onArrange}>
+        {(block, fitted, controls) => <SingleBlock block={block} html={html.get(block.id) ?? ''} fitted={fitted} controls={controls} />}
+      </FreeformCanvas>
+    );
+  }
+
   const rendered: ReactNode[] = [];
   for (let index = 0; index < blocks.length; index += 1) {
     const block = blocks[index];
     if (block.type !== 'video') {
-      rendered.push(<SingleBlock key={block.id} block={block} />);
+      rendered.push(<SingleBlock key={block.id} block={block} html={html.get(block.id) ?? ''} />);
       continue;
     }
     const videos: Extract<PostBlock, { type: 'video' }>[] = [];
@@ -116,44 +159,67 @@ export function PostBlocks({ blocks }: { blocks: PostBlock[] }) {
   return <div className="mt-8 space-y-8">{rendered}</div>;
 }
 
-function SingleBlock({ block }: { block: PostBlock }) {
+function SingleBlock({
+  block,
+  html,
+  fitted = false,
+  controls = null,
+}: {
+  block: PostBlock;
+  html: string;
+  fitted?: boolean;
+  controls?: ReactNode;
+}) {
   if (block.type === 'text') {
-    if (!block.text.trim()) return null;
+    if (!html) return null;
     return (
-      <div
-        className="post-rich-text text-base leading-relaxed text-[var(--foreground)]"
-        dangerouslySetInnerHTML={{ __html: toEditorHtml(block.text) }}
-      />
+      <div data-frame-content className={`relative ${fitted ? 'w-full' : readingColumnClass}`}>
+        <div className={proseClass} dangerouslySetInnerHTML={{ __html: html }} />
+        {controls}
+      </div>
     );
   }
 
   if (block.type === 'section') {
-    if (!block.text.trim() && !block.src) return null;
-    return <SectionBlock block={block} />;
+    if (!html && !block.src) return null;
+    return <SectionBlock block={block} html={html} fitted={fitted} controls={controls} />;
   }
 
   if (block.type === 'image') {
     if (!block.src) return null;
     return (
-      <figure className="m-0">
+      <figure data-frame-content className={`relative m-0 ${fitted ? 'w-full' : 'mx-auto w-fit max-w-full'}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- URLs definidos no post */}
-        <img src={block.src} alt={block.alt} className={`${naturalImageClass} ${IMAGE_LIMIT[block.size]}`} />
-        {block.caption ? <figcaption className="mt-2 text-sm text-[var(--muted)]">{block.caption}</figcaption> : null}
+        <img src={block.src} alt={block.alt} className={fitted ? fittedImageClass : `${naturalImageClass} ${IMAGE_LIMIT[block.size]}`} />
+        {block.caption ? <figcaption className={`${captionClass} text-center`}>{block.caption}</figcaption> : null}
+        {controls}
       </figure>
     );
   }
 
   if (block.type === 'album') {
-    return <AlbumBlock images={block.images} layout={block.layout} caption={block.caption} />;
+    return (
+      <div data-frame-content className={`relative ${fitted ? 'w-full' : 'mx-auto w-full max-w-4xl'}`}>
+        <AlbumBlock images={block.images} layout={block.layout} caption={block.caption} />
+        {controls}
+      </div>
+    );
   }
 
-  if (block.type === 'video') return <VideoFigure block={block} />;
+  if (block.type === 'video') {
+    return (
+      <div className={fitted ? 'w-full' : 'mx-auto w-full max-w-3xl'}>
+        <VideoFigure block={block} controls={controls} />
+      </div>
+    );
+  }
 
   if (!block.src) return null;
   return (
-    <figure className="m-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <figure data-frame-content className={`relative m-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 ${fitted ? 'w-full' : readingColumnClass}`}>
       {block.title ? <figcaption className="mb-2 text-sm font-medium">{block.title}</figcaption> : null}
       <audio src={block.src} controls className="w-full" />
+      {controls}
     </figure>
   );
 }

@@ -13,13 +13,21 @@ export interface AlbumImage {
   size: MediaSize;
 }
 
-export type PostBlock =
+/** Posição livre na página. x e w são % da largura; y é a distância do topo na mesma unidade da largura. */
+export interface BlockFrame {
+  x: number;
+  y: number;
+  w: number;
+}
+
+export type PostBlock = (
   | { id: string; type: 'text'; text: string }
   | { id: string; type: 'section'; layout: SectionLayout; text: string; src: string; alt: string; caption: string; size: MediaSize }
   | { id: string; type: 'image'; src: string; alt: string; caption: string; size: MediaSize }
   | { id: string; type: 'album'; layout: AlbumLayout; caption: string; images: AlbumImage[] }
   | { id: string; type: 'video'; youtubeId: string; src: string; caption: string }
-  | { id: string; type: 'audio'; src: string; title: string };
+  | { id: string; type: 'audio'; src: string; title: string }
+) & { frame?: BlockFrame };
 
 export interface MediaPost extends Auditable {
   id: EntityId;
