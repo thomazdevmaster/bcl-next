@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Presentation } from "@/domains/presentations/types";
-import { formatPresentationWhen } from "@/lib/publicPortal";
+import {
+  formatPresentationWhen,
+  presentationDateParts,
+} from "@/lib/publicPortal";
 
 import { CompactPresentationEventCard } from "./CompactPresentationEventCard";
 import { PresentationTypeBadge } from "./PresentationTypeBadge";
@@ -10,19 +13,80 @@ import { PresentationTypeBadge } from "./PresentationTypeBadge";
 interface PresentationEventCardProps {
   event: Presentation;
   compact?: boolean;
+  featured?: boolean;
   layout?: "default" | "home";
 }
 
 export function PresentationEventCard({
   event,
   compact = false,
+  featured = false,
   layout = "default",
 }: PresentationEventCardProps) {
+  if (compact && featured && layout === "home") {
+    return <HomeFeaturedEventCard event={event} />;
+  }
+
   if (compact) {
     return <CompactPresentationEventCard event={event} layout={layout} />;
   }
 
   return <FullPresentationEventCard event={event} />;
+}
+
+function HomeFeaturedEventCard({ event }: { event: Presentation }) {
+  const when = presentationDateParts(event.startsAt);
+
+  return (
+    <Link
+      href="/agenda"
+      className="group grid min-h-11 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] no-underline shadow-[var(--shadow-soft)] hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)] md:grid-cols-[minmax(11rem,0.72fr)_minmax(0,1.28fr)]"
+    >
+      <div className="relative min-h-44 bg-[var(--accent)] md:min-h-72">
+        {event.coverUrl ? (
+          <Image
+            src={event.coverUrl}
+            alt=""
+            fill
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+            sizes="(max-width: 768px) 100vw, 40vw"
+          />
+        ) : (
+          <div className="flex h-full min-h-44 flex-col items-center justify-center px-4 text-[var(--color-brand-strong)] md:min-h-72">
+            <p className="text-sm font-bold uppercase tracking-[0.16em]">
+              {when.month}
+            </p>
+            <p className="text-6xl font-extrabold leading-none tracking-tight">
+              {when.day}
+            </p>
+            <p className="mt-2 text-base font-semibold">{when.time}</p>
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col justify-center p-5 sm:p-8">
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--color-brand-strong)]">
+          Próximo compromisso
+        </p>
+        <p className="mt-3 text-sm font-medium text-[var(--foreground)]">
+          {formatPresentationWhen(event.startsAt)}
+        </p>
+        <h3 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-[var(--foreground)] group-hover:text-[var(--color-brand-strong)] sm:text-3xl">
+          {event.title}
+        </h3>
+        <p className="mt-2 text-base text-[var(--muted)]">{event.venue}</p>
+        <PresentationTypeBadge eventType={event.eventType} />
+        <span className="mt-6 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--color-brand-strong)]">
+          Ver na agenda
+          <span
+            className="material-icons text-lg transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+            aria-hidden
+          >
+            arrow_forward
+          </span>
+        </span>
+      </div>
+    </Link>
+  );
 }
 
 function FullPresentationEventCard({ event }: { event: Presentation }) {
