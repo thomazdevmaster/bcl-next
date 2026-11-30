@@ -1,13 +1,14 @@
 import type { NextConfig } from "next";
 
 import { LEGACY_ROUTE_REDIRECTS } from "./src/core/navigation/legacyRouteRedirects";
-import { apiFileImagePatterns } from "./src/core/config/apiFileImagePatterns";
+import { allowsLocalApiImages, apiFileImagePatterns } from "./src/core/config/apiFileImagePatterns";
 
 const nextConfig: NextConfig = {
   // Standalone é para imagem Docker. A Vercel define VERCEL=1 e usa o próprio output.
   ...(process.env.VERCEL ? {} : { output: "standalone" as const }),
   images: {
     remotePatterns: apiFileImagePatterns(process.env.NEXT_PUBLIC_API_URL),
+    dangerouslyAllowLocalIP: allowsLocalApiImages(process.env.NEXT_PUBLIC_API_URL),
   },
   // Sem isso o Next bloqueia /_next/* quando o celular acessa o dev server
   // pelo IP da rede local, o React não hidrata e os onClick não respondem.

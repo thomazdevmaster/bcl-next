@@ -72,8 +72,8 @@ export function AlbumBlock({ images, layout, caption }: AlbumBlockProps) {
             setPaused(false);
           }}
         >
-          <div className="mx-auto w-full max-w-4xl overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-soft)]">
-            <div className="relative aspect-video">
+          <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-soft)]">
+            <div className="relative h-72 sm:h-80">
               <CarouselTrack
                 photos={photos}
                 index={Math.min(index, photos.length - 1)}
@@ -310,7 +310,7 @@ function CarouselTrack({
             key={`${image.src}-${slideIndex}`}
             src={image.src}
             alt={image.alt}
-            className="h-full min-w-full shrink-0 basis-full object-cover"
+            className="h-full min-w-full shrink-0 basis-full object-contain"
           />
         ))}
       </div>

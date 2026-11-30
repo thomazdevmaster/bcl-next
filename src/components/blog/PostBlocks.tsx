@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlbumBlock } from '@/components/blog/AlbumBlock';
-import { toEditorHtml } from '@/domains/media/richText';
+import { outlinePostBlocks } from '@/domains/blog/reading';
 import type { MediaSize, PostBlock, SectionLayout } from '@/domains/media/types';
 
 const IMAGE_LIMIT: Record<MediaSize, string> = {
@@ -8,6 +8,11 @@ const IMAGE_LIMIT: Record<MediaSize, string> = {
   medium: 'max-h-80 max-w-xl',
   large: 'max-h-[32rem] max-w-4xl',
 };
+
+const proseClass =
+  'post-rich-text min-w-0 text-[1.0625rem] leading-[1.75] text-[var(--foreground)] md:text-lg [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:scroll-mt-24 [&_h2]:text-2xl [&_h2]:leading-tight [&_h2]:tracking-tight [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:scroll-mt-24 [&_h3]:text-xl [&_h3]:leading-snug [&_p]:mb-5 [&_li]:mb-1.5 [&>:first-child]:mt-0';
+
+const readingColumnClass = 'mx-auto w-full max-w-[68ch]';
 
 const naturalImageClass = 'mx-auto block h-auto w-auto max-w-full rounded-2xl shadow-[var(--shadow-soft)]';
 
@@ -23,11 +28,11 @@ function sectionColumns(layout: SectionLayout, size: MediaSize): string {
   return 'md:grid-cols-2';
 }
 
-function SectionBlock({ block }: { block: Extract<PostBlock, { type: 'section' }> }) {
+function SectionBlock({ block, html }: { block: Extract<PostBlock, { type: 'section' }>; html: string }) {
   const imageFirst = block.layout === 'image-text' || block.layout === 'stack-image';
   const stacked = block.layout === 'stack-image' || block.layout === 'stack-text';
-  const text = block.text.trim() ? (
-    <div className="post-rich-text min-w-0 text-base leading-relaxed text-[var(--foreground)]" dangerouslySetInnerHTML={{ __html: toEditorHtml(block.text) }} />
+  const text = html ? (
+    <div className={stacked ? `${readingColumnClass} ${proseClass}` : proseClass} dangerouslySetInnerHTML={{ __html: html }} />
   ) : null;
   const image = block.src ? (
     <figure className="m-0 min-w-0">
@@ -46,7 +51,7 @@ function SectionBlock({ block }: { block: Extract<PostBlock, { type: 'section' }
   ) : null;
 
   return (
-    <section>
+    <section className="mx-auto w-full max-w-4xl">
       <div className={`grid items-center gap-6 ${sectionColumns(block.layout, block.size)}`}>
         {imageFirst ? (
           <>
@@ -91,11 +96,12 @@ function VideoFigure({ block }: { block: Extract<PostBlock, { type: 'video' }> }
 }
 
 export function PostBlocks({ blocks }: { blocks: PostBlock[] }) {
+  const { html } = outlinePostBlocks(blocks);
   const rendered: ReactNode[] = [];
   for (let index = 0; index < blocks.length; index += 1) {
     const block = blocks[index];
     if (block.type !== 'video') {
-      rendered.push(<SingleBlock key={block.id} block={block} />);
+      rendered.push(<SingleBlock key={block.id} block={block} html={html.get(block.id) ?? ''} />);
       continue;
     }
     const videos: Extract<PostBlock, { type: 'video' }>[] = [];
@@ -116,20 +122,15 @@ export function PostBlocks({ blocks }: { blocks: PostBlock[] }) {
   return <div className="mt-8 space-y-8">{rendered}</div>;
 }
 
-function SingleBlock({ block }: { block: PostBlock }) {
+function SingleBlock({ block, html }: { block: PostBlock; html: string }) {
   if (block.type === 'text') {
-    if (!block.text.trim()) return null;
-    return (
-      <div
-        className="post-rich-text text-base leading-relaxed text-[var(--foreground)]"
-        dangerouslySetInnerHTML={{ __html: toEditorHtml(block.text) }}
-      />
-    );
+    if (!html) return null;
+    return <div className={`${readingColumnClass} ${proseClass}`} dangerouslySetInnerHTML={{ __html: html }} />;
   }
 
   if (block.type === 'section') {
-    if (!block.text.trim() && !block.src) return null;
-    return <SectionBlock block={block} />;
+    if (!html && !block.src) return null;
+    return <SectionBlock block={block} html={html} />;
   }
 
   if (block.type === 'image') {
@@ -138,7 +139,7 @@ function SingleBlock({ block }: { block: PostBlock }) {
       <figure className="m-0">
         {/* eslint-disable-next-line @next/next/no-img-element -- URLs definidos no post */}
         <img src={block.src} alt={block.alt} className={`${naturalImageClass} ${IMAGE_LIMIT[block.size]}`} />
-        {block.caption ? <figcaption className="mt-2 text-sm text-[var(--muted)]">{block.caption}</figcaption> : null}
+        {block.caption ? <figcaption className="mt-2 text-center text-sm text-[var(--muted)]">{block.caption}</figcaption> : null}
       </figure>
     );
   }
@@ -151,7 +152,7 @@ function SingleBlock({ block }: { block: PostBlock }) {
 
   if (!block.src) return null;
   return (
-    <figure className="m-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4">
+    <figure className={`${readingColumnClass} m-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4`}>
       {block.title ? <figcaption className="mb-2 text-sm font-medium">{block.title}</figcaption> : null}
       <audio src={block.src} controls className="w-full" />
     </figure>

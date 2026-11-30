@@ -7,8 +7,18 @@ const KIND_LABELS: Record<MediaKind, string> = {
   video: "Vídeo",
 };
 
+const KIND_ICONS: Record<MediaKind, string> = {
+  article: "article",
+  photo: "photo_library",
+  video: "smart_display",
+};
+
 export function mediaKindLabel(kind: MediaKind): string {
   return KIND_LABELS[kind];
+}
+
+export function mediaKindIcon(kind: MediaKind): string {
+  return KIND_ICONS[kind];
 }
 
 export function formatPresentationWhen(iso: string): string {
