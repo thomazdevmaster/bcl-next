@@ -7,6 +7,7 @@ import {
   latestPublishedMediaPosts,
   orderMediaPosts,
   pastPublicPresentations,
+  presentationDateParts,
 } from "./publicPortal";
 
 const mediaPost = (
@@ -31,6 +32,11 @@ describe("formatPresentationWhen", () => {
     expect(formatPresentationWhen("2026-11-20T22:00:00.000Z")).toContain(
       "19:00",
     );
+    expect(presentationDateParts("2026-11-20T22:00:00.000Z")).toEqual({
+      day: "20",
+      month: "nov",
+      time: "19:00",
+    });
   });
 });
 

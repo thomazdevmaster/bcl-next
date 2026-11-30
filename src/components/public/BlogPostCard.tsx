@@ -144,36 +144,39 @@ function HomeBlogPostCard({ post, featured }: { post: MediaPost; featured: boole
     return (
       <Link
         href={`/blog/${post.slug}`}
-        className="group grid min-h-[110px] grid-cols-[98px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)] no-underline hover:no-underline md:min-h-[102px] md:grid-cols-[120px_minmax(0,1fr)]"
+        className={`${cardLinkClass} grid overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)] md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.9fr)]`}
       >
-        {post.coverUrl ? (
-          <div className="relative min-h-[110px] w-[98px] md:min-h-[102px] md:w-[120px]">
+        <div className="relative aspect-[16/10] min-h-52 overflow-hidden bg-[var(--accent)] md:aspect-auto md:min-h-[24rem]">
+          {post.coverUrl ? (
             <Image
               src={post.coverUrl}
               alt=""
               fill
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              sizes="(max-width: 768px) 100vw, 50vw"
+              className={coverImageClass}
+              sizes="(max-width: 768px) 100vw, 58vw"
               priority
             />
+          ) : (
+            <CoverPlaceholder post={post} iconClass="text-7xl" />
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col justify-center p-5 sm:p-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[var(--primary)] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--primary-foreground)]">
+              Última publicação
+            </span>
+            <KindBadge post={post} />
           </div>
-        ) : (
-          <div className="relative flex min-h-[110px] w-[98px] items-center justify-center bg-[var(--accent)] text-[var(--color-brand-strong)] md:min-h-[102px] md:w-[120px]" aria-hidden>
-            <span className="material-icons text-6xl">article</span>
-          </div>
-        )}
-        <div className="flex min-w-0 flex-col justify-center p-3 md:px-3.5 md:py-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-[var(--color-brand-strong)]">
-            {mediaKindLabel(post.kind)}
-            {published ? ` · ${published}` : ''}
-          </p>
-          <h2 className="font-semibold leading-snug text-[var(--foreground)] group-hover:text-[var(--color-brand-strong)] mt-1 text-base leading-tight">
+          <h2 className="mt-4 text-2xl font-semibold leading-tight tracking-tight text-[var(--foreground)] group-hover:text-[var(--color-brand-strong)] sm:text-3xl lg:text-4xl">
             {post.title}
           </h2>
-          <p className="mt-1 line-clamp-2 text-xs leading-[1.4] text-[var(--muted)]">{post.excerpt}</p>
-          <span className="mt-[5px] inline-flex min-h-9 items-center gap-1 text-xs font-medium text-[var(--color-brand-strong)]">
-            Ler agora
-            <span className="material-icons text-lg" aria-hidden>
+          {post.excerpt ? (
+            <p className="mt-4 line-clamp-4 text-base leading-relaxed text-[var(--muted)]">{post.excerpt}</p>
+          ) : null}
+          <PostMeta post={post} className="mt-5 text-sm" />
+          <span className="mt-6 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--color-brand-strong)]">
+            Ler publicação
+            <span className="material-icons text-lg transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden>
               arrow_forward
             </span>
           </span>
@@ -207,9 +210,9 @@ function HomeBlogPostCard({ post, featured }: { post: MediaPost; featured: boole
           {mediaKindLabel(post.kind)}
           {published ? ` · ${published}` : ''}
         </p>
-        <h2 className="mt-2 text-xl font-semibold leading-snug text-[var(--foreground)] group-hover:text-[var(--color-brand-strong)]">
+        <h3 className="mt-2 text-xl font-semibold leading-snug text-[var(--foreground)] group-hover:text-[var(--color-brand-strong)]">
           {post.title}
-        </h2>
+        </h3>
         <p className="mt-2 line-clamp-3 flex-1 text-sm text-[var(--muted)]">{post.excerpt}</p>
       </div>
     </Link>

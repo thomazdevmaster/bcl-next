@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import type { Presentation } from "@/domains/presentations/types";
 import { formatPresentationWhen } from "@/lib/publicPortal";
@@ -18,7 +19,7 @@ export function CompactPresentationEventCard({
     : "h-20 w-20 rounded-xl";
   const imageSize = homeLayout ? "text-4xl" : "text-3xl";
 
-  return (
+  const article = (
     <article
       className={`rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)] ${homeLayout ? "grid min-h-[138px] grid-cols-[minmax(0,1fr)_108px] gap-0 overflow-hidden md:grid-cols-[minmax(0,1fr)_minmax(104px,32%)]" : "flex gap-4 p-4"}`}
     >
@@ -54,5 +55,16 @@ export function CompactPresentationEventCard({
         </p>
       </div>
     </article>
+  );
+
+  if (!homeLayout) return article;
+
+  return (
+    <Link
+      href="/agenda"
+      className="block min-h-11 rounded-2xl no-underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)]"
+    >
+      {article}
+    </Link>
   );
 }

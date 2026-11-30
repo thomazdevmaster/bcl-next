@@ -49,17 +49,18 @@ describe('BlogPostCard', () => {
     expect(screen.queryByText(post.excerpt)).toBeNull();
   });
 
-  it('keepsTheHomeCardsUnchanged', () => {
+  it('givesTheHomeLeadTheLatestPostTreatment', () => {
     const { rerender } = render(<BlogPostCard post={post} featured layout="home" />);
 
     expect(screen.getByRole('heading', { level: 2, name: post.title })).toBeTruthy();
-    expect(screen.getByText('Ler agora')).toBeTruthy();
+    expect(screen.getByText('Última publicação')).toBeTruthy();
+    expect(screen.getByText('Ler publicação')).toBeTruthy();
+    expect(screen.getByText('1 min de leitura')).toBeTruthy();
     expect(screen.queryByText('Destaque')).toBeNull();
-    expect(screen.queryByText('1 min de leitura')).toBeNull();
 
     rerender(<BlogPostCard post={post} layout="home" />);
-    expect(screen.getByRole('heading', { level: 2, name: post.title })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: post.title })).toBeTruthy();
     expect(screen.getByText(post.excerpt)).toBeTruthy();
-    expect(screen.queryByText('Ler agora')).toBeNull();
+    expect(screen.queryByText('Última publicação')).toBeNull();
   });
 });

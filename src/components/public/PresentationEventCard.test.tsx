@@ -38,6 +38,20 @@ describe("PresentationEventCard", () => {
     expect(screen.queryByText("Apresentação/concerto")).toBeNull();
   });
 
+  it("featuresTheNextHomeEventWithDateVenueAndAgendaLink", () => {
+    render(
+      <PresentationEventCard event={event} compact featured layout="home" />,
+    );
+
+    expect(screen.getByText("Próximo compromisso")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: event.title })).toBeTruthy();
+    expect(screen.getByText("Coreto central")).toBeTruthy();
+    expect(screen.getByText("Apresentação/concerto")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Ver na agenda/ }).getAttribute("href")).toBe(
+      "/agenda",
+    );
+  });
+
   it("keepsCompactHomeCardFocusedOnEventDetails", () => {
     render(<PresentationEventCard event={event} compact layout="home" />);
 

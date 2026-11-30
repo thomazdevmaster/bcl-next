@@ -33,6 +33,32 @@ export function formatPresentationWhen(iso: string): string {
   });
 }
 
+export function presentationDateParts(iso: string): {
+  day: string;
+  month: string;
+  time: string;
+} {
+  const date = new Date(iso);
+  const month = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    month: "short",
+  })
+    .format(date)
+    .replace(".", "");
+  return {
+    day: new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      day: "2-digit",
+    }).format(date),
+    month,
+    time: new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(date),
+  };
+}
+
 export function formatPublishedDate(iso?: string): string | null {
   if (!iso) return null;
   return new Date(iso).toLocaleDateString("pt-BR", {

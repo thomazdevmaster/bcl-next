@@ -239,7 +239,7 @@ function HomeSectionBlock({
     return (
       <section
         data-home-section="events"
-        className={`${sectionClass} min-[961px]:col-start-1`}
+        className={fullWidthSectionClass}
       >
         <PublicSectionHeading
           title={section.title}
@@ -261,18 +261,25 @@ function HomeSectionBlock({
             </p>
           </div>
         ) : (
-          <div
-            data-home-event-grid="true"
-            className="grid grid-cols-1 items-stretch gap-3"
-          >
-            {upcoming.map((event) => (
-              <PresentationEventCard
-                key={event.id}
-                event={event}
-                compact
-                layout="home"
-              />
-            ))}
+          <div data-home-event-grid="true" className="grid grid-cols-1 gap-4">
+            <PresentationEventCard
+              event={upcoming[0]}
+              compact
+              featured
+              layout="home"
+            />
+            {upcoming.length > 1 ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {upcoming.slice(1).map((event) => (
+                  <PresentationEventCard
+                    key={event.id}
+                    event={event}
+                    compact
+                    layout="home"
+                  />
+                ))}
+              </div>
+            ) : null}
           </div>
         )}
       </section>
@@ -294,10 +301,7 @@ function HomeSectionBlock({
     }
 
     return (
-      <section
-        data-home-section="blog"
-        className={`${sectionClass} min-[961px]:col-start-2`}
-      >
+      <section data-home-section="blog" className={fullWidthSectionClass}>
         <PublicSectionHeading
           title={section.title}
           description={section.description}
@@ -311,15 +315,15 @@ function HomeSectionBlock({
         ) : visiblePosts.length === 0 ? (
           <p className="text-[var(--muted)]">Em breve novas publicações.</p>
         ) : (
-          <div data-home-post-grid="true" className="grid grid-cols-1 gap-3">
-            {visiblePosts.map((post, index) => (
-              <BlogPostCard
-                key={post.id}
-                post={post}
-                featured={index === 0}
-                layout="home"
-              />
-            ))}
+          <div data-home-post-grid="true" className="grid grid-cols-1 gap-4">
+            <BlogPostCard post={visiblePosts[0]} featured layout="home" />
+            {visiblePosts.length > 1 ? (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {visiblePosts.slice(1).map((post) => (
+                  <BlogPostCard key={post.id} post={post} layout="home" />
+                ))}
+              </div>
+            ) : null}
           </div>
         )}
       </section>
