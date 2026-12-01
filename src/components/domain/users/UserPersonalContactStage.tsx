@@ -30,7 +30,8 @@ import {
   mergeParsedAddressIntoValues,
 } from "@/domains/people/composeAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
-import { formatCpf } from "@/domains/people/types";
+import { MARITAL_STATUS_OPTIONS } from "@/domains/associates/types";
+import { formatCpf, formatRg } from "@/domains/people/types";
 import { getUfFlagSrc } from "@/domains/people/ufFlags";
 import {
   type PersonDetailsFormValues,
@@ -91,8 +92,10 @@ const FIELD_TO_VALUE_NAME: Partial<
   lastName: "lastName",
   birthDate: "birthDate",
   registeredAt: "registeredAt",
-  documentType: "document.type",
-  documentNumber: "document.number",
+  cpf: "cpf",
+  rg: "rg",
+  maritalStatus: "maritalStatus",
+  profession: "profession",
   photoSource: "photoSource",
   photoUrl: "photoUrl",
   status: "status",
@@ -103,6 +106,24 @@ const FIELD_TO_VALUE_NAME: Partial<
 
 function valueFrom(values: Record<string, unknown>, name: string): string {
   return String(values[name] ?? "");
+}
+
+function resolveCpf(values: Record<string, unknown>): string {
+  const direct = valueFrom(values, "cpf");
+  if (direct) return direct;
+  if (String(values["document.type"] ?? "") === "cpf") {
+    return valueFrom(values, "document.number");
+  }
+  return "";
+}
+
+function resolveRg(values: Record<string, unknown>): string {
+  const direct = valueFrom(values, "rg");
+  if (direct) return direct;
+  if (String(values["document.type"] ?? "") === "rg") {
+    return valueFrom(values, "document.number");
+  }
+  return "";
 }
 
 function localToday(): string {
@@ -124,11 +145,13 @@ export function UserPersonalContactStage({
       lastName: valueFrom(mergedValues, "lastName"),
       birthDate: valueFrom(mergedValues, "birthDate"),
       registeredAt: valueFrom(mergedValues, "registeredAt"),
-      documentType: valueFrom(
+      cpf: resolveCpf(mergedValues),
+      rg: resolveRg(mergedValues),
+      maritalStatus: valueFrom(
         mergedValues,
-        "document.type",
-      ) as PersonDetailsFormValues["documentType"],
-      documentNumber: valueFrom(mergedValues, "document.number"),
+        "maritalStatus",
+      ) as PersonDetailsFormValues["maritalStatus"],
+      profession: valueFrom(mergedValues, "profession"),
       photoSource: valueFrom(
         mergedValues,
         "photoSource",
@@ -158,10 +181,6 @@ export function UserPersonalContactStage({
     reValidateMode: "onChange",
   });
   const { trigger, handleSubmit, setValue, getValues } = form;
-  const documentType = useWatch({
-    control: form.control,
-    name: "documentType",
-  });
   const photoSource = useWatch({ control: form.control, name: "photoSource" });
   const photoUrl = useWatch({ control: form.control, name: "photoUrl" });
   const structuredAddressReady = hasStructuredAddress(mergedValues);
@@ -174,11 +193,13 @@ export function UserPersonalContactStage({
       lastName: valueFrom(next, "lastName"),
       birthDate: valueFrom(next, "birthDate"),
       registeredAt: valueFrom(next, "registeredAt"),
-      documentType: valueFrom(
+      cpf: resolveCpf(next),
+      rg: resolveRg(next),
+      maritalStatus: valueFrom(
         next,
-        "document.type",
-      ) as PersonDetailsFormValues["documentType"],
-      documentNumber: valueFrom(next, "document.number"),
+        "maritalStatus",
+      ) as PersonDetailsFormValues["maritalStatus"],
+      profession: valueFrom(next, "profession"),
       photoSource: valueFrom(
         next,
         "photoSource",
@@ -366,46 +387,47 @@ export function UserPersonalContactStage({
               validateOnMount
               onEdit={syncField("registeredAt")}
             />
-            <div className="grid min-w-0 gap-4 sm:col-span-2">
-              <PersonalSelectField
-                name="documentType"
-                label="Documento"
-                options={[
-                  { value: "", label: "Selecione um documento" },
-                  { value: "none", label: "Não informado" },
-                  { value: "cpf", label: "CPF" },
-                  { value: "rg", label: "RG" },
-                ]}
-                required={false}
-                disabled={readOnly}
-                warningMessage="Opcional. Escolha CPF, RG ou Não informado."
-                onValueChange={(value) => {
-                  onChange("document.type", value);
-                  if (value === "" || value === "none") {
-                    form.setValue("documentNumber", "", {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                    onChange("document.number", "");
-                  }
-                }}
-              />
-              {documentType === "cpf" || documentType === "rg" ? (
-                <FormStageField<PersonDetailsFormValues>
-                  name="documentNumber"
-                  label="Número do documento"
-                  placeholder={
-                    documentType === "cpf" ? "000.000.000-00" : "Número do RG"
-                  }
-                  formatValue={
-                    documentType === "cpf" ? formatCpf : formatRgValue
-                  }
-                  disabled={readOnly}
-                  required
-                  onEdit={syncField("documentNumber")}
-                />
-              ) : null}
-            </div>
+            <FormStageField<PersonDetailsFormValues>
+              name="cpf"
+              label="CPF"
+              placeholder="000.000.000-00"
+              formatValue={formatCpf}
+              disabled={readOnly}
+              required={false}
+              optionalMessage="Opcional."
+              onEdit={syncField("cpf")}
+            />
+            <FormStageField<PersonDetailsFormValues>
+              name="rg"
+              label="RG"
+              placeholder="Número do RG"
+              formatValue={formatRg}
+              disabled={readOnly}
+              required={false}
+              optionalMessage="Opcional."
+              onEdit={syncField("rg")}
+            />
+            <PersonalSelectField
+              name="maritalStatus"
+              label="Estado civil"
+              options={MARITAL_STATUS_OPTIONS.map((option) => ({
+                value: option.value,
+                label: option.label,
+              }))}
+              required={false}
+              disabled={readOnly}
+              warningMessage="Opcional."
+              onValueChange={(value) => onChange("maritalStatus", value)}
+            />
+            <FormStageField<PersonDetailsFormValues>
+              name="profession"
+              label="Profissão"
+              placeholder="Ex.: Professor(a)"
+              disabled={readOnly}
+              required={false}
+              optionalMessage="Opcional."
+              onEdit={syncField("profession")}
+            />
             <div className="grid min-w-0 gap-4 sm:col-span-2">
               <PhotoSourceSelect
                 disabled={readOnly}
@@ -759,10 +781,6 @@ function PhotoSourceSelect({
   );
 }
 
-function formatRgValue(value: string): string {
-  return value.toLocaleUpperCase("pt-BR").slice(0, 14);
-}
-
 function syncAddressToParent(
   values: PersonDetailsFormValues,
   onChange: (name: string, value: unknown) => void,
@@ -827,7 +845,7 @@ function PersonalSelectField({
   disabled,
   onValueChange,
 }: {
-  name: "documentType" | "status" | "state";
+  name: "maritalStatus" | "status" | "state";
   label: string;
   options: { value: string; label: string }[];
   required: boolean;
@@ -835,14 +853,13 @@ function PersonalSelectField({
   disabled?: boolean;
   onValueChange: (value: string) => void;
 }) {
-  const { trigger } = useFormContext<PersonDetailsFormValues>();
   return (
     <Controller
       name={name}
       render={({ field, fieldState }) => {
         const empty = field.value === "";
         const statusMissing = name === "status" && empty;
-        const optionalEmpty = !required && empty && name === "documentType";
+        const optionalEmpty = !required && empty;
         const state: ValidationState =
           statusMissing || fieldState.error
             ? "invalid"
@@ -889,8 +906,8 @@ function PersonalSelectField({
                           : "cancel"
                         : name === "state"
                           ? "location_on"
-                          : option.value === "none"
-                            ? "block"
+                          : name === "maritalStatus"
+                            ? "favorite"
                             : "badge",
                 }))}
                 value={field.value}
@@ -904,9 +921,6 @@ function PersonalSelectField({
                 onChange={(value) => {
                   field.onChange(value);
                   onValueChange(value);
-                  if (name === "documentType") {
-                    void trigger(["documentType", "documentNumber"]);
-                  }
                 }}
               />
             )}

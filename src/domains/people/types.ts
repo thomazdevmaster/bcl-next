@@ -4,6 +4,14 @@ export type GuardianRelationship = 'pai' | 'mae' | 'irmao' | 'avo' | 'tutor_lega
 
 export type DocumentType = 'cpf' | 'rg';
 
+export type MaritalStatus =
+  | 'solteiro'
+  | 'casado'
+  | 'uniao_estavel'
+  | 'divorciado'
+  | 'viuvo'
+  | 'outro';
+
 export type ExperienceRange = 'less_than_1' | 'from_1_to_3' | 'from_3_to_5' | 'more_than_5';
 
 export const GUARDIAN_RELATIONSHIP_LABEL: Record<GuardianRelationship, string> = {
@@ -59,7 +67,17 @@ export interface Person extends Auditable {
   birthDate: string;
   /** Idade calculada pela API; omitida quando os dados vêm mascarados. */
   age?: number;
-  document: PersonDocument | null;
+  /** CPF opcional (coluna própria). */
+  cpf?: string | null;
+  /** RG opcional (coluna própria). */
+  rg?: string | null;
+  /**
+   * Compatibilidade com clientes antigos (um único documento).
+   * Preferir sempre `cpf` e `rg`.
+   */
+  document?: PersonDocument | null;
+  maritalStatus?: MaritalStatus | null;
+  profession?: string | null;
   photoUrl?: string;
   email?: string;
   phone: string;
@@ -71,6 +89,7 @@ export interface Person extends Auditable {
   status: RecordStatus;
   isStudent: boolean;
   isMusician: boolean;
+  isAssociate?: boolean;
   student?: StudentProfile;
   musician?: MusicianProfile;
   userId: EntityId | null;
@@ -114,4 +133,8 @@ export function formatCpf(value: string): string {
     .replace(/^(\d{3})(\d)/, '$1.$2')
     .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
     .replace(/\.(\d{3})(\d{1,2})$/, '.$1-$2');
+}
+
+export function formatRg(value: string): string {
+  return value.replace(/[^A-Za-z0-9]/g, '').slice(0, 14).toUpperCase();
 }

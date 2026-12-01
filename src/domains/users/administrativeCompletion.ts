@@ -45,7 +45,23 @@ function isValidPhone(value: unknown): boolean {
   return digits.length >= 10 && digits.length <= 11;
 }
 
-function documentStatus(value: unknown): AdministrativeCompletionStatus {
+function optionalIdDocumentStatus(
+  person: Record<string, unknown>,
+): AdministrativeCompletionStatus {
+  if (hasOwn(person, "cpf") || hasOwn(person, "rg")) {
+    const cpf =
+      person.cpf == null || person.cpf === ""
+        ? ""
+        : String(person.cpf).trim();
+    const rg =
+      person.rg == null || person.rg === ""
+        ? ""
+        : String(person.rg).replace(/[^A-Za-z0-9]/g, "");
+    if (cpf && !isValidCpf(cpf)) return "incomplete";
+    if (rg && (rg.length < 5 || rg.length > 14)) return "incomplete";
+    return "complete";
+  }
+  const value = person.document;
   if (value === null || value === undefined) return "complete";
   if (!isRecord(value)) return "unverified";
   const type =
@@ -82,18 +98,24 @@ export function evaluateAdministrativeCompletion(
     "birthDate",
     "status",
     "phone",
-    "document",
     "isStudent",
     "isMusician",
   ];
   if (requiredKeys.some((key) => !hasOwn(value, key))) return "unverified";
+  if (
+    !hasOwn(value, "document") &&
+    !hasOwn(value, "cpf") &&
+    !hasOwn(value, "rg")
+  ) {
+    return "unverified";
+  }
   if (
     typeof value.isStudent !== "boolean" ||
     typeof value.isMusician !== "boolean"
   )
     return "unverified";
 
-  const documentResult = documentStatus(value.document);
+  const documentResult = optionalIdDocumentStatus(value);
   if (documentResult === "unverified") return documentResult;
   if (
     !hasValue(value.firstName) ||

@@ -16,8 +16,18 @@ export const personDetailsSchema = z
       .min(1, "Informe a data de nascimento.")
       .refine(dateIsNotFuture, "Informe uma data de nascimento válida e não futura."),
     registeredAt: z.string().refine(dateIsNotFuture, "A data de cadastro não pode estar no futuro."),
-    documentType: z.enum(["", "none", "cpf", "rg"]),
-    documentNumber: z.string(),
+    cpf: z.string(),
+    rg: z.string(),
+    maritalStatus: z.enum([
+      "",
+      "solteiro",
+      "casado",
+      "uniao_estavel",
+      "divorciado",
+      "viuvo",
+      "outro",
+    ]),
+    profession: z.string(),
     photoSource: z.enum(["", "upload", "external"]),
     photoUrl: z.string().trim(),
     status: z.enum(["", "active", "inactive"]),
@@ -45,7 +55,7 @@ export const personDetailsSchema = z
     ),
     address: z.string(),
   })
-  .superRefine(({ documentType, documentNumber, photoSource, photoUrl, status }, context) => {
+  .superRefine(({ cpf, rg, photoSource, photoUrl, status }, context) => {
     if (!status) {
       context.addIssue({
         code: "custom",
@@ -70,39 +80,20 @@ export const personDetailsSchema = z
         });
       }
     }
-    const number = documentNumber.trim();
-    const type =
-      documentType === "none" || documentType === "" ? "none" : documentType;
-    if (type === "none") {
-      if (number) {
-        context.addIssue({
-          code: "custom",
-          path: ["documentNumber"],
-          message: "Remova o número ou selecione CPF/RG.",
-        });
-      }
-      return;
-    }
-    if (!number) {
+    const cpfValue = cpf.trim();
+    if (cpfValue && !isValidCpf(cpfValue)) {
       context.addIssue({
         code: "custom",
-        path: ["documentNumber"],
-        message: "Informe o número do documento.",
+        path: ["cpf"],
+        message: "Informe um CPF válido.",
       });
-      return;
     }
-    const valid =
-      type === "cpf"
-        ? isValidCpf(number)
-        : (() => {
-            const rg = number.replace(/[^A-Za-z0-9]/g, "");
-            return rg.length >= 5 && rg.length <= 14;
-          })();
-    if (!valid) {
+    const rgValue = rg.replace(/[^A-Za-z0-9]/g, "");
+    if (rgValue && (rgValue.length < 5 || rgValue.length > 14)) {
       context.addIssue({
         code: "custom",
-        path: ["documentNumber"],
-        message: type === "cpf" ? "Informe um CPF válido." : "Informe um RG válido.",
+        path: ["rg"],
+        message: "Informe um RG válido.",
       });
     }
   });

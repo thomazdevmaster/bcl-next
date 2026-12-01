@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useFormContext, useWatch, type UseFormSetValue } from "react-hook-form";
+import { useFormContext, type UseFormSetValue } from "react-hook-form";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { MusicLoader } from "@/components/MusicLoader";
 import { formatPostalCode, lookupCep, type CepAddress } from "@/domains/people/cep";
@@ -130,52 +130,29 @@ export function GoogleProfileAddressFields() {
       });
   };
 
-  const documentType = useWatch({ name: "documentType" });
-
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-            <span className="font-medium">Documento</span>
-            <select
-              {...register("documentType")}
-              className="min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-3 text-base"
-            >
-              <option value="none">Não informar por enquanto</option>
-              <option value="cpf">CPF</option>
-              <option value="rg">RG</option>
-            </select>
-            <span className="text-xs text-[var(--muted)]">
-              Opcional. Você pode completar depois com a equipe da banda.
-            </span>
-            {formState.errors.documentType ? (
-              <span className="text-xs text-[var(--destructive)]" role="alert">
-                {String(formState.errors.documentType.message)}
-              </span>
-            ) : null}
-          </label>
-        </div>
-        {documentType === "cpf" || documentType === "rg" ? (
-          <FormStageField<GoogleCompletionFormValues>
-            name="documentNumber"
-            label="Número do documento"
-            className="sm:col-span-2"
-            required={false}
-            optionalMessage="Opcional neste passo."
-            placeholder={documentType === "cpf" ? "000.000.000-00" : "Número do RG"}
-            formatValue={
-              documentType === "cpf"
-                ? formatCpf
-                : (value) => value.toLocaleUpperCase("pt-BR").slice(0, 14)
-            }
-            infoMessage={
-              documentType === "cpf"
-                ? "Se informar, use um CPF válido."
-                : "Se informar, use de 5 a 14 caracteres."
-            }
-          />
-        ) : null}
+        <FormStageField<GoogleCompletionFormValues>
+          name="cpf"
+          label="CPF"
+          required={false}
+          optionalMessage="Opcional neste passo."
+          placeholder="000.000.000-00"
+          formatValue={formatCpf}
+          infoMessage="Se informar, use um CPF válido."
+        />
+        <FormStageField<GoogleCompletionFormValues>
+          name="rg"
+          label="RG"
+          required={false}
+          optionalMessage="Opcional neste passo."
+          placeholder="Número do RG"
+          formatValue={(value) =>
+            value.toLocaleUpperCase("pt-BR").replace(/[^A-Z0-9]/g, "").slice(0, 14)
+          }
+          infoMessage="Se informar, use de 5 a 14 caracteres."
+        />
       </div>
 
       {cepLookupState === "loading" ? (
