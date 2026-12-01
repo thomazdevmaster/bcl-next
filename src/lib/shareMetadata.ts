@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 /** Capa institucional usada quando a página não tem imagem própria. */
 export const DEFAULT_SHARE_IMAGE = "/imgs/sede.jpg";
 
+/** Preview do link de self-service de associados. */
+export const ASSOCIATE_UPDATE_SHARE_IMAGE = "/imgs/atualize-cadastro.jpeg";
+
 /** Proxy same-origin para arquivos da API (WhatsApp rejeita capa em outro host). */
 export const SHARE_FILES_PREFIX = "/share-files";
 
