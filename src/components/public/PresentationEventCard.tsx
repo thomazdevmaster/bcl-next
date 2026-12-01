@@ -39,7 +39,7 @@ function HomeFeaturedEventCard({ event }: { event: Presentation }) {
 
   return (
     <Link
-      href="/agenda"
+      href={`/agenda/${event.id}`}
       className="group grid min-h-11 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] no-underline shadow-[var(--shadow-soft)] hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)] md:grid-cols-[minmax(11rem,0.72fr)_minmax(0,1.28fr)]"
     >
       <div className="relative min-h-44 bg-[var(--accent)] md:min-h-72">
@@ -118,10 +118,10 @@ function FullPresentationEventCard({ event }: { event: Presentation }) {
           </p>
         ) : null}
         <Link
-          href="/agenda"
+          href={`/agenda/${event.id}`}
           className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
         >
-          Ver na agenda
+          Ver detalhes
           <span className="material-icons text-base" aria-hidden>
             arrow_forward
           </span>

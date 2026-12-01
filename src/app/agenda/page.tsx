@@ -108,19 +108,21 @@ export default function AgendaPage() {
               </h2>
               <ul className="mt-6 space-y-3">
                 {past.slice(0, 5).map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <span className="font-medium text-[var(--foreground)]">
-                      {item.title}
-                    </span>
-                    <span className="text-sm text-[var(--muted)]">
-                      {new Date(item.startsAt).toLocaleDateString("pt-BR", {
-                        timeZone: "America/Sao_Paulo",
-                      })}{" "}
-                      · {item.venue}
-                    </span>
+                  <li key={item.id}>
+                    <Link
+                      href={`/agenda/${item.id}`}
+                      className="flex min-h-11 flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 no-underline hover:border-[var(--primary)] hover:no-underline sm:flex-row sm:items-center sm:justify-between"
+                    >
+                      <span className="font-medium text-[var(--foreground)]">
+                        {item.title}
+                      </span>
+                      <span className="text-sm text-[var(--muted)]">
+                        {new Date(item.startsAt).toLocaleDateString("pt-BR", {
+                          timeZone: "America/Sao_Paulo",
+                        })}{" "}
+                        · {item.venue}
+                      </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

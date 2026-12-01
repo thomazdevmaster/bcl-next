@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Playfair_Display } from 'next/font/google';
+import { buildShareMetadata } from '@/lib/shareMetadata';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -10,11 +11,12 @@ const playfair = Playfair_Display({
   style: ['normal', 'italic'],
 });
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildShareMetadata({
   title: 'Sobre',
   description:
     'Fundada em 1894 em Luminárias (MG), a Banda Carmelitana Luminarense é patrimônio cultural vivo: mais de 130 anos de música, fé e formação gratuita de jovens músicos.',
-};
+  path: '/sobre',
+});
 
 const ADDRESS = {
   street: 'Rua Silva Pinto, 96',

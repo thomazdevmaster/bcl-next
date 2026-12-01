@@ -48,7 +48,7 @@ describe("PresentationEventCard", () => {
     expect(screen.getByText("Coreto central")).toBeTruthy();
     expect(screen.getByText("Apresentação/concerto")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Ver na agenda/ }).getAttribute("href")).toBe(
-      "/agenda",
+      "/agenda/1",
     );
   });
 
