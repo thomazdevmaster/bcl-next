@@ -137,3 +137,6 @@ Sem `--template`, use `-l bug` ou `-l enhancement` conforme o tipo e corpo estru
 - OSMD/player em Server Component.
 - MIDI síncrono pesado no clique “Iniciar estudo” quando existir worker.
 - Ignorar mobile porque “a gestão é de desktop”.
+
+
+filipe.s.nascimento@vale.com, c0711649@vale.com, c0711169@vale.com, c0711002@vale.com

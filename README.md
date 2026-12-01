@@ -126,19 +126,20 @@ Essas contas são criadas pelo seed de desenvolvimento do `bcl-api`; não use as
 | Aluno          | `aluno`   | `pedro.clarineta@email.com` | `aluno`      |
 | Aluno + Músico | `ambos`   | `luisa.sax@email.com`       | `ambos`      |
 
-Modelo: **toda pessoa** (`/people`) tem nome, sobrenome, nascimento, documento (CPF ou RG), foto, telefone, endereço, data de cadastro e, se for menor de idade, outra pessoa cadastrada como responsável. Aluno (matrícula, turma, nível 1–5) e músico (naipe, experiência, voz padrão, instrumento próprio, instrumentos do patrimônio) são perfis opcionais da pessoa. O **usuário** (`/users`) é a conta de acesso de uma pessoa: só guarda `username`, status e `roles[]`; nome, e-mail e foto vêm da pessoa. Quem tem perfil de aluno recebe o papel `aluno`, quem tem perfil de músico recebe `musico` — a API mantém isso. A Luísa Sax é aluna e música e, portanto, recebe a união das permissões.
+Modelo: **toda pessoa** (`/people`) tem nome, sobrenome, nascimento, CPF e RG opcionais (separados), estado civil, profissão, foto, telefone, endereço, data de cadastro e, se for menor de idade, outra pessoa cadastrada como responsável. Aluno (matrícula, turma, nível 1–5), músico (naipe, experiência, voz padrão, instrumento próprio) e associado (categoria, inscrição `YYYYNNN`) são perfis opcionais da pessoa e podem coexistir. O **usuário** (`/users`) é a conta de acesso de uma pessoa: só guarda `username`, status e `roles[]`; nome, e-mail e foto vêm da pessoa. Quem tem perfil de aluno recebe o papel `aluno`, quem tem perfil de músico recebe `musico`, e associado marcado como “é usuário” recebe `socio` + `amigos` — a API mantém isso. A Luísa Sax é aluna e música e, portanto, recebe a união das permissões.
 
 ## Domínios e entidades
 
 | Domínio          | Rota                              | Recurso da API                     | Observação                                                    |
 | ---------------- | --------------------------------- | ---------------------------------- | ------------------------------------------------------------- |
-| Portal           | `/`, `/agenda`, `/blog`, `/sobre` | `media`, `presentations` (público) | Sem autenticação                                              |
+| Portal           | `/`, `/agenda`, `/blog`, `/associados`, `/sobre` | `media`, `presentations`, `associates/public` | Sem autenticação                                              |
 | Usuários         | `/gestao/usuarios`                | `users`                            | Conta, e-mail e `roles[]`                                     |
 | Alunos e músicos | `/gestao/pessoas`                 | `people`                           | Uma pessoa, dois papéis possíveis                             |
+| Associados       | `/gestao/associados`              | `associates`                       | Extensão 1:1 de pessoa; categorias e links de atualização     |
 | Músicas          | `/gestao/musicas`                 | `songs`                            | Partituras MusicXML em `scores[]`                             |
 | Patrimônio       | `/gestao/patrimonio`              | `patrimony`                        | Bens da associação                                            |
-| Instrumentos     | `/gestao/instrumentos`            | `patrimony`                        | Mesmo registro, `category: "instrument"` + atributos musicais |
-| Apresentações    | `/gestao/apresentacoes`           | `presentations`                    | `isPublic` define o que entra na agenda do portal             |
+| Instrumentos     | `/gestao/instrumentos`            | `instruments`                      | Catálogo de tipos (não a peça física)                         |
+| Agenda           | `/gestao/agenda`                  | `presentations`                    | `isPublic` define o que entra na agenda do portal             |
 | Blog e mídias    | `/gestao/midias`                  | `media`                            | Conteúdo do portal (artigos, fotos, vídeos)                   |
 
 Instrumento **é** patrimônio: não há coleção separada. A listagem de instrumentos filtra `category === "instrument"` e lê `instrument.family`, afinação, número de série, fabricante e modelo.
@@ -197,6 +198,8 @@ Tema claro/escuro: `src/contexts/ThemeContext.tsx` e a página `/configuracoes` 
 - `/` — início institucional
 - `/agenda` — apresentações com `isPublic: true`
 - `/blog` e `/blog/[slug]` — mídias publicadas
+- `/associados` — listagem pública (nome, data de cadastro, categoria)
+- `/associado/atualizar/[token]` — formulário self-service pelo link
 - `/sobre` — texto institucional
 - `/login` — autenticação pela API `bcl-api`
 
@@ -205,10 +208,11 @@ Tema claro/escuro: `src/contexts/ThemeContext.tsx` e a página `/configuracoes` 
 - `/gestao` — painel com os módulos permitidos
 - `/gestao/usuarios`
 - `/gestao/pessoas`
+- `/gestao/associados`
 - `/gestao/musicas`
 - `/gestao/patrimonio`
 - `/gestao/instrumentos`
-- `/gestao/apresentacoes`
+- `/gestao/agenda`
 - `/gestao/midias`
 - `/profile` — dados da sessão
 - `/configuracoes` — tema e preferências (`/settings` redireciona)

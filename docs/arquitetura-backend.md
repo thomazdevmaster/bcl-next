@@ -46,6 +46,7 @@ Não configure um fallback para API mock. Se a URL estiver ausente localmente, o
 - IDs são gerados pela API; o frontend não cria IDs para registros enviados em `POST`.
 - Partituras são referenciadas em `songs.scores[].url`. Upload e leitura de arquivos usam os endpoints autenticados da API, como `POST /uploads` e `GET /files/**`.
 - O domínio e os requisitos de payload pertencem ao backend; consulte seu README e OpenAPI antes de mudar chamadas do frontend.
+- Associados: `GET /associates/public` (nome, data de cadastro, categoria), CRUD autenticado em `/associates`, categorias em `/associate-categories`, self-service por token em `/associate-update-links/{token}` (sem JWT). A resposta de gestão inclui `cardPayload` (inscrição, nome, categoria, foto) para a futura carteirinha; a UI de QR/carteirinha ainda não faz parte deste frontend.
 
 ## Responsabilidades por repositório
 
