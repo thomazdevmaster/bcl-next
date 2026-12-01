@@ -33,7 +33,11 @@ import type { TableColumnDef } from "@/components/tables/core/table-features";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import type { CrudResource } from "@/core/auth/permissions";
-import { hasRole, roleLabels } from "@/core/auth/roles";
+import {
+  AUTHENTICATED_ROLES,
+  hasRole,
+  roleLabels,
+} from "@/core/auth/roles";
 import { getDomain } from "@/domains/catalog";
 import {
   type CrudColumn,
@@ -57,7 +61,7 @@ import {
 } from "@/domains/users/administrativeCompletion";
 import { accessSchema } from "@/domains/users/schemas/access.schema";
 import { guardianSchema } from "@/domains/users/schemas/guardian.schema";
-import { permissionsSchema } from "@/domains/users/schemas/permissions.schema";
+import { createPermissionsSchema } from "@/domains/users/schemas/permissions.schema";
 import {
   type PersonDetailsFormValues,
   personDetailsSchema,
@@ -1093,10 +1097,9 @@ export function UserManagementWorkspace({
           "state",
         ])
           delete childValues[field];
-        if (childValues["document.type"] === "none") {
-          childValues["document.type"] = "";
-          childValues["document.number"] = "";
-        }
+        delete childValues["document.type"];
+        delete childValues["document.number"];
+        delete childValues.document;
         const mappedPersonPayload = config.toPayload
           ? config.toPayload(childValues)
           : childValues;
@@ -1392,15 +1395,7 @@ export function UserManagementWorkspace({
             "birthDate",
             "phone",
             "photoSource",
-            ...(values["document.type"] === "cpf" ||
-            values["document.type"] === "rg"
-              ? ["documentNumber"]
-              : []),
-          ].filter((name) => {
-            const fieldName =
-              name === "documentNumber" ? "document.number" : name;
-            return String(values[fieldName] ?? "").trim() === "";
-          }),
+          ].filter((name) => String(values[name] ?? "").trim() === ""),
         );
         const hasInvalidValue = issues.some(
           (issue) => !missingNames.has(String(issue.path[0] ?? "")),
@@ -1437,7 +1432,13 @@ export function UserManagementWorkspace({
         const roles = Array.isArray(values.roles)
           ? values.roles.map(String)
           : [];
-        const rolesParsed = permissionsSchema.safeParse({ roles });
+        const allowedRoleCodes =
+          roleChoices && roleChoices.length > 0
+            ? roleChoices.map((option) => option.value)
+            : AUTHENTICATED_ROLES;
+        const rolesParsed = createPermissionsSchema(allowedRoleCodes).safeParse({
+          roles,
+        });
         const profilesParsed = personProfilesSchema.safeParse({
           ...personProfilesFrom(values),
           isStudent: roles.includes("aluno"),
@@ -1489,6 +1490,7 @@ export function UserManagementWorkspace({
     [
       combinedFields,
       isAccountEdit,
+      roleChoices,
       validatedStageTitles,
       values,
       wizardStages,
@@ -2143,13 +2145,25 @@ function validateValues(
 }
 
 function personDetailsFrom(values: Record<string, unknown>) {
+  const document =
+    values.document && typeof values.document === "object"
+      ? (values.document as Record<string, unknown>)
+      : null;
+  const legacyType = String(values["document.type"] ?? document?.type ?? "");
+  const legacyNumber = String(
+    values["document.number"] ?? document?.number ?? "",
+  );
   return {
     firstName: String(values.firstName ?? ""),
     lastName: String(values.lastName ?? ""),
     birthDate: String(values.birthDate ?? ""),
     registeredAt: String(values.registeredAt ?? ""),
-    documentType: String(values["document.type"] ?? ""),
-    documentNumber: String(values["document.number"] ?? ""),
+    cpf: String(
+      values.cpf ?? (legacyType === "cpf" ? legacyNumber : "") ?? "",
+    ),
+    rg: String(values.rg ?? (legacyType === "rg" ? legacyNumber : "") ?? ""),
+    maritalStatus: String(values.maritalStatus ?? ""),
+    profession: String(values.profession ?? ""),
     photoSource: String(values.photoSource ?? ""),
     photoUrl: String(values.photoUrl ?? ""),
     status: String(values.status ?? ""),
@@ -2213,7 +2227,8 @@ function accessDetailsFrom(values: Record<string, unknown>) {
 
 function uniqueFieldsForResource(resource: CrudResource): string[] {
   if (resource === "users") return ["username"];
-  if (resource === "people") return ["email", "document.number"];
+  if (resource === "people") return ["email", "cpf", "rg"];
+  if (resource === "associates") return ["email", "cpf", "rg", "enrollmentNumber"];
   if (resource === "media") return ["slug"];
   if (resource === "patrimony") return ["code"];
   if (resource === "instruments") return ["name"];

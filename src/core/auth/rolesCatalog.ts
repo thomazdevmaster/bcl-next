@@ -11,6 +11,7 @@ const RESOURCE_ACTIONS: Partial<Record<Resource, Action[]>> = {
   games: ["read", "update"],
   users: ["read", "create", "update", "delete", "approve"],
   people: ["read", "create", "update", "delete", "read_members", "view_sensitive"],
+  associates: ["read", "create", "update", "delete", "manage_links"],
   songs: ["read", "read_private_student", "read_private_musician", "create", "update", "delete"],
   patrimony: ["read", "create", "update", "delete"],
   instruments: ["read", "create", "update", "delete"],
@@ -26,6 +27,7 @@ const MY_AREA_RESOURCES: Resource[] = ["study", "games", "songs"];
 const GESTAO_RESOURCES: Resource[] = [
   "users",
   "people",
+  "associates",
   "games",
   "songs",
   "patrimony",

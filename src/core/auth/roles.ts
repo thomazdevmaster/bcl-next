@@ -1,4 +1,13 @@
-export const ROLES = ['public', 'amigos', 'aluno', 'musico', 'maestro', 'admin'] as const;
+export const ROLES = [
+  'public',
+  'amigos',
+  'aluno',
+  'musico',
+  'socio',
+  'secretario',
+  'maestro',
+  'admin',
+] as const;
 
 export type Role = (typeof ROLES)[number];
 
@@ -7,11 +16,21 @@ export const ROLE_LABEL: Record<Role, string> = {
   amigos: 'Amigos',
   aluno: 'Aluno',
   musico: 'Músico',
+  socio: 'Sócio',
+  secretario: 'Secretário',
   maestro: 'Maestro',
   admin: 'Administrador',
 };
 
-export const AUTHENTICATED_ROLES = ['amigos', 'aluno', 'musico', 'maestro', 'admin'] as const;
+export const AUTHENTICATED_ROLES = [
+  'amigos',
+  'aluno',
+  'musico',
+  'socio',
+  'secretario',
+  'maestro',
+  'admin',
+] as const;
 export type AuthenticatedRole = (typeof AUTHENTICATED_ROLES)[number];
 export type AccessRoles = readonly string[];
 

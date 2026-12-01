@@ -7,6 +7,7 @@ export const RESOURCES = [
   "games",
   "users",
   "people",
+  "associates",
   "songs",
   "patrimony",
   "instruments",
@@ -31,6 +32,7 @@ export const ACTIONS = [
   "approve",
   "manage_roles",
   "assign_admin",
+  "manage_links",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -56,6 +58,7 @@ export const ACTION_LABEL: Record<Action, string> = {
   approve: "Aprovar",
   manage_roles: "Gerir papéis",
   assign_admin: "Atribuir administrador",
+  manage_links: "Gerir links",
 };
 
 const FULL_CRUD: Action[] = ["read", "create", "update", "delete"];
@@ -69,6 +72,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     study: ["read"],
     games: ["read"],
     songs: ["read"],
+    associates: ["read"],
   },
   aluno: {
     portal: ["read"],
@@ -78,6 +82,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     instruments: ["read"],
     people: ["read"],
     presentations: ["read"],
+    associates: ["read"],
   },
   musico: {
     portal: ["read"],
@@ -88,6 +93,23 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     instruments: ["read"],
     people: ["read", "read_members"],
     presentations: ["read"],
+    associates: ["read"],
+  },
+  socio: {
+    portal: ["read"],
+    study: ["read"],
+    games: ["read"],
+    songs: ["read"],
+    associates: ["read"],
+  },
+  secretario: {
+    portal: ["read"],
+    associates: [...FULL_CRUD, "manage_links"],
+    people: ["read", "create", "update", "read_members", "view_sensitive"],
+    users: ["read", "create", "update"],
+    notifications: ["create"],
+    presentations: ["read"],
+    media: ["read"],
   },
   maestro: {
     portal: ["read"],
@@ -98,6 +120,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     patrimony: FULL_CRUD,
     instruments: FULL_CRUD,
     people: [...FULL_CRUD, "read_members", "view_sensitive"],
+    associates: [...FULL_CRUD, "manage_links"],
     presentations: FULL_CRUD,
     users: FULL_CRUD,
   },
@@ -110,6 +133,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     patrimony: FULL_CRUD,
     instruments: FULL_CRUD,
     people: [...FULL_CRUD, "read_members", "view_sensitive"],
+    associates: [...FULL_CRUD, "manage_links"],
     presentations: FULL_CRUD,
     users: FULL_CRUD,
     homepage: ["read", "update"],
