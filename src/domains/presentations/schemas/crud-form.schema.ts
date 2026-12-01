@@ -25,6 +25,7 @@ export const presentationsCrudFormSchema = z
     description: z.string(),
     repertoireIds: z.array(z.string()),
     coverUrl: z.string(),
+    themeAudioUrl: z.string(),
     isPublic: z.boolean(),
     status: z.enum(["", "draft", "scheduled", "done", "cancelled"]),
     notifyAll: z.boolean(),

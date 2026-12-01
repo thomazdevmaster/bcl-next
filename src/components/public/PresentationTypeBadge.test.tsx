@@ -24,4 +24,18 @@ describe("PresentationTypeBadge", () => {
     expect(screen.getByText("Outros")).toBeTruthy();
     expect(screen.queryByText("groups")).toBeNull();
   });
+
+  it("allowsLongTypeNamesToWrapInsideThePill", () => {
+    const { container } = render(
+      <PresentationTypeBadge
+        eventType={{ name: "Apresentação/concerto", icon: "event" }}
+      />,
+    );
+
+    const pill = container.querySelector("span.inline-flex");
+    expect(pill?.className).toContain("max-w-full");
+    expect(screen.getByText("Apresentação/concerto").className).toContain(
+      "break-words",
+    );
+  });
 });

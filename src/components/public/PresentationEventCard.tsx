@@ -74,7 +74,9 @@ function HomeFeaturedEventCard({ event }: { event: Presentation }) {
           {event.title}
         </h3>
         <p className="mt-2 text-base text-[var(--muted)]">{event.venue}</p>
-        <PresentationTypeBadge eventType={event.eventType} />
+        <div className="mt-3">
+          <PresentationTypeBadge eventType={event.eventType} />
+        </div>
         <span className="mt-6 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--color-brand-strong)]">
           Ver na agenda
           <span
@@ -111,21 +113,23 @@ function FullPresentationEventCard({ event }: { event: Presentation }) {
           {event.title}
         </h2>
         <p className="mt-1 text-[var(--muted)]">{event.venue}</p>
-        <PresentationTypeBadge eventType={event.eventType} />
         {event.description ? (
           <p className="mt-3 leading-relaxed text-[var(--foreground)]">
             {event.description}
           </p>
         ) : null}
-        <Link
-          href={`/agenda/${event.id}`}
-          className="mt-4 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
-        >
-          Ver detalhes
-          <span className="material-icons text-base" aria-hidden>
-            arrow_forward
-          </span>
-        </Link>
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <PresentationTypeBadge eventType={event.eventType} />
+          <Link
+            href={`/agenda/${event.id}`}
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
+          >
+            Ver detalhes
+            <span className="material-icons text-base" aria-hidden>
+              arrow_forward
+            </span>
+          </Link>
+        </div>
       </div>
     </article>
   );

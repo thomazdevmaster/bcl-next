@@ -11,6 +11,7 @@ import { ReadingProgress } from '@/components/blog/ReadingProgress';
 import { ShareButtons } from '@/components/blog/ShareButtons';
 import { MusicLoader } from '@/components/MusicLoader';
 import { BlogPostCard } from '@/components/public/BlogPostCard';
+import { PageThemeAudio } from '@/components/public/PageThemeAudio';
 import { useAuth } from '@/contexts/AuthContext';
 import { can } from '@/core/auth/permissions';
 import { adjacentBlogPosts, outlinePostBlocks, relatedBlogPosts } from '@/domains/blog/reading';
@@ -97,8 +98,9 @@ export default function BlogPostPage() {
 
   return (
     <>
+      <PageThemeAudio src={post.themeAudioUrl} />
       <ReadingProgress targetId={ARTICLE_ID} />
-      <article id={ARTICLE_ID} className="mx-auto w-[85%] max-w-6xl py-6 md:py-10">
+      <article id={ARTICLE_ID} className="mx-auto w-[85%] max-w-6xl py-6 pb-28 md:py-10">
         {canEditPost ? (
           <div className="mb-4 flex justify-end">
             <Link

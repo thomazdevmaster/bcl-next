@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { PageThemeAudio } from "@/components/public/PageThemeAudio";
 import { PresentationTypeBadge } from "@/components/public/PresentationTypeBadge";
 import { fetchPublicPresentation } from "@/lib/publicApi";
 import {
@@ -43,7 +44,8 @@ export default async function AgendaEventPage({ params }: AgendaEventPageProps) 
   const when = presentationDateParts(event.startsAt);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
+    <div className="mx-auto max-w-3xl px-4 py-6 pb-28 sm:py-10">
+      <PageThemeAudio src={event.themeAudioUrl} />
       <Link
         href="/agenda"
         className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
@@ -85,7 +87,9 @@ export default async function AgendaEventPage({ params }: AgendaEventPageProps) 
             {event.title}
           </h1>
           <p className="mt-2 text-[var(--muted)]">{event.venue}</p>
-          <PresentationTypeBadge eventType={event.eventType} />
+          <div className="mt-3">
+            <PresentationTypeBadge eventType={event.eventType} />
+          </div>
           {event.description ? (
             <p className="mt-4 leading-relaxed text-[var(--foreground)]">
               {event.description}
