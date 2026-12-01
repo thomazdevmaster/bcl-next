@@ -23,6 +23,8 @@ export function filterPeopleForRole(
     if (person.document) {
       masked.document = { ...person.document, number: maskValue(person.document.number) };
     }
+    if (person.cpf) masked.cpf = maskValue(person.cpf);
+    if (person.rg) masked.rg = maskValue(person.rg);
     return masked;
   });
 }

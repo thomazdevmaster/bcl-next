@@ -36,9 +36,15 @@ const NOTIFICATION_MODULES: Record<NotificationType, string> = {
   repertoire_song_created: "Repertório",
   board_message: "Diretoria",
   rehearsal_reminder: "Ensaios",
+  associate_profile_updated: "Associados",
 };
 
-type PreferenceVisibility = "account" | "users:approve" | "admin" | "required";
+type PreferenceVisibility =
+  | "account"
+  | "users:approve"
+  | "associates:update"
+  | "admin"
+  | "required";
 
 const NOTIFICATION_PREFERENCE_VISIBILITY: Record<
   NotificationType,
@@ -54,6 +60,7 @@ const NOTIFICATION_PREFERENCE_VISIBILITY: Record<
   repertoire_song_created: "admin",
   board_message: "admin",
   rehearsal_reminder: "admin",
+  associate_profile_updated: "associates:update",
 };
 
 function defaults(): Values {
@@ -80,11 +87,18 @@ export function NotificationPreferencesSection() {
   const auth = useAuth();
   const isAdmin = auth.roles.includes("admin");
   const canApproveUsers = can(auth.roles, "users", "approve", auth.permissions);
+  const canUpdateAssociates = can(
+    auth.roles,
+    "associates",
+    "update",
+    auth.permissions,
+  );
   const visibleTypes = NOTIFICATION_TYPES.filter((type) => {
     const visibility = NOTIFICATION_PREFERENCE_VISIBILITY[type];
     if (visibility === "required") return false;
     if (isAdmin) return true;
     if (visibility === "users:approve") return canApproveUsers;
+    if (visibility === "associates:update") return canUpdateAssociates;
     return visibility === "account";
   });
   const [values, setValues] = useState<Values | null>(null);

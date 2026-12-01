@@ -26,6 +26,7 @@ export const PUBLIC_NAV: NavItem[] = [
   { href: "/", label: "Início", icon: "home" },
   { href: "/agenda", label: "Agenda", icon: "event" },
   { href: "/blog", label: "Blog", icon: "article" },
+  { href: "/associados", label: "Associados", icon: "badge" },
   { href: "/sobre", label: "Sobre", icon: "info" },
   { href: "/historia", label: "História", icon: "auto_stories" },
 ];
@@ -68,7 +69,8 @@ const MANAGEMENT_NAV_SOURCE: Array<
     label: domain.label,
     icon: domain.icon,
     resource: domain.id,
-    action: "read" as const,
+    // Gestão de associados é cadastro/secretaria — não basta associates:read (sócio/amigos).
+    action: (domain.id === "associates" ? "update" : "read") as Action,
   })),
 ];
 

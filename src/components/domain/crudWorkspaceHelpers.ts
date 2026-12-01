@@ -3,7 +3,8 @@ export { withAudit } from "@/domains/audit";
 
 const UNIQUE_FIELDS: Partial<Record<CrudResource, string[]>> = {
   users: ["username"],
-  people: ["email", "document.number"],
+  people: ["email", "cpf", "rg"],
+  associates: ["email", "cpf", "rg", "enrollmentNumber"],
   media: ["slug"],
   patrimony: ["code"],
   instruments: ["name"],

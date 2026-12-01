@@ -69,6 +69,13 @@ export function resolveNotificationLink(
     }
     case "repertoire_song_created":
       return internalHref("/score_playground");
+    case "associate_profile_updated": {
+      const associateId = readPayloadId(payload, "associateId");
+      if (associateId) {
+        return gestaoEditPath("/gestao/associados", "associado", associateId);
+      }
+      break;
+    }
     default:
       break;
   }

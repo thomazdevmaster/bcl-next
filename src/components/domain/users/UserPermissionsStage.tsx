@@ -1,16 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
+import { AUTHENTICATED_ROLES } from "@/core/auth/roles";
 import type { CrudField, CrudOption } from "@/domains/crudConfig";
 import {
+  createPermissionsSchema,
   type PermissionsFormValues,
-  permissionsSchema,
 } from "@/domains/users/schemas/permissions.schema";
 
 import {
@@ -60,17 +61,33 @@ export function UserPermissionsStage({
   onRegisterHandlers,
 }: Props) {
   const profileHandlers = useRef<ProfilesStageHandlers | null>(null);
+  const allowedRoleCodes = useMemo(() => {
+    const fromOptions = options.map((option) => option.value).filter(Boolean);
+    return fromOptions.length > 0 ? fromOptions : [...AUTHENTICATED_ROLES];
+  }, [options]);
+  const allowedRoleCodesRef = useRef(allowedRoleCodes);
+  allowedRoleCodesRef.current = allowedRoleCodes;
   const form = useForm<PermissionsFormValues>({
     defaultValues: {
       roles: Array.isArray(values.roles)
         ? (values.roles.map(String) as PermissionsFormValues["roles"])
         : [],
     },
-    resolver: zodResolver(permissionsSchema),
+    resolver: async (formValues, context, options) =>
+      zodResolver(createPermissionsSchema(allowedRoleCodesRef.current))(
+        formValues,
+        context,
+        options,
+      ),
     mode: "onBlur",
     reValidateMode: "onChange",
   });
-  const { control, trigger, watch } = form;
+  const { control, trigger, watch, clearErrors } = form;
+
+  useEffect(() => {
+    clearErrors("roles");
+    void trigger("roles");
+  }, [allowedRoleCodes, clearErrors, trigger]);
   const selectedRoles = watch("roles");
   const showStudent = selectedRoles.includes("aluno");
   const showMusician = selectedRoles.includes("musico");

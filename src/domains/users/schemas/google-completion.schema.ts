@@ -31,8 +31,8 @@ export const googleCompletionSchema = z
       const digits = value.replace(/\D/g, "");
       return digits.length >= 10 && digits.length <= 11;
     }, "Informe um telefone com DDD."),
-    documentType: z.enum(["none", "cpf", "rg"]),
-    documentNumber: z.string(),
+    cpf: z.string(),
+    rg: z.string(),
     postalCode: z.string().refine(
       (value) => /^\d{5}-\d{3}$/.test(value.trim()),
       "Informe um CEP no formato 00000-000.",
@@ -45,7 +45,7 @@ export const googleCompletionSchema = z
     city: z.string().trim().min(1, "Informe a cidade."),
     state: z.enum(brazilianStates, { error: "Selecione a UF." }),
   })
-  .superRefine(({ birthDate, documentType, documentNumber }, context) => {
+  .superRefine(({ birthDate, cpf, rg }, context) => {
     const parsed = z.iso.date().safeParse(birthDate);
     if (parsed.success) {
       const today = new Date();
@@ -62,24 +62,20 @@ export const googleCompletionSchema = z
         });
       }
     }
-    if (documentType === "none") return;
-    const number = documentNumber.trim();
-    if (!number) return;
-    const valid =
-      documentType === "cpf"
-        ? isValidCpf(number)
-        : (() => {
-            const rg = number.replace(/[^A-Za-z0-9]/g, "");
-            return rg.length >= 5 && rg.length <= 14;
-          })();
-    if (!valid) {
+    const cpfValue = cpf.trim();
+    if (cpfValue && !isValidCpf(cpfValue)) {
       context.addIssue({
         code: "custom",
-        path: ["documentNumber"],
-        message:
-          documentType === "cpf"
-            ? "Informe um CPF válido."
-            : "Informe um RG válido.",
+        path: ["cpf"],
+        message: "Informe um CPF válido.",
+      });
+    }
+    const rgValue = rg.replace(/[^A-Za-z0-9]/g, "");
+    if (rgValue && (rgValue.length < 5 || rgValue.length > 14)) {
+      context.addIssue({
+        code: "custom",
+        path: ["rg"],
+        message: "Informe um RG válido.",
       });
     }
   });
@@ -93,13 +89,10 @@ export function googleCompletionPayload(values: GoogleCompletionFormValues) {
     phone: values.phone,
     address: composeAddress(values),
   };
-  const number = values.documentNumber.trim();
-  if (values.documentType !== "none" && number) {
-    payload.document = {
-      type: values.documentType,
-      number,
-    };
-  }
+  const cpf = values.cpf.replace(/\D/g, "");
+  const rg = values.rg.replace(/[^A-Za-z0-9]/g, "");
+  if (cpf) payload.cpf = cpf;
+  if (rg) payload.rg = rg;
   return payload;
 }
 
@@ -107,8 +100,8 @@ export const GOOGLE_COMPLETION_DEFAULTS: GoogleCompletionFormValues = {
   username: "",
   birthDate: "",
   phone: "",
-  documentType: "none",
-  documentNumber: "",
+  cpf: "",
+  rg: "",
   postalCode: "",
   street: "",
   addressNumber: "",

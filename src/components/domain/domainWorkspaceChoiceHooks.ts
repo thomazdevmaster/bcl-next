@@ -1,5 +1,6 @@
 import { type Dispatch, type SetStateAction, useEffect, useRef } from "react";
 
+import type { AssociateCategory } from "@/domains/associates/types";
 import type { CrudOption } from "@/domains/crudConfig";
 import type { Person } from "@/domains/people/types";
 import type { PresentationType } from "@/domains/presentations/types";
@@ -102,6 +103,59 @@ export function useInstrumentChoices(enabled: boolean, setChoices: SetChoices) {
       active = false;
     };
   }, [enabled, setChoices]);
+}
+
+export function useAssociateCategoryChoices(
+  enabled: boolean,
+  request: number,
+  setChoices: SetChoices,
+) {
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    setChoices((current) => ({
+      ...current,
+      associateCategoriesLoading: true,
+      associateCategoriesError: null,
+    }));
+    apiFetch<AssociateCategory[]>("/associate-categories")
+      .then((data) => {
+        if (!active) return;
+        const rows = Array.isArray(data) ? data : [];
+        setChoices((current) => ({
+          ...current,
+          associateCategories: rows
+            .filter((item) => item.active)
+            .map((item) => ({
+              value: String(item.id),
+              label: item.name,
+              icon: "badge",
+            })),
+          associateCategoriesError: null,
+        }));
+      })
+      .catch((caught: unknown) => {
+        if (!active) return;
+        setChoices((current) => ({
+          ...current,
+          associateCategories: null,
+          associateCategoriesError: userFacingError(
+            caught,
+            "Não foi possível carregar as categorias.",
+          ),
+        }));
+      })
+      .finally(() => {
+        if (active)
+          setChoices((current) => ({
+            ...current,
+            associateCategoriesLoading: false,
+          }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [enabled, request, setChoices]);
 }
 
 export function usePresentationTypeChoices(

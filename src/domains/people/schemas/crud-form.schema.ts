@@ -52,8 +52,18 @@ export const peopleCrudFormSchema = z
         (value) => !value || validPastOrTodayDate(value),
         "A data de cadastro não pode estar no futuro.",
       ),
-    document__type: z.enum(["", "cpf", "rg"]),
-    document__number: z.string(),
+    cpf: z.string(),
+    rg: z.string(),
+    maritalStatus: z.enum([
+      "",
+      "solteiro",
+      "casado",
+      "uniao_estavel",
+      "divorciado",
+      "viuvo",
+      "outro",
+    ]),
+    profession: z.string(),
     photoUrl: z.string(),
     status: z.enum(["", "active", "inactive"]),
     phone: z
@@ -127,30 +137,21 @@ export const peopleCrudFormSchema = z
         message: "Selecione o status.",
       });
     }
-    if (values.document__type && !values.document__number.trim()) {
+    const cpf = values.cpf.trim();
+    if (cpf && !isValidCpf(cpf)) {
       context.addIssue({
         code: "custom",
-        path: ["document__number"],
-        message: "Informe o número do documento.",
-      });
-    } else if (
-      values.document__type === "cpf" &&
-      !isValidCpf(values.document__number)
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["document__number"],
+        path: ["cpf"],
         message: "Informe um CPF válido.",
       });
-    } else if (values.document__type === "rg") {
-      const digits = values.document__number.replace(/[^A-Za-z0-9]/g, "");
-      if (digits.length < 5 || digits.length > 14) {
-        context.addIssue({
-          code: "custom",
-          path: ["document__number"],
-          message: "Informe um RG válido.",
-        });
-      }
+    }
+    const rg = values.rg.replace(/[^A-Za-z0-9]/g, "");
+    if (rg && (rg.length < 5 || rg.length > 14)) {
+      context.addIssue({
+        code: "custom",
+        path: ["rg"],
+        message: "Informe um RG válido.",
+      });
     }
     if (minor && !values.guardianId) {
       context.addIssue({

@@ -1,5 +1,6 @@
 import type { CrudResource } from "@/core/auth/permissions";
 import { withAudit } from "@/domains/audit";
+import { MARITAL_STATUS_OPTIONS } from "@/domains/associates/types";
 import {
   INSTRUMENT_FAMILY_OPTIONS,
   INSTRUMENT_SIGNAL_OPTIONS,
@@ -8,6 +9,7 @@ import {
   EXPERIENCE_LABEL,
   GUARDIAN_RELATIONSHIP_LABEL,
   formatCpf,
+  formatRg,
 } from "@/domains/people/types";
 import { isValidUsername } from "@/domains/users/username";
 
@@ -42,6 +44,7 @@ export type CrudOptionSource =
   | "people-without-user"
   | "instruments"
   | "presentation-types"
+  | "associate-categories"
   | "songs";
 
 export interface CrudField {
@@ -58,6 +61,8 @@ export interface CrudField {
   wide?: boolean;
   /** Só pode ser definido na criação; na edição aparece bloqueado. */
   lockOnEdit?: boolean;
+  /** Oculta o campo no formulário de criação (ex.: inscrição gerada pela API). */
+  hideOnCreate?: boolean;
   placeholder?: string;
   helpText?: string;
   accept?: string;
@@ -280,8 +285,10 @@ const people: DomainCrudConfig = {
     firstName: "",
     lastName: "",
     birthDate: "",
-    "document.type": "",
-    "document.number": "",
+    cpf: "",
+    rg: "",
+    maritalStatus: "",
+    profession: "",
     photoUrl: "",
     email: "",
     phone: "",
@@ -332,26 +339,33 @@ const people: DomainCrudConfig = {
       helpText: "Em branco, usa a data de hoje.",
     },
     {
-      name: "document.type",
-      label: "Documento",
-      type: "select",
+      name: "cpf",
+      label: "CPF",
       section: "Dados pessoais",
-      options: [
-        { value: "", label: "Não informado", icon: "badge" },
-        { value: "cpf", label: "CPF", icon: "badge" },
-        { value: "rg", label: "RG", icon: "contact_page" },
-      ],
+      placeholder: "000.000.000-00",
+      format: (value) => formatCpf(value),
+      helpText: "Opcional.",
     },
     {
-      name: "document.number",
-      label: "Número do documento",
+      name: "rg",
+      label: "RG",
       section: "Dados pessoais",
-      showWhen: (values) => Boolean(values["document.type"]),
-      placeholder: "000.000.000-00",
-      format: (value, values) =>
-        values["document.type"] === "cpf"
-          ? formatCpf(value)
-          : value.toUpperCase(),
+      placeholder: "Número do RG",
+      format: (value) => formatRg(value),
+      helpText: "Opcional.",
+    },
+    {
+      name: "maritalStatus",
+      label: "Estado civil",
+      type: "select",
+      section: "Dados pessoais",
+      options: MARITAL_STATUS_OPTIONS,
+    },
+    {
+      name: "profession",
+      label: "Profissão",
+      section: "Dados pessoais",
+      placeholder: "Ex.: Professor(a)",
     },
     {
       name: "photoUrl",
@@ -514,13 +528,18 @@ const people: DomainCrudConfig = {
     `${String(item.firstName ?? "")} ${String(item.lastName ?? "")}`.trim(),
   toForm: (item) => {
     const flat = flattenEntity(item);
+    const cpf = String(item.cpf ?? "");
+    const rg = String(item.rg ?? "");
     const document = item.document as
       Record<string, unknown> | null | undefined;
-    flat["document.type"] = document?.type ?? "";
-    flat["document.number"] =
-      document?.type === "cpf"
-        ? formatCpf(String(document.number ?? ""))
-        : (document?.number ?? "");
+    flat.cpf = formatCpf(
+      cpf || (document?.type === "cpf" ? String(document.number ?? "") : ""),
+    );
+    flat.rg = formatRg(
+      rg || (document?.type === "rg" ? String(document.number ?? "") : ""),
+    );
+    flat.maritalStatus = item.maritalStatus ?? "";
+    flat.profession = item.profession ?? "";
     flat.guardianId = item.guardianId == null ? "" : String(item.guardianId);
     flat.guardianRelationship = item.guardianRelationship ?? "";
     flat["student.level"] = String(flat["student.level"] ?? "1");
@@ -547,15 +566,16 @@ const people: DomainCrudConfig = {
       "createdAt",
       "updatedAt",
       "temporaryPassword",
+      "document",
     ]) {
       delete payload[key];
     }
-    const documentType = String(values["document.type"] ?? "").trim();
-    const documentNumber = String(values["document.number"] ?? "").trim();
-    payload.document =
-      documentType && documentType !== "none" && documentNumber
-        ? { type: documentType, number: documentNumber }
-        : null;
+    const cpf = String(values.cpf ?? "").replace(/\D/g, "");
+    const rg = String(values.rg ?? "").replace(/[^A-Za-z0-9]/g, "");
+    payload.cpf = cpf || null;
+    payload.rg = rg || null;
+    payload.maritalStatus = String(values.maritalStatus ?? "").trim() || null;
+    payload.profession = String(values.profession ?? "").trim() || null;
     payload.guardianId = toId(values.guardianId);
     if (!payload.guardianId) delete payload.guardianRelationship;
     payload.registeredAt = values.registeredAt || todayIso();
@@ -1214,9 +1234,208 @@ const media: DomainCrudConfig = {
     ),
 };
 
+const associates: DomainCrudConfig = {
+  resource: "associates",
+  singular: "associado",
+  defaults: {
+    firstName: "",
+    lastName: "",
+    birthDate: "",
+    registeredAt: todayIso(),
+    cpf: "",
+    rg: "",
+    maritalStatus: "",
+    profession: "",
+    photoUrl: "",
+    phone: "",
+    email: "",
+    address: "",
+    notes: "",
+    enrollmentNumber: "",
+    categoryId: "",
+    status: "active",
+    wantsUser: false,
+  },
+  fields: [
+    {
+      name: "firstName",
+      label: "Nome",
+      required: true,
+      section: "Dados pessoais",
+    },
+    {
+      name: "lastName",
+      label: "Sobrenome",
+      required: true,
+      section: "Dados pessoais",
+    },
+    {
+      name: "birthDate",
+      label: "Data de nascimento",
+      type: "date",
+      section: "Dados pessoais",
+    },
+    {
+      name: "registeredAt",
+      label: "Data de cadastro",
+      type: "date",
+      required: true,
+      section: "Dados pessoais",
+    },
+    {
+      name: "cpf",
+      label: "CPF",
+      section: "Dados pessoais",
+      placeholder: "000.000.000-00",
+      format: (value) => formatCpf(value),
+      helpText: "Opcional.",
+    },
+    {
+      name: "rg",
+      label: "RG",
+      section: "Dados pessoais",
+      placeholder: "Número do RG",
+      format: (value) => formatRg(value),
+      helpText: "Opcional.",
+    },
+    {
+      name: "maritalStatus",
+      label: "Estado civil",
+      type: "select",
+      section: "Dados pessoais",
+      options: MARITAL_STATUS_OPTIONS,
+    },
+    {
+      name: "profession",
+      label: "Profissão",
+      section: "Dados pessoais",
+    },
+    {
+      name: "photoUrl",
+      label: "URL da foto",
+      section: "Dados pessoais",
+      placeholder: "https://…",
+    },
+    {
+      name: "phone",
+      label: "Telefone",
+      type: "tel",
+      required: true,
+      section: "Contato",
+      placeholder: "(00) 00000-0000",
+    },
+    {
+      name: "email",
+      label: "E-mail",
+      type: "email",
+      section: "Contato",
+    },
+    { name: "address", label: "Endereço", section: "Contato", wide: true },
+    {
+      name: "enrollmentNumber",
+      label: "Nº de inscrição",
+      section: "Associação",
+      hideOnCreate: true,
+      lockOnEdit: true,
+      helpText: "Gerado automaticamente (ano + sequência, ex.: 2026000).",
+    },
+    {
+      name: "categoryId",
+      label: "Categoria",
+      type: "select",
+      required: true,
+      optionsSource: "associate-categories",
+      section: "Associação",
+    },
+    commonStatus,
+    {
+      name: "notes",
+      label: "Observações",
+      type: "textarea",
+      section: "Associação",
+      wide: true,
+    },
+    {
+      name: "wantsUser",
+      label: "É usuário",
+      type: "checkbox",
+      section: "Associação",
+      helpText:
+        "Cria conta com papéis sócio e amigos se a pessoa ainda não tiver usuário.",
+    },
+  ],
+  columns: [
+    { path: "enrollmentNumber", label: "Inscrição" },
+    { path: "fullName", label: "Nome" },
+    { path: "category.name", label: "Categoria" },
+    { path: "registeredAt", label: "Cadastro", format: "date" },
+    { path: "status", label: "Status", format: "status" },
+    actorColumn,
+  ],
+  itemLabel: (item) => {
+    const fullName = String(item.fullName ?? "").trim();
+    if (fullName) return fullName;
+    const composed =
+      `${String(item.firstName ?? "")} ${String(item.lastName ?? "")}`.trim();
+    return composed || "Associado";
+  },
+  toForm: (item) => {
+    const category =
+      item.category && typeof item.category === "object"
+        ? (item.category as Record<string, unknown>)
+        : null;
+    return {
+      ...item,
+      cpf: formatCpf(String(item.cpf ?? "")),
+      rg: formatRg(String(item.rg ?? "")),
+      maritalStatus: item.maritalStatus ?? "",
+      profession: item.profession ?? "",
+      photoUrl: item.photoUrl ?? "",
+      email: item.email ?? "",
+      address: item.address ?? "",
+      notes: item.notes ?? "",
+      birthDate: item.birthDate ?? "",
+      enrollmentNumber: item.enrollmentNumber ?? "",
+      categoryId:
+        item.categoryId == null
+          ? category?.id == null
+            ? ""
+            : String(category.id)
+          : String(item.categoryId),
+      wantsUser: Boolean(item.wantsUser),
+    };
+  },
+  toPayload: (values, current) => {
+    const payload = withAudit(
+      {
+        firstName: values.firstName,
+        lastName: values.lastName,
+        birthDate: String(values.birthDate ?? "").trim() || null,
+        registeredAt: values.registeredAt || todayIso(),
+        cpf: String(values.cpf ?? "").replace(/\D/g, "") || null,
+        rg: String(values.rg ?? "").replace(/[^A-Za-z0-9]/g, "") || null,
+        maritalStatus: String(values.maritalStatus ?? "").trim() || null,
+        profession: String(values.profession ?? "").trim() || null,
+        photoUrl: String(values.photoUrl ?? "").trim() || null,
+        phone: values.phone,
+        email: String(values.email ?? "").trim() || null,
+        address: String(values.address ?? "").trim() || null,
+        notes: String(values.notes ?? "").trim() || null,
+        categoryId: Number(values.categoryId),
+        status: values.status,
+        wantsUser: Boolean(values.wantsUser),
+      },
+      current,
+    );
+    // Inscrição na criação: sempre gerada pela API (ano + sequência).
+    return payload;
+  },
+};
+
 const CONFIGS: Record<CrudResource, DomainCrudConfig> = {
   users,
   people,
+  associates,
   songs,
   patrimony,
   instruments,
@@ -1236,8 +1455,10 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
         "lastName",
         "birthDate",
         "registeredAt",
-        "document.type",
-        "document.number",
+        "cpf",
+        "rg",
+        "maritalStatus",
+        "profession",
         "photoUrl",
         "status",
         "phone",
@@ -1272,6 +1493,41 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
       shortTitle: "Acesso",
       icon: "key",
       fields: ["createUser", "username"],
+    },
+  ],
+  associates: [
+    {
+      id: "personal",
+      title: "Dados pessoais e contato",
+      shortTitle: "Pessoais",
+      icon: "person",
+      fields: [
+        "firstName",
+        "lastName",
+        "birthDate",
+        "registeredAt",
+        "cpf",
+        "rg",
+        "maritalStatus",
+        "profession",
+        "photoUrl",
+        "phone",
+        "email",
+        "address",
+      ],
+    },
+    {
+      id: "membership",
+      title: "Associação",
+      shortTitle: "Associação",
+      icon: "badge",
+      fields: [
+        "enrollmentNumber",
+        "categoryId",
+        "status",
+        "notes",
+        "wantsUser",
+      ],
     },
   ],
   songs: [

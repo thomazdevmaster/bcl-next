@@ -73,9 +73,17 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
     return { kind: "deny", resource: "notifications", action: "create" };
   }
 
+  if (matchesGestaoSubpath(path, "/gestao/associados")) {
+    return { kind: "deny", resource: "associates", action: "update" };
+  }
+
   for (const domain of DOMAINS) {
     if (domain.navGroup !== "management") continue;
-    if (["media", "songs", "users", "blogpage", "homepage"].includes(domain.id))
+    if (
+      ["media", "songs", "users", "blogpage", "homepage", "associates"].includes(
+        domain.id,
+      )
+    )
       continue;
     if (matchesGestaoSubpath(path, domain.path)) {
       return { kind: "deny", resource: domain.id, action: "read" };
