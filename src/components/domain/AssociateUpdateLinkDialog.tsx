@@ -10,6 +10,7 @@ import {
   revokeAssociateUpdateLink,
 } from "@/domains/associates/api";
 import type { AssociateUpdateLink } from "@/domains/associates/types";
+import { resolveAssociateUpdateLinkUrl } from "@/domains/associates/updateLinkUrl";
 import { userFacingError } from "@/lib/userMessages";
 
 type ExpiryPreset = "24h" | "7d" | "custom";
@@ -100,8 +101,15 @@ export function AssociateUpdateLinkDialog({
     setError(null);
     try {
       const created = await createAssociateUpdateLink(associateId, { expiresAt });
-      setLinks((current) => [created, ...current]);
-      setCreatedUrl(created.url ?? null);
+      const publicUrl = resolveAssociateUpdateLinkUrl(
+        created,
+        window.location.origin,
+      );
+      setLinks((current) => [
+        { ...created, url: publicUrl ?? created.url },
+        ...current,
+      ]);
+      setCreatedUrl(publicUrl);
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível gerar o link."));
     } finally {
