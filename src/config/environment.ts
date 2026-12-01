@@ -1,6 +1,8 @@
 /** API oficial usada pelo frontend publicado. */
 const PRODUCTION_API_URL = 'https://api.bandacarmelitana.org';
 const DEVELOPMENT_API_URL = 'http://127.0.0.1:8080';
+/** Portal público canônico (www) — og:url/og:image no mesmo host do WhatsApp. */
+const PRODUCTION_SITE_URL = 'https://www.bandacarmelitana.org';
 
 function isHostedProduction(): boolean {
   return process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
@@ -10,6 +12,7 @@ function isHostedProduction(): boolean {
 export function getSiteUrl(): URL {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/$/, '');
   if (explicit) return new URL(explicit);
+  if (isHostedProduction()) return new URL(PRODUCTION_SITE_URL);
   const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (vercelProd) return new URL(`https://${vercelProd}`);
   const vercel = process.env.VERCEL_URL?.trim();

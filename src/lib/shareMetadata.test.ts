@@ -9,9 +9,17 @@ import {
 } from "./shareMetadata";
 
 describe("resolveShareImageUrl", () => {
-  it("usa a capa informada quando existe", () => {
-    expect(resolveShareImageUrl(" https://cdn.example/capa.jpg ")).toBe(
-      "https://cdn.example/capa.jpg",
+  it("reescreve capa da API para /share-files no mesmo host", () => {
+    expect(
+      resolveShareImageUrl(
+        "https://api.bandacarmelitana.org/files/media/capa.jpg",
+      ),
+    ).toBe("/share-files/media/capa.jpg");
+  });
+
+  it("mantém imagens estáticas do portal", () => {
+    expect(resolveShareImageUrl("/imgs/historia-bcl-1940.jpg")).toBe(
+      "/imgs/historia-bcl-1940.jpg",
     );
   });
 
@@ -27,7 +35,7 @@ describe("buildShareMetadata", () => {
     const metadata = buildShareMetadata({
       title: "Retreta de São João",
       description: "Resumo da matéria",
-      imageUrl: "https://api.example/files/capa.png",
+      imageUrl: "https://api.bandacarmelitana.org/files/media/capa.png",
       path: "/blog/retreta",
       type: "article",
     });
@@ -40,12 +48,14 @@ describe("buildShareMetadata", () => {
       title: "Retreta de São João",
       description: "Resumo da matéria",
       url: "/blog/retreta",
-      images: [{ url: "https://api.example/files/capa.png", alt: "Retreta de São João" }],
+      images: [
+        { url: "/share-files/media/capa.png", alt: "Retreta de São João" },
+      ],
     });
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
       title: "Retreta de São João",
-      images: ["https://api.example/files/capa.png"],
+      images: ["/share-files/media/capa.png"],
     });
   });
 
