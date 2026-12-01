@@ -36,6 +36,7 @@ export interface MediaPost extends Auditable {
   excerpt: string;
   body: string;
   coverUrl?: string;
+  themeAudioUrl?: string;
   videoUrl?: string;
   kind: MediaKind;
   status: MediaStatus;

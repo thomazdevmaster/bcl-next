@@ -136,6 +136,7 @@ export function PostEditor({ postId }: PostEditorProps) {
         excerpt: draft.excerpt.trim(),
         body: draft.body,
         coverUrl: draft.coverUrl ?? "",
+        themeAudioUrl: draft.themeAudioUrl ?? "",
         videoUrl: (() => {
           const video = draft.blocks?.find(
             (block): block is Extract<PostBlock, { type: "video" }> =>
@@ -311,6 +312,18 @@ export function PostEditor({ postId }: PostEditorProps) {
           value={post.coverUrl ?? ""}
           onChange={(coverUrl) =>
             setPost((current) => (current ? { ...current, coverUrl } : current))
+          }
+          onError={setError}
+        />
+        <MediaSourceField
+          label="Áudio de abertura"
+          placeholder="https://… ou arquivo de áudio"
+          accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav"
+          value={post.themeAudioUrl ?? ""}
+          onChange={(themeAudioUrl) =>
+            setPost((current) =>
+              current ? { ...current, themeAudioUrl } : current,
+            )
           }
           onError={setError}
         />

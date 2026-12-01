@@ -26,6 +26,7 @@ import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { FormStageProgress } from "@/components/forms/FormStageProgress";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
+import { MusicLoader } from "@/components/MusicLoader";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
 import type {
@@ -41,6 +42,8 @@ import {
 } from "@/domains/crudFormSchema";
 import { formatPhoneNumber } from "@/domains/people/formatting";
 import { youtubeEmbedUrl, youtubeWatchUrl } from "@/domains/songs/youtube";
+import { uploadMediaFile } from "@/lib/uploadMedia";
+import { userFacingError } from "@/lib/userMessages";
 import { prepareMusicXmlUpload } from "./prepareMusicXmlUpload";
 import { SongGenreField } from "./SongGenreField";
 import { SongNotifyFields } from "./SongNotifyFields";
@@ -331,6 +334,7 @@ export function EntityForm({
                   field.wide === true ||
                   field.type === "textarea" ||
                   field.type === "xml" ||
+                  field.type === "asset" ||
                   field.type === "multiselect";
 
                 return (
@@ -392,9 +396,14 @@ export function EntityForm({
 }
 
 function usesFormStageField(field: CrudField): boolean {
-  return !["checkbox", "select", "multiselect", "textarea", "xml"].includes(
-    field.type ?? "",
-  );
+  return ![
+    "checkbox",
+    "select",
+    "multiselect",
+    "textarea",
+    "xml",
+    "asset",
+  ].includes(field.type ?? "");
 }
 
 export function simpleFieldPresentation(
@@ -883,6 +892,26 @@ function ControlledCrudField({
           );
         }
 
+        if (field.type === "asset") {
+          return (
+            <AssetUrlControl
+              id={id}
+              describedBy={describedBy}
+              invalid={invalid}
+              className={className}
+              value={String(value ?? "")}
+              accept={field.accept ?? "*/*"}
+              placeholder={field.placeholder}
+              disabled={disabled}
+              onBlur={controllerField.onBlur}
+              onChange={controllerField.onChange}
+              onUploadError={(message) =>
+                setError(fieldPath, { type: "validate", message })
+              }
+            />
+          );
+        }
+
         if (field.name === "videoUrl" && readOnly) {
           return videoWatch && videoEmbed ? (
             <div
@@ -939,6 +968,90 @@ function ControlledCrudField({
         );
       }}
     />
+  );
+}
+
+function AssetUrlControl({
+  id,
+  describedBy,
+  invalid,
+  className,
+  value,
+  accept,
+  placeholder,
+  disabled,
+  onBlur,
+  onChange,
+  onUploadError,
+}: {
+  id: string;
+  describedBy?: string;
+  invalid?: boolean;
+  className: string;
+  value: string;
+  accept: string;
+  placeholder?: string;
+  disabled: boolean;
+  onBlur: () => void;
+  onChange: (value: string) => void;
+  onUploadError: (message: string) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const fileInputId = `${id}-file`;
+
+  return (
+    <div className="space-y-2">
+      <input
+        id={id}
+        type="text"
+        value={value}
+        readOnly={disabled}
+        placeholder={placeholder}
+        aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
+        className={className}
+        onBlur={onBlur}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {!disabled ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            id={fileInputId}
+            type="file"
+            accept={accept}
+            className="sr-only"
+            disabled={uploading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (!file) return;
+              setUploading(true);
+              uploadMediaFile(file)
+                .then((url) => onChange(url))
+                .catch((reason: unknown) => {
+                  onUploadError(userFacingError(reason));
+                })
+                .finally(() => setUploading(false));
+            }}
+          />
+          <button
+            type="button"
+            disabled={uploading}
+            className={`btn-outline-primary inline-flex min-h-11 items-center px-4 text-sm ${buttonMotion}`}
+            onClick={() => document.getElementById(fileInputId)?.click()}
+          >
+            {uploading ? (
+              <MusicLoader compact label="Enviando…" />
+            ) : (
+              "Enviar arquivo"
+            )}
+          </button>
+          <span className="text-sm text-[var(--muted)]">
+            ou cole o endereço no campo acima
+          </span>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

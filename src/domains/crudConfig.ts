@@ -25,7 +25,8 @@ export type CrudFieldType =
   | "select"
   | "multiselect"
   | "checkbox"
-  | "xml";
+  | "xml"
+  | "asset";
 
 export interface CrudOption {
   value: string;
@@ -1037,6 +1038,7 @@ const presentations: DomainCrudConfig = {
     description: "",
     repertoireIds: [],
     coverUrl: "",
+    themeAudioUrl: "",
     isPublic: true,
     status: "draft",
     notifyAll: true,
@@ -1069,7 +1071,26 @@ const presentations: DomainCrudConfig = {
       wide: true,
       helpText: "Busque e selecione uma ou mais músicas do repertório.",
     },
-    { name: "coverUrl", label: "URL da capa" },
+    {
+      name: "coverUrl",
+      label: "Capa",
+      type: "asset",
+      accept: "image/*",
+      wide: true,
+      placeholder: "https://… ou envie um arquivo",
+      helpText: "Imagem de capa do evento na agenda pública.",
+    },
+    {
+      name: "themeAudioUrl",
+      label: "Áudio de abertura",
+      type: "asset",
+      accept:
+        "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav",
+      wide: true,
+      placeholder: "https://… ou envie um MP3/OGG",
+      helpText:
+        "Opcional. Tocado ao abrir o evento no portal (autoplay quando o navegador permitir).",
+    },
     { name: "isPublic", label: "Mostrar na agenda pública", type: "checkbox" },
     {
       name: "notifyAll",
@@ -1151,6 +1172,7 @@ const media: DomainCrudConfig = {
     excerpt: "",
     body: "",
     coverUrl: "",
+    themeAudioUrl: "",
     videoUrl: "",
     kind: "article",
     status: "draft",
@@ -1191,7 +1213,25 @@ const media: DomainCrudConfig = {
     },
     { name: "excerpt", label: "Resumo", type: "textarea", required: true },
     { name: "body", label: "Conteúdo", type: "textarea", required: true },
-    { name: "coverUrl", label: "URL da capa" },
+    {
+      name: "coverUrl",
+      label: "Capa",
+      type: "asset",
+      accept: "image/*",
+      wide: true,
+      placeholder: "https://… ou envie um arquivo",
+    },
+    {
+      name: "themeAudioUrl",
+      label: "Áudio de abertura",
+      type: "asset",
+      accept:
+        "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav",
+      wide: true,
+      placeholder: "https://… ou envie um MP3/OGG",
+      helpText:
+        "Opcional. Preferível editar pelo editor do blog; tocado ao abrir o post.",
+    },
     {
       name: "videoUrl",
       label: "URL do vídeo",
@@ -1634,7 +1674,14 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
       title: "Repertório e publicação",
       shortTitle: "Publicação",
       icon: "campaign",
-      fields: ["repertoireIds", "coverUrl", "isPublic", "status", "notifyAll"],
+      fields: [
+        "repertoireIds",
+        "coverUrl",
+        "themeAudioUrl",
+        "isPublic",
+        "status",
+        "notifyAll",
+      ],
     },
   ],
 };

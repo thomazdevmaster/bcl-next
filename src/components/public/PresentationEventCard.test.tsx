@@ -29,6 +29,17 @@ describe("PresentationEventCard", () => {
     expect(screen.getByText("music_note")).toBeTruthy();
   });
 
+  it("stacksTypeBadgeAboveDetailsLinkSoLongLabelsDoNotOverlap", () => {
+    const { container } = render(<PresentationEventCard event={event} />);
+
+    const footer = container.querySelector(".mt-4.flex.flex-col");
+    expect(footer).toBeTruthy();
+    expect(footer?.className).toContain("items-start");
+    expect(footer?.className).toContain("gap-3");
+    expect(screen.getByRole("link", { name: /Ver detalhes/ })).toBeTruthy();
+    expect(screen.getByText("Apresentação/concerto")).toBeTruthy();
+  });
+
   it("rendersEventsWithoutATypeSnapshot", () => {
     render(
       <PresentationEventCard event={{ ...event, eventType: undefined }} />,
