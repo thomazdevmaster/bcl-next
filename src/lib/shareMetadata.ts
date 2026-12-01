@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 export const DEFAULT_SHARE_IMAGE = "/imgs/sede.jpg";
 
 /** Preview do link de self-service de associados. */
-export const ASSOCIATE_UPDATE_SHARE_IMAGE = "/imgs/atualize-cadastro.jpeg";
+export const ASSOCIATE_UPDATE_SHARE_IMAGE = "/imgs/atualize-cadastro-og.jpg";
 
 /** Proxy same-origin para arquivos da API (WhatsApp rejeita capa em outro host). */
 export const SHARE_FILES_PREFIX = "/share-files";
