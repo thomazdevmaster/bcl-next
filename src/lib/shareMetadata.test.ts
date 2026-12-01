@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ASSOCIATE_UPDATE_SHARE_IMAGE,
   DEFAULT_SHARE_IMAGE,
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -64,6 +65,21 @@ describe("buildShareMetadata", () => {
     expect(metadata.description).toBe(SITE_DESCRIPTION);
     expect(metadata.openGraph).toMatchObject({
       images: [{ url: DEFAULT_SHARE_IMAGE, alt: "Agenda" }],
+    });
+  });
+
+  it("usa a arte de atualização no link de associado", () => {
+    const metadata = buildShareMetadata({
+      title: "Atualizar cadastro de associado",
+      imageUrl: ASSOCIATE_UPDATE_SHARE_IMAGE,
+    });
+    expect(metadata.openGraph).toMatchObject({
+      images: [
+        {
+          url: ASSOCIATE_UPDATE_SHARE_IMAGE,
+          alt: "Atualizar cadastro de associado",
+        },
+      ],
     });
   });
 });
