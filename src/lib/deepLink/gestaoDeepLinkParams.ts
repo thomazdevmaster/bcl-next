@@ -11,6 +11,8 @@ export function gestaoDeepLinkParam(
       return "evento";
     case "songs":
       return "musica";
+    case "associates":
+      return "associado";
     default:
       return null;
   }

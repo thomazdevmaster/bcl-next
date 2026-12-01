@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   "repertoire_song_created",
   "board_message",
   "rehearsal_reminder",
+  "associate_profile_updated",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -24,6 +25,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   repertoire_song_created: "Músicas do repertório",
   board_message: "Mensagem da diretoria",
   rehearsal_reminder: "Lembrete de ensaio",
+  associate_profile_updated: "Atualização de associado",
 };
 
 export type NotificationItem = {

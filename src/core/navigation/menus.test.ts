@@ -39,3 +39,29 @@ describe("Agenda management navigation", () => {
     expect(menu.some((item) => item.label === "Tipos de evento")).toBe(false);
   });
 });
+
+describe("Associados navigation", () => {
+  it("registersAssociatesDomainAndManagementMenu", () => {
+    expect(DOMAINS.find((domain) => domain.id === "associates")).toMatchObject({
+      label: "Associados",
+      path: "/gestao/associados",
+      apiResource: "associates",
+    });
+    expect(getManagementNav(["secretario"])).toContainEqual(
+      expect.objectContaining({ href: "/gestao/associados", label: "Associados" }),
+    );
+  });
+
+  it("hidesAssociatesManagementFromSocioAndAmigos", () => {
+    expect(
+      getManagementNav(["socio", "amigos"]).some(
+        (item) => item.href === "/gestao/associados",
+      ),
+    ).toBe(false);
+    expect(
+      getManagementNav(["aluno", "musico"]).some(
+        (item) => item.href === "/gestao/associados",
+      ),
+    ).toBe(false);
+  });
+});
