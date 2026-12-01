@@ -26,23 +26,46 @@ const nextConfig: NextConfig = {
     return [...LEGACY_ROUTE_REDIRECTS];
   },
   async rewrites() {
-    if (process.env.NODE_ENV === "production" || process.env.VERCEL) return [];
     const raw =
-      process.env.NEXT_PUBLIC_API_URL?.trim() || "http://127.0.0.1:8080";
-    let destination = "http://127.0.0.1:8080";
+      process.env.NEXT_PUBLIC_API_URL?.trim() ||
+      (process.env.VERCEL || process.env.NODE_ENV === "production"
+        ? "https://api.bandacarmelitana.org"
+        : "http://127.0.0.1:8080");
+    let apiOrigin = raw.replace(/\/$/, "");
     try {
       const url = new URL(raw);
-      if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1")
-        return [];
-      url.hostname = "127.0.0.1";
-      destination = url.href.replace(/\/$/, "");
+      if (url.hostname === "localhost") url.hostname = "127.0.0.1";
+      apiOrigin = url.href.replace(/\/$/, "");
     } catch {
-      return [];
+      /* mantém raw */
     }
+
+    // Same-origin para capas no WhatsApp/Facebook (og:image no host do portal).
+    const rules = [
+      {
+        source: "/share-files/:path*",
+        destination: `${apiOrigin}/files/:path*`,
+      },
+    ];
+
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+      return rules;
+    }
+
+    try {
+      const url = new URL(apiOrigin);
+      if (url.hostname !== "127.0.0.1" && url.hostname !== "localhost") {
+        return rules;
+      }
+    } catch {
+      return rules;
+    }
+
     return [
+      ...rules,
       {
         source: "/dev-api/:path*",
-        destination: `${destination}/:path*`,
+        destination: `${apiOrigin}/:path*`,
       },
     ];
   },
