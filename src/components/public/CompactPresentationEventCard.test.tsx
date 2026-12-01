@@ -41,5 +41,6 @@ describe("CompactPresentationEventCard", () => {
     expect(container.querySelector("article.flex.gap-4")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Concerto" })).toBeTruthy();
     expect(screen.queryByText("Apresentação")).toBeNull();
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/agenda/1");
   });
 });

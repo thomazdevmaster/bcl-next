@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  fetchPublicJson,
+  fetchPublicPresentation,
+  fetchPublishedMediaBySlug,
+} from "./publicApi";
+
+describe("publicApi", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("retorna JSON em fetch público bem-sucedido", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [{ id: 1 }],
+      }),
+    );
+    await expect(fetchPublicJson("/media")).resolves.toEqual([{ id: 1 }]);
+  });
+
+  it("retorna null quando a API falha", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }),
+    );
+    await expect(fetchPublicJson("/media")).resolves.toBeNull();
+  });
+
+  it("busca post publicado pelo slug", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { id: 1, slug: "rascunho", status: "draft", title: "Rascunho" },
+          {
+            id: 2,
+            slug: "retreta",
+            status: "published",
+            title: "Retreta",
+            coverUrl: "/capa.jpg",
+          },
+        ],
+      }),
+    );
+    await expect(fetchPublishedMediaBySlug("retreta")).resolves.toMatchObject({
+      id: 2,
+      title: "Retreta",
+    });
+    await expect(fetchPublishedMediaBySlug("rascunho")).resolves.toBeNull();
+  });
+
+  it("ignora apresentação privada ou id inválido", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 9, title: "Ensaio", isPublic: false }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(fetchPublicPresentation("abc")).resolves.toBeNull();
+    await expect(fetchPublicPresentation("9")).resolves.toBeNull();
+  });
+});

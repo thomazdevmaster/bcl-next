@@ -57,11 +57,9 @@ export function CompactPresentationEventCard({
     </article>
   );
 
-  if (!homeLayout) return article;
-
   return (
     <Link
-      href="/agenda"
+      href={`/agenda/${event.id}`}
       className="block min-h-11 rounded-2xl no-underline hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ring)]"
     >
       {article}

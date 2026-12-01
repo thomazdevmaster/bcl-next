@@ -4,6 +4,11 @@ import { getSiteUrl } from "@/config/environment";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { RootShell } from "@/layouts/RootShell";
+import {
+  DEFAULT_SHARE_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+} from "@/lib/shareMetadata";
 import "./globals.css";
 
 const inter = Inter({
@@ -11,10 +16,6 @@ const inter = Inter({
   variable: "--font-inter",
   display: "swap",
 });
-
-const SITE_NAME = "Banda Carmelitana Luminarense";
-const SITE_DESCRIPTION =
-  "Fundada em 1894 em Luminárias (MG): agenda, história, notícias e formação musical da Banda Carmelitana Luminarense.";
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
@@ -30,11 +31,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
+    images: [{ url: DEFAULT_SHARE_IMAGE, alt: SITE_NAME }],
   },
   twitter: {
     card: "summary_large_image",
     title: SITE_NAME,
     description: SITE_DESCRIPTION,
+    images: [DEFAULT_SHARE_IMAGE],
   },
 };
 
