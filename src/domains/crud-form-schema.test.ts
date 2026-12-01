@@ -13,8 +13,10 @@ const validPeople = {
   lastName: "Lima",
   birthDate: "1990-02-10",
   registeredAt: "",
-  document__type: "",
-  document__number: "",
+  cpf: "",
+  rg: "",
+  maritalStatus: "",
+  profession: "",
   photoUrl: "",
   status: "active",
   phone: "(11) 99999-0000",
@@ -246,7 +248,7 @@ describe("domain CRUD form schemas", () => {
 });
 
 describe("domain CRUD payloads", () => {
-  it("converts a person document and omits inactive profiles", () => {
+  it("converts optional CPF/RG and omits inactive profiles", () => {
     const toPayload = getCrudConfig("people").toPayload;
     if (!toPayload) throw new Error("People payload converter is missing");
 
@@ -254,8 +256,10 @@ describe("domain CRUD payloads", () => {
       firstName: "Ana",
       lastName: "Lima",
       birthDate: "1990-02-10",
-      "document.type": "cpf",
-      "document.number": "529.982.247-25",
+      cpf: "529.982.247-25",
+      rg: "MG12345",
+      maritalStatus: "solteiro",
+      profession: "Musicista",
       status: "active",
       phone: "11999990000",
       isStudent: false,
@@ -264,10 +268,11 @@ describe("domain CRUD payloads", () => {
       guardianId: "",
     });
 
-    expect(payload.document).toEqual({
-      type: "cpf",
-      number: "529.982.247-25",
-    });
+    expect(payload.cpf).toBe("52998224725");
+    expect(payload.rg).toBe("MG12345");
+    expect(payload.maritalStatus).toBe("solteiro");
+    expect(payload.profession).toBe("Musicista");
+    expect(payload).not.toHaveProperty("document");
     expect(payload).not.toHaveProperty("student");
     expect(payload).not.toHaveProperty("musician");
     expect(payload).not.toHaveProperty("username");

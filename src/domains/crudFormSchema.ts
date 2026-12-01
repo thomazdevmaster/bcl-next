@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { associatesCrudFormSchema } from "@/domains/associates/schemas/crud-form.schema";
 import { instrumentsCrudFormSchema } from "@/domains/instruments/schemas/crud-form.schema";
 import { patrimonyCrudFormSchema } from "@/domains/patrimony/schemas/crud-form.schema";
 import { peopleCrudFormSchema } from "@/domains/people/schemas/crud-form.schema";
@@ -8,6 +9,7 @@ import { songsCrudFormSchema } from "@/domains/songs/schemas/crud-form.schema";
 
 export const domainCrudFormSchema = z.discriminatedUnion("resource", [
   peopleCrudFormSchema,
+  associatesCrudFormSchema,
   songsCrudFormSchema,
   patrimonyCrudFormSchema,
   instrumentsCrudFormSchema,

@@ -37,7 +37,9 @@ import { failureMessage, userFacingError } from "@/lib/userMessages";
 import { DomainGuard } from "./DomainGuard";
 import { EntityForm, type EntityFormDynamicChoices } from "./EntityForm";
 import { uniqueFieldsForResource, withAudit } from "./crudWorkspaceHelpers";
+import { AssociateUpdateLinkDialog } from "./AssociateUpdateLinkDialog";
 import {
+  useAssociateCategoryChoices,
   useInstrumentChoices,
   usePeopleChoices,
   usePresentationSongChoices,
@@ -126,12 +128,21 @@ function GenericDomainWorkspace({
     songs: null,
     songsLoading: false,
     songsError: null,
+    associateCategories: null,
+    associateCategoriesLoading: false,
+    associateCategoriesError: null,
   });
   const [presentationTypesRequest, setPresentationTypesRequest] = useState(0);
+  const [associateCategoriesRequest, setAssociateCategoriesRequest] =
+    useState(0);
   const [songsRequest, setSongsRequest] = useState(0);
+  const [linkTarget, setLinkTarget] = useState<Record<string, unknown> | null>(
+    null,
+  );
   const canCreate = can(roles, resource, "create", permissions);
   const canUpdate = can(roles, resource, "update", permissions);
   const canDelete = can(roles, resource, "delete", permissions);
+  const canManageLinks = can(roles, resource, "manage_links", permissions);
   const managesRoles = hasRole(roles, "admin");
 
   const sources = useMemo(() => {
@@ -146,6 +157,7 @@ function GenericDomainWorkspace({
   const needsInstruments = sources.has("instruments");
   const needsPresentationTypes = sources.has("presentation-types");
   const needsSongs = sources.has("songs");
+  const needsAssociateCategories = sources.has("associate-categories");
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
@@ -196,6 +208,11 @@ function GenericDomainWorkspace({
 
   usePeopleChoices(needsPeople, setChoices);
   useInstrumentChoices(needsInstruments, setChoices);
+  useAssociateCategoryChoices(
+    needsAssociateCategories,
+    associateCategoriesRequest,
+    setChoices,
+  );
   usePresentationTypeChoices(
     needsPresentationTypes,
     presentationTypesRequest,
@@ -209,6 +226,8 @@ function GenericDomainWorkspace({
 
   const retryPresentationTypes = () =>
     setPresentationTypesRequest((current) => current + 1);
+  const retryAssociateCategories = () =>
+    setAssociateCategoriesRequest((current) => current + 1);
   const retrySongs = () => {
     setChoices((current) => ({
       ...current,
@@ -312,21 +331,28 @@ function GenericDomainWorkspace({
   const getRowActions = useCallback(
     (row: Record<string, unknown>, includeView: boolean, mobile = false) => {
       const hasScore = resource === "songs" && songHasScore(row);
+      const extras = [];
+      if (resource === "songs" && (hasScore || !mobile)) {
+        extras.push({
+          id: "study",
+          label: "Estudar",
+          icon: "school",
+          href: hasScore ? "/score_playground" : undefined,
+          onSelect: () => window.location.assign("/score_playground"),
+          disabled: !hasScore,
+          disabledTitle: "Sem partitura",
+        });
+      }
+      if (resource === "associates" && canManageLinks) {
+        extras.push({
+          id: "update-link",
+          label: "Gerar link",
+          icon: "link",
+          onSelect: () => setLinkTarget(row),
+        });
+      }
       return createCrudTableRowActions({
-        extras:
-          resource === "songs" && (hasScore || !mobile)
-            ? [
-                {
-                  id: "study",
-                  label: "Estudar",
-                  icon: "school",
-                  href: hasScore ? '/score_playground' : undefined,
-                  onSelect: () => window.location.assign('/score_playground'),
-                  disabled: !hasScore,
-                  disabledTitle: "Sem partitura",
-                },
-              ]
-            : [],
+        extras,
         view: includeView
           ? { onSelect: () => openItem(row, "view") }
           : undefined,
@@ -341,7 +367,7 @@ function GenericDomainWorkspace({
           : undefined,
       });
     },
-    [canDelete, canUpdate, openItem, resource, user?.id],
+    [canDelete, canManageLinks, canUpdate, openItem, resource, user?.id],
   );
 
   const renderRowActions = useCallback(
@@ -589,9 +615,12 @@ function GenericDomainWorkspace({
                             row.username ??
                             "Usuário",
                         )
-                    : resource === "people"
+                    : resource === "people" || resource === "associates"
                       ? (row) =>
-                          `${String(row.firstName ?? "")} ${String(row.lastName ?? "")}`.trim()
+                          String(
+                            row.fullName ??
+                              `${String(row.firstName ?? "")} ${String(row.lastName ?? "")}`.trim(),
+                          )
                       : resource === "patrimony"
                         ? (row) => String(row.name ?? "—")
                         : resource === "songs"
@@ -692,6 +721,7 @@ function GenericDomainWorkspace({
             onSubmit={handleSave}
             onRetryPresentationTypes={retryPresentationTypes}
             onRetrySongs={retrySongs}
+            onRetryAssociateCategories={retryAssociateCategories}
             onEdit={
               dialogMode === "view" && canUpdate && selected
                 ? () => openItem(selected, "edit")
@@ -725,6 +755,15 @@ function GenericDomainWorkspace({
           onConfirm={() => void handleDelete()}
         />
       )}
+
+      {linkTarget ? (
+        <AssociateUpdateLinkDialog
+          open
+          associateId={String(linkTarget.id)}
+          associateName={config.itemLabel(linkTarget)}
+          onClose={() => setLinkTarget(null)}
+        />
+      ) : null}
 
       {issuedPassword && (
         <EntityDialog

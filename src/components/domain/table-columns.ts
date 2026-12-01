@@ -61,6 +61,9 @@ function getFilterVariant(
   if (resource === "presentations" && column.path === "eventType.name") {
     return "select";
   }
+  if (resource === "associates" && column.path === "category.name") {
+    return "select";
+  }
   const formattedVariant = column.format
     ? FORMATTED_FILTER_VARIANTS[column.format]
     : undefined;

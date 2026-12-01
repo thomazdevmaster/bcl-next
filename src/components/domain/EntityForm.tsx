@@ -60,6 +60,9 @@ export interface EntityFormDynamicChoices {
   songs?: CrudOption[] | null;
   songsLoading?: boolean;
   songsError?: string | null;
+  associateCategories?: CrudOption[] | null;
+  associateCategoriesLoading?: boolean;
+  associateCategoriesError?: string | null;
 }
 
 export interface EntityFormProps {
@@ -77,6 +80,7 @@ export interface EntityFormProps {
   ) => Promise<Record<string, string> | undefined>;
   onRetryPresentationTypes?: () => void;
   onRetrySongs?: () => void;
+  onRetryAssociateCategories?: () => void;
   onEdit?: () => void;
   genreSuggestions?: readonly string[];
   onRememberGenre?: (genre: string) => void;
@@ -98,6 +102,7 @@ export function EntityForm({
   onSubmit,
   onRetryPresentationTypes,
   onRetrySongs,
+  onRetryAssociateCategories,
   onEdit,
   genreSuggestions = [],
   onRememberGenre,
@@ -125,6 +130,7 @@ export function EntityForm({
   const visibleFields = fields.filter(
     (field) =>
       currentStage.fields.includes(field.name) &&
+      !(field.hideOnCreate && !editing) &&
       (!field.showWhen || field.showWhen(flatValues)),
   );
   const hasSections = visibleFields.some((field) => field.section);
@@ -341,6 +347,7 @@ export function EntityForm({
                       onRememberGenre={onRememberGenre}
                       onRetryPresentationTypes={onRetryPresentationTypes}
                       onRetrySongs={onRetrySongs}
+                      onRetryAssociateCategories={onRetryAssociateCategories}
                     />
                   </FieldSlot>
                 );
@@ -431,6 +438,7 @@ function CrudFormField({
   onRememberGenre,
   onRetryPresentationTypes,
   onRetrySongs,
+  onRetryAssociateCategories,
 }: {
   resource: DomainCrudFormResource;
   field: CrudField;
@@ -443,6 +451,7 @@ function CrudFormField({
   onRememberGenre?: (genre: string) => void;
   onRetryPresentationTypes?: () => void;
   onRetrySongs?: () => void;
+  onRetryAssociateCategories?: () => void;
 }) {
   const formName = toFormFieldName(field.name);
   const fieldPath = formName as FieldPath<DomainCrudFormValues>;
@@ -497,6 +506,7 @@ function CrudFormField({
       editing={editing}
       onRetryPresentationTypes={onRetryPresentationTypes}
       onRetrySongs={onRetrySongs}
+      onRetryAssociateCategories={onRetryAssociateCategories}
     />
   );
 }
@@ -512,6 +522,7 @@ function ControlledCrudField({
   editing,
   onRetryPresentationTypes,
   onRetrySongs,
+  onRetryAssociateCategories,
 }: {
   field: CrudField;
   fieldPath: FieldPath<DomainCrudFormValues>;
@@ -523,6 +534,7 @@ function ControlledCrudField({
   editing: boolean;
   onRetryPresentationTypes?: () => void;
   onRetrySongs?: () => void;
+  onRetryAssociateCategories?: () => void;
 }) {
   const { control, clearErrors, getFieldState, setError, setValue } =
     useFormContext<DomainCrudFormValues>();
@@ -639,6 +651,11 @@ function ControlledCrudField({
             }
           };
           const isPresentationType = field.name === "eventTypeId";
+          const isAssociateCategory = field.optionsSource === "associate-categories";
+          const categoryLoading = Boolean(
+            dynamicChoices.associateCategoriesLoading,
+          );
+          const categoryError = dynamicChoices.associateCategoriesError;
           return (
             <div className="min-w-0 space-y-2">
               <IconSelect
@@ -650,7 +667,9 @@ function ControlledCrudField({
                   disabled ||
                   (isPresentationType &&
                     (dynamicChoices.presentationTypesLoading ||
-                      Boolean(dynamicChoices.presentationTypesError)))
+                      Boolean(dynamicChoices.presentationTypesError))) ||
+                  (isAssociateCategory &&
+                    (categoryLoading || Boolean(categoryError)))
                 }
                 required={fieldRequired}
                 invalid={invalid}
@@ -676,6 +695,28 @@ function ControlledCrudField({
                       type="button"
                       className="min-h-11 rounded-lg px-3 font-semibold underline underline-offset-2"
                       onClick={onRetryPresentationTypes}
+                    >
+                      Tentar novamente
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              {isAssociateCategory && categoryLoading ? (
+                <p className="text-sm text-[var(--muted)]" role="status">
+                  Carregando categorias…
+                </p>
+              ) : null}
+              {isAssociateCategory && categoryError ? (
+                <div
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--destructive)]/40 p-3 text-sm text-[var(--destructive)]"
+                  role="alert"
+                >
+                  <span>{categoryError}</span>
+                  {!readOnly && onRetryAssociateCategories ? (
+                    <button
+                      type="button"
+                      className="min-h-11 rounded-lg px-3 font-semibold underline underline-offset-2"
+                      onClick={onRetryAssociateCategories}
                     >
                       Tentar novamente
                     </button>
@@ -1131,6 +1172,8 @@ const sourceOptionBuilders: Record<CrudOptionSource, SourceOptionBuilder> = {
     peopleOptions(field, values, dynamic, selectedValue),
   "people-without-user": (field, values, dynamic, _value, selectedValue) =>
     peopleOptions(field, values, dynamic, selectedValue),
+  "associate-categories": (_field, _values, dynamic) =>
+    addDefaultIcon(dynamic.associateCategories ?? [], "badge"),
 };
 
 function presentationTypeOptions(

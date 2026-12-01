@@ -5,7 +5,8 @@ import { uniqueFieldsForResource, withAudit } from "./crudWorkspaceHelpers";
 describe("CRUD workspace helpers", () => {
   it.each([
     ["users", ["username"]],
-    ["people", ["email", "document.number"]],
+    ["people", ["email", "cpf", "rg"]],
+    ["associates", ["email", "cpf", "rg", "enrollmentNumber"]],
     ["media", ["slug"]],
     ["patrimony", ["code"]],
     ["instruments", ["name"]],

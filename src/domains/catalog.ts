@@ -53,6 +53,16 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
   },
   {
+    id: "associates",
+    label: "Associados",
+    description:
+      "Sócios da associação: categorias, inscrição e links para atualizar dados.",
+    path: "/gestao/associados",
+    icon: "badge",
+    apiResource: "associates",
+    navGroup: "management",
+  },
+  {
     id: "songs",
     label: "Músicas",
     description:
