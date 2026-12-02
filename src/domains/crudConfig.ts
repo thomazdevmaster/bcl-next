@@ -1407,6 +1407,8 @@ const associates: DomainCrudConfig = {
   columns: [
     { path: "enrollmentNumber", label: "Inscrição" },
     { path: "fullName", label: "Nome" },
+    { path: "email", label: "E-mail" },
+    { path: "phone", label: "Telefone" },
     { path: "category.name", label: "Categoria" },
     { path: "registeredAt", label: "Cadastro", format: "date" },
     { path: "status", label: "Status", format: "status" },
