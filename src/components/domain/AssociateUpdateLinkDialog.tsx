@@ -10,6 +10,10 @@ import {
   revokeAssociateUpdateLink,
 } from "@/domains/associates/api";
 import type { AssociateUpdateLink } from "@/domains/associates/types";
+import {
+  buildAssociateUpdateLinkMessage,
+  buildAssociateUpdateWhatsAppUrl,
+} from "@/domains/associates/updateLinkMessage";
 import { resolveAssociateUpdateLinkUrl } from "@/domains/associates/updateLinkUrl";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -39,6 +43,8 @@ interface AssociateUpdateLinkDialogProps {
   open: boolean;
   associateId: string | number;
   associateName: string;
+  associateFirstName?: string;
+  associatePhone?: string;
   onClose: () => void;
 }
 
@@ -46,8 +52,16 @@ export function AssociateUpdateLinkDialog({
   open,
   associateId,
   associateName,
+  associateFirstName,
+  associatePhone,
   onClose,
 }: AssociateUpdateLinkDialogProps) {
+  const messageFirstName = useMemo(() => {
+    const fromField = associateFirstName?.trim();
+    if (fromField) return fromField;
+    const parts = associateName.trim().split(/\s+/);
+    return parts[0] ?? associateName.trim();
+  }, [associateFirstName, associateName]);
   const [links, setLinks] = useState<AssociateUpdateLink[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +69,7 @@ export function AssociateUpdateLinkDialog({
   const [customExpiresAt, setCustomExpiresAt] = useState("");
   const [creating, setCreating] = useState(false);
   const [createdUrl, setCreatedUrl] = useState<string | null>(null);
+  const [createdExpiresAt, setCreatedExpiresAt] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [revokingId, setRevokingId] = useState<AssociateUpdateLink["id"] | null>(
     null,
@@ -77,6 +92,7 @@ export function AssociateUpdateLinkDialog({
   useEffect(() => {
     if (!open) return;
     setCreatedUrl(null);
+    setCreatedExpiresAt(null);
     setCopied(false);
     setPreset("7d");
     setCustomExpiresAt("");
@@ -92,6 +108,26 @@ export function AssociateUpdateLinkDialog({
     return Number.isNaN(parsed.getTime()) ? "" : parsed.toISOString();
   }, [preset, customExpiresAt]);
 
+  const buildMessage = useCallback(
+    (url: string, deadlineIso: string) =>
+      buildAssociateUpdateLinkMessage({
+        firstName: messageFirstName,
+        deadlineIso,
+        url,
+      }),
+    [messageFirstName],
+  );
+
+  const createdMessage = useMemo(() => {
+    if (!createdUrl || !createdExpiresAt) return null;
+    return buildMessage(createdUrl, createdExpiresAt);
+  }, [buildMessage, createdExpiresAt, createdUrl]);
+
+  const createdWhatsAppUrl = useMemo(() => {
+    if (!createdMessage) return null;
+    return buildAssociateUpdateWhatsAppUrl(associatePhone, createdMessage);
+  }, [associatePhone, createdMessage]);
+
   const createLink = async () => {
     if (!expiresAt) {
       setError("Informe uma data de validade.");
@@ -105,11 +141,13 @@ export function AssociateUpdateLinkDialog({
         created,
         window.location.origin,
       );
+      const urlForMessage = publicUrl ?? created.url ?? null;
       setLinks((current) => [
-        { ...created, url: publicUrl ?? created.url },
+        { ...created, url: urlForMessage ?? created.url },
         ...current,
       ]);
-      setCreatedUrl(publicUrl);
+      setCreatedUrl(urlForMessage);
+      setCreatedExpiresAt(created.expiresAt);
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível gerar o link."));
     } finally {
@@ -117,13 +155,13 @@ export function AssociateUpdateLinkDialog({
     }
   };
 
-  const copyUrl = async (url: string) => {
+  const copyMessage = async (message: string) => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(message);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Não foi possível copiar o link.");
+      setError("Não foi possível copiar a mensagem.");
     }
   };
 
@@ -215,22 +253,42 @@ export function AssociateUpdateLinkDialog({
           >
             {creating ? "Gerando…" : "Gerar link"}
           </button>
-          {createdUrl ? (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input
-                type="text"
-                readOnly
-                value={createdUrl}
-                className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] px-3 text-sm"
-                aria-label="URL gerada"
-              />
-              <button
-                type="button"
-                className="btn-outline-primary min-h-11 shrink-0 px-4"
-                onClick={() => void copyUrl(createdUrl)}
-              >
-                {copied ? "Copiado" : "Copiar"}
-              </button>
+          {createdMessage ? (
+            <div className="space-y-2">
+              <label className="block space-y-1">
+                <span className="text-sm font-semibold">Mensagem para enviar</span>
+                <textarea
+                  readOnly
+                  rows={12}
+                  value={createdMessage}
+                  className="min-h-[12rem] w-full resize-y rounded-xl border border-[var(--border)] bg-[var(--input)] px-3 py-2 text-sm leading-relaxed"
+                  aria-label="Mensagem para enviar ao associado"
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  className="btn-outline-primary min-h-11 px-4"
+                  onClick={() => void copyMessage(createdMessage)}
+                >
+                  {copied ? "Copiado" : "Copiar mensagem"}
+                </button>
+                {createdWhatsAppUrl ? (
+                  <a
+                    href={createdWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary inline-flex min-h-11 items-center justify-center gap-2 px-4"
+                    aria-label="Abrir WhatsApp com a mensagem pronta"
+                  >
+                    <span className="material-symbols-outlined text-xl" aria-hidden>
+                      chat
+                    </span>
+                    Abrir no WhatsApp
+                  </a>
+                ) : null}
+              </div>
             </div>
           ) : null}
         </section>
@@ -256,6 +314,25 @@ export function AssociateUpdateLinkDialog({
                   !link.revokedAt &&
                   !link.usedAt &&
                   new Date(link.expiresAt).getTime() >= Date.now();
+                const historyUrl =
+                  link.url ??
+                  resolveAssociateUpdateLinkUrl(
+                    link,
+                    typeof window !== "undefined"
+                      ? window.location.origin
+                      : "",
+                  );
+                const historyMessage =
+                  historyUrl != null && historyUrl !== ""
+                    ? buildMessage(historyUrl, link.expiresAt)
+                    : null;
+                const historyWhatsApp =
+                  historyMessage != null
+                    ? buildAssociateUpdateWhatsAppUrl(
+                        associatePhone,
+                        historyMessage,
+                      )
+                    : null;
                 return (
                   <li
                     key={String(link.id)}
@@ -269,14 +346,26 @@ export function AssociateUpdateLinkDialog({
                       <p className="text-[var(--muted)]">
                         Expira em {formatDateTime(link.expiresAt)}
                       </p>
-                      {link.url ? (
-                        <button
-                          type="button"
-                          className="mt-1 min-h-11 text-left text-[var(--color-brand-strong)] underline underline-offset-2"
-                          onClick={() => void copyUrl(link.url!)}
-                        >
-                          Copiar URL
-                        </button>
+                      {historyMessage ? (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className="min-h-11 text-left text-[var(--color-brand-strong)] underline underline-offset-2"
+                            onClick={() => void copyMessage(historyMessage)}
+                          >
+                            Copiar mensagem
+                          </button>
+                          {historyWhatsApp ? (
+                            <a
+                              href={historyWhatsApp}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-11 items-center gap-1 text-[var(--color-brand-strong)] underline underline-offset-2"
+                            >
+                              WhatsApp
+                            </a>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
                     {canRevoke ? (

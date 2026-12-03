@@ -761,6 +761,12 @@ function GenericDomainWorkspace({
           open
           associateId={String(linkTarget.id)}
           associateName={config.itemLabel(linkTarget)}
+          associateFirstName={
+            linkTarget.firstName != null ? String(linkTarget.firstName) : undefined
+          }
+          associatePhone={
+            linkTarget.phone != null ? String(linkTarget.phone) : undefined
+          }
           onClose={() => setLinkTarget(null)}
         />
       ) : null}
