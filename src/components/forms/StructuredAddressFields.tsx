@@ -41,6 +41,9 @@ type StructuredAddressSlice = Record<StructuredAddressFormKey, string> & {
   address?: string;
 };
 
+/** Tipagem estável para inputs de endereço (evita conflito com união de CRUD). */
+type StructuredAddressFormValues = FieldValues & StructuredAddressSlice;
+
 export interface StructuredAddressFieldsProps<
   T extends FieldValues & StructuredAddressSlice,
 > {
@@ -279,8 +282,8 @@ export function StructuredAddressFields<
       {showLegacyAddressField &&
       String(legacyAddress ?? "").trim() &&
       !structuredReady ? (
-        <FormStageField<T>
-          name={"address" as Path<T>}
+        <FormStageField<StructuredAddressFormValues>
+          name="address"
           label="Endereço"
           autoComplete="street-address"
           className="sm:col-span-2"
@@ -295,8 +298,8 @@ export function StructuredAddressFields<
       ) : (
         <>
           <div className="sm:col-span-2">
-            <FormStageField<T>
-              name={"postalCode" as Path<T>}
+            <FormStageField<StructuredAddressFormValues>
+              name="postalCode"
               label="CEP"
               autoComplete="postal-code"
               inputMode="numeric"
@@ -305,7 +308,7 @@ export function StructuredAddressFields<
               disabled={readOnly}
               required={!allOptional}
               optionalMessage={cepOptional}
-              validateOnChange={"postalCode" as Path<T>}
+              validateOnChange="postalCode"
               onEdit={syncCep}
             />
             {cepLookupState === "error" || cepLookupState === "success" ? (
@@ -318,8 +321,8 @@ export function StructuredAddressFields<
               </p>
             ) : null}
           </div>
-          <FormStageField<T>
-            name={"street" as Path<T>}
+          <FormStageField<StructuredAddressFormValues>
+            name="street"
             label="Logradouro"
             autoComplete="address-line1"
             className="sm:col-span-2"
@@ -328,8 +331,8 @@ export function StructuredAddressFields<
             optionalMessage={optionalMessage}
             onEdit={syncComposed}
           />
-          <FormStageField<T>
-            name={"addressNumber" as Path<T>}
+          <FormStageField<StructuredAddressFormValues>
+            name="addressNumber"
             label="Número"
             placeholder="Número ou S/N"
             disabled={readOnly}
@@ -337,16 +340,16 @@ export function StructuredAddressFields<
             optionalMessage={optionalMessage}
             onEdit={syncComposed}
           />
-          <FormStageField<T>
-            name={"complement" as Path<T>}
+          <FormStageField<StructuredAddressFormValues>
+            name="complement"
             label="Complemento"
             autoComplete="address-line2"
             disabled={readOnly || autoFilledFields.has("complement")}
             optionalMessage={optionalMessage}
             onEdit={syncComposed}
           />
-          <FormStageField<T>
-            name={"neighborhood" as Path<T>}
+          <FormStageField<StructuredAddressFormValues>
+            name="neighborhood"
             label="Bairro / Distrito"
             className="sm:col-span-2"
             disabled={readOnly || autoFilledFields.has("neighborhood")}
@@ -354,8 +357,8 @@ export function StructuredAddressFields<
             optionalMessage={optionalMessage}
             onEdit={syncComposed}
           />
-          <FormStageField<T>
-            name={"city" as Path<T>}
+          <FormStageField<StructuredAddressFormValues>
+            name="city"
             label="Cidade (Município)"
             autoComplete="address-level2"
             disabled={readOnly || autoFilledFields.has("city")}

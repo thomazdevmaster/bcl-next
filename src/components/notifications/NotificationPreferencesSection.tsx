@@ -37,6 +37,9 @@ const NOTIFICATION_MODULES: Record<NotificationType, string> = {
   board_message: "Diretoria",
   rehearsal_reminder: "Ensaios",
   associate_profile_updated: "Associados",
+  registration_expiring: "Conta",
+  registration_expired: "Conta",
+  registration_inactive: "Conta",
 };
 
 type PreferenceVisibility =
@@ -61,6 +64,9 @@ const NOTIFICATION_PREFERENCE_VISIBILITY: Record<
   board_message: "admin",
   rehearsal_reminder: "admin",
   associate_profile_updated: "associates:update",
+  registration_expiring: "account",
+  registration_expired: "account",
+  registration_inactive: "account",
 };
 
 function defaults(): Values {

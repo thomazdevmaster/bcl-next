@@ -51,6 +51,11 @@ import { prepareMusicXmlUpload } from "./prepareMusicXmlUpload";
 import { SongGenreField } from "./SongGenreField";
 import { SongNotifyFields } from "./SongNotifyFields";
 
+type DomainCrudFormWithStructuredAddress = Extract<
+  DomainCrudFormValues,
+  { street: string }
+>;
+
 export interface EntityFormDynamicChoices {
   people: Array<CrudOption & { hasUser: boolean }> | null;
   instruments: CrudOption[] | null;
@@ -490,7 +495,7 @@ function CrudFormField({
   }
   if (field.type === "address") {
     return (
-      <StructuredAddressFields<DomainCrudFormValues>
+      <StructuredAddressFields<DomainCrudFormWithStructuredAddress>
         readOnly={disabled}
         allOptional
         syncComposedAddress
