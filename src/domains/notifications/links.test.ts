@@ -24,6 +24,65 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("opens registration expired notifications on associate edit", () => {
+    const item: NotificationItem = {
+      id: 3,
+      type: "registration_expired",
+      title: "Cadastro vencido",
+      body: "Maria Silva",
+      targetUrl: null,
+      payload: { associateId: "42" },
+      actorUserId: null,
+      createdAt: "2026-11-07T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/gestao/associados?associado=42&modo=editar",
+      external: false,
+    });
+  });
+
+  it("opens registration expiring on atualizar cadastro", () => {
+    const item: NotificationItem = {
+      id: 5,
+      type: "registration_expiring",
+      title: "A vencer",
+      body: "Renove",
+      targetUrl: "/atualizar-cadastro",
+      payload: {},
+      actorUserId: null,
+      createdAt: "2026-11-07T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/atualizar-cadastro",
+      external: false,
+    });
+  });
+
+  it("opens registration inactive notifications on atualizar cadastro", () => {
+    const item: NotificationItem = {
+      id: 4,
+      type: "registration_inactive",
+      title: "Cadastro inativo",
+      body: "Entre em contato com a secretaria.",
+      targetUrl: null,
+      payload: {},
+      actorUserId: null,
+      createdAt: "2026-11-07T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/atualizar-cadastro",
+      external: false,
+    });
+  });
+
   it("opens repertoire notifications in the score playground", () => {
     const item: NotificationItem = {
       id: 2,

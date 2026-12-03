@@ -1,10 +1,17 @@
 import type { CrudResource } from "@/core/auth/permissions";
 import { withAudit } from "@/domains/audit";
+import { BOARD_POSITION_OPTIONS } from "@/domains/board/types";
 import { MARITAL_STATUS_OPTIONS } from "@/domains/associates/types";
 import {
   INSTRUMENT_FAMILY_OPTIONS,
   INSTRUMENT_SIGNAL_OPTIONS,
 } from "@/domains/instruments/types";
+import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
+import {
+  resolveComposedAddress,
+  stripStructuredAddressFromPayload,
+  STRUCTURED_ADDRESS_EMPTY,
+} from "@/domains/people/structuredAddress";
 import {
   EXPERIENCE_LABEL,
   GUARDIAN_RELATIONSHIP_LABEL,
@@ -26,7 +33,8 @@ export type CrudFieldType =
   | "multiselect"
   | "checkbox"
   | "xml"
-  | "asset";
+  | "asset"
+  | "address";
 
 export interface CrudOption {
   value: string;
@@ -77,7 +85,14 @@ export interface CrudColumn {
   path: string;
   label: string;
   format?:
-    "boolean" | "date" | "datetime" | "currency" | "count" | "roles" | "status";
+    | "boolean"
+    | "date"
+    | "datetime"
+    | "currency"
+    | "count"
+    | "roles"
+    | "status"
+    | "registrationStatus";
 }
 
 /** Quem criou o registro ou fez a última alteração. */
@@ -168,13 +183,15 @@ const SECTION_OPTIONS: CrudOption[] = [
 
 const commonStatus: CrudField = {
   name: "status",
-  label: "Status",
+  label: "Situação no arquivo",
   type: "select",
   required: true,
   options: [
     { value: "active", label: "Ativo", icon: "check_circle" },
     { value: "inactive", label: "Inativo", icon: "cancel" },
   ],
+  helpText:
+    "Ativo ou inativo no cadastro institucional. O status de renovação do cadastro aparece na listagem.",
 };
 
 /**
@@ -294,6 +311,7 @@ const people: DomainCrudConfig = {
     email: "",
     phone: "",
     address: "",
+    ...STRUCTURED_ADDRESS_EMPTY,
     guardianId: "",
     guardianRelationship: "",
     registeredAt: "",
@@ -311,6 +329,7 @@ const people: DomainCrudConfig = {
     "musician.playedInstrumentId": "",
     createUser: false,
     username: "",
+    isBoardMember: false,
   },
   fields: [
     {
@@ -345,7 +364,11 @@ const people: DomainCrudConfig = {
       section: "Dados pessoais",
       placeholder: "000.000.000-00",
       format: (value) => formatCpf(value),
-      helpText: "Opcional.",
+      helpText: "Opcional, exceto para membros da diretoria.",
+      validate: (value, values) =>
+        values.isBoardMember && !String(value ?? "").replace(/\D/g, "")
+          ? "Obrigatório para membros da diretoria."
+          : null,
     },
     {
       name: "rg",
@@ -353,7 +376,11 @@ const people: DomainCrudConfig = {
       section: "Dados pessoais",
       placeholder: "Número do RG",
       format: (value) => formatRg(value),
-      helpText: "Opcional.",
+      helpText: "Opcional, exceto para membros da diretoria.",
+      validate: (value, values) =>
+        values.isBoardMember && !String(value ?? "").replace(/[^A-Za-z0-9]/g, "")
+          ? "Obrigatório para membros da diretoria."
+          : null,
     },
     {
       name: "maritalStatus",
@@ -374,7 +401,6 @@ const people: DomainCrudConfig = {
       section: "Dados pessoais",
       placeholder: "https://…",
     },
-    commonStatus,
     {
       name: "phone",
       label: "Telefone",
@@ -391,7 +417,13 @@ const people: DomainCrudConfig = {
       helpText:
         "Opcional, mas necessário para entrar com e-mail em vez do nome de usuário.",
     },
-    { name: "address", label: "Endereço", section: "Contato" },
+    {
+      name: "address",
+      label: "Endereço",
+      type: "address",
+      section: "Endereço",
+      wide: true,
+    },
     {
       name: "guardianId",
       label: "Pessoa responsável",
@@ -522,7 +554,11 @@ const people: DomainCrudConfig = {
     { path: "isStudent", label: "Aluno", format: "boolean" },
     { path: "isMusician", label: "Músico", format: "boolean" },
     { path: "user.username", label: "Usuário" },
-    { path: "status", label: "Status", format: "status" },
+    {
+      path: "registrationStatus",
+      label: "Status",
+      format: "registrationStatus",
+    },
     actorColumn,
   ],
   itemLabel: (item) =>
@@ -554,7 +590,8 @@ const people: DomainCrudConfig = {
         : String(flat["musician.playedInstrumentId"]);
     flat.createUser = false;
     flat.username = "";
-    return flat;
+    flat.isBoardMember = Boolean(item.isBoardMember);
+    return mergeParsedAddressIntoValues(flat);
   },
   toPayload: (values) => {
     const payload = unflattenEntity(values);
@@ -602,6 +639,8 @@ const people: DomainCrudConfig = {
       delete payload.createUser;
       delete payload.username;
     }
+    payload.address = resolveComposedAddress(values);
+    stripStructuredAddressFromPayload(payload);
     return payload;
   },
 };
@@ -1274,6 +1313,66 @@ const media: DomainCrudConfig = {
     ),
 };
 
+const board: DomainCrudConfig = {
+  resource: "board",
+  singular: "membro da diretoria",
+  defaults: {
+    personId: "",
+    position: "",
+    startedAt: "",
+  },
+  fields: [
+    {
+      name: "personId",
+      label: "Pessoa",
+      type: "select",
+      required: true,
+      optionsSource: "people",
+      helpText: "A pessoa precisa ter CPF e RG cadastrados.",
+    },
+    {
+      name: "position",
+      label: "Cargo",
+      type: "select",
+      required: true,
+      options: [
+        { value: "", label: "Selecione…", icon: "account_balance" },
+        ...BOARD_POSITION_OPTIONS,
+      ],
+      helpText:
+        "Cada cargo aceita só uma pessoa, exceto o conselho fiscal (vários membros).",
+    },
+    {
+      name: "startedAt",
+      label: "Início da atividade",
+      type: "date",
+      required: true,
+    },
+  ],
+  columns: [
+    { path: "personName", label: "Pessoa" },
+    { path: "positionLabel", label: "Cargo" },
+    { path: "startedAt", label: "Início", format: "date" },
+    actorColumn,
+  ],
+  itemLabel: (item) =>
+    `${String(item.personName ?? "Membro")} (${String(item.positionLabel ?? item.position ?? "")})`,
+  toForm: (item) => ({
+    personId: item.personId == null ? "" : String(item.personId),
+    position: item.position ?? "",
+    startedAt: item.startedAt ?? "",
+  }),
+  toPayload: (values, current) =>
+    withAudit(
+      {
+        personId: Number(values.personId),
+        position: values.position,
+        startedAt: values.startedAt,
+      },
+      current,
+    ),
+};
+
 const associates: DomainCrudConfig = {
   resource: "associates",
   singular: "associado",
@@ -1290,6 +1389,7 @@ const associates: DomainCrudConfig = {
     phone: "",
     email: "",
     address: "",
+    ...STRUCTURED_ADDRESS_EMPTY,
     notes: "",
     enrollmentNumber: "",
     categoryId: "",
@@ -1328,7 +1428,11 @@ const associates: DomainCrudConfig = {
       section: "Dados pessoais",
       placeholder: "000.000.000-00",
       format: (value) => formatCpf(value),
-      helpText: "Opcional.",
+      helpText: "Opcional, exceto para membros da diretoria.",
+      validate: (value, values) =>
+        values.isBoardMember && !String(value ?? "").replace(/\D/g, "")
+          ? "Obrigatório para membros da diretoria."
+          : null,
     },
     {
       name: "rg",
@@ -1336,7 +1440,11 @@ const associates: DomainCrudConfig = {
       section: "Dados pessoais",
       placeholder: "Número do RG",
       format: (value) => formatRg(value),
-      helpText: "Opcional.",
+      helpText: "Opcional, exceto para membros da diretoria.",
+      validate: (value, values) =>
+        values.isBoardMember && !String(value ?? "").replace(/[^A-Za-z0-9]/g, "")
+          ? "Obrigatório para membros da diretoria."
+          : null,
     },
     {
       name: "maritalStatus",
@@ -1370,7 +1478,13 @@ const associates: DomainCrudConfig = {
       type: "email",
       section: "Contato",
     },
-    { name: "address", label: "Endereço", section: "Contato", wide: true },
+    {
+      name: "address",
+      label: "Endereço",
+      type: "address",
+      section: "Endereço",
+      wide: true,
+    },
     {
       name: "enrollmentNumber",
       label: "Nº de inscrição",
@@ -1411,7 +1525,11 @@ const associates: DomainCrudConfig = {
     { path: "phone", label: "Telefone" },
     { path: "category.name", label: "Categoria" },
     { path: "registeredAt", label: "Cadastro", format: "date" },
-    { path: "status", label: "Status", format: "status" },
+    {
+      path: "registrationStatus",
+      label: "Status",
+      format: "registrationStatus",
+    },
     actorColumn,
   ],
   itemLabel: (item) => {
@@ -1426,7 +1544,7 @@ const associates: DomainCrudConfig = {
       item.category && typeof item.category === "object"
         ? (item.category as Record<string, unknown>)
         : null;
-    return {
+    return mergeParsedAddressIntoValues({
       ...item,
       cpf: formatCpf(String(item.cpf ?? "")),
       rg: formatRg(String(item.rg ?? "")),
@@ -1445,7 +1563,7 @@ const associates: DomainCrudConfig = {
             : String(category.id)
           : String(item.categoryId),
       wantsUser: Boolean(item.wantsUser),
-    };
+    });
   },
   toPayload: (values, current) => {
     const payload = withAudit(
@@ -1461,7 +1579,7 @@ const associates: DomainCrudConfig = {
         photoUrl: String(values.photoUrl ?? "").trim() || null,
         phone: values.phone,
         email: String(values.email ?? "").trim() || null,
-        address: String(values.address ?? "").trim() || null,
+        address: resolveComposedAddress(values),
         notes: String(values.notes ?? "").trim() || null,
         categoryId: Number(values.categoryId),
         status: values.status,
@@ -1469,6 +1587,7 @@ const associates: DomainCrudConfig = {
       },
       current,
     );
+    stripStructuredAddressFromPayload(payload);
     // Inscrição na criação: sempre gerada pela API (ano + sequência).
     return payload;
   },
@@ -1478,6 +1597,7 @@ const CONFIGS: Record<CrudResource, DomainCrudConfig> = {
   users,
   people,
   associates,
+  board,
   songs,
   patrimony,
   instruments,
@@ -1502,7 +1622,6 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
         "maritalStatus",
         "profession",
         "photoUrl",
-        "status",
         "phone",
         "email",
         "address",
@@ -1570,6 +1689,15 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
         "notes",
         "wantsUser",
       ],
+    },
+  ],
+  board: [
+    {
+      id: "office",
+      title: "Cargo na diretoria",
+      shortTitle: "Cargo",
+      icon: "account_balance",
+      fields: ["personId", "position", "startedAt"],
     },
   ],
   songs: [

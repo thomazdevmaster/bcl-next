@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { hasValidPhoneNumber } from "@/domains/people/formatting";
+import { structuredAddressZodShape } from "@/domains/people/structuredAddress";
 import { isValidCpf } from "@/domains/people/types";
 
 import type { MaritalStatus } from "../types";
@@ -53,6 +54,7 @@ export const associatePersonalFieldSchema = z.object({
       "Informe um e-mail válido.",
     ),
   address: z.string(),
+  ...structuredAddressZodShape,
   notes: z.string(),
 });
 

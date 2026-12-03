@@ -63,6 +63,16 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
   },
   {
+    id: "board",
+    label: "Diretoria",
+    description:
+      "Cargos da diretoria e conselho fiscal. Exige CPF e RG da pessoa.",
+    path: "/gestao/diretoria",
+    icon: "account_balance",
+    apiResource: "board-members",
+    navGroup: "management",
+  },
+  {
     id: "songs",
     label: "Músicas",
     description:

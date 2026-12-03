@@ -11,9 +11,11 @@ import {
   useWatch,
 } from "react-hook-form";
 
+import { AssociateRegistrationReviewPanel } from "@/components/associates/AssociateRegistrationReviewPanel";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { FormView } from "@/components/forms/core/FormView";
+import { EntityDialog } from "@/components/shared/EntityDialog";
 import { ProfilePhotoUploadField } from "@/components/forms/ProfilePhotoUploadField";
 import {
   resolveFieldMessage,
@@ -24,6 +26,7 @@ import { MusicLoader } from "@/components/MusicLoader";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
 import {
+  confirmAssociateByToken,
   getAssociateFormByToken,
   updateAssociateByToken,
   uploadAssociatePhotoByToken,
@@ -35,10 +38,13 @@ import {
 } from "@/domains/associates/schemas/self-service.schema";
 import {
   MARITAL_STATUS_OPTIONS,
-  type Associate,
   associateFullName,
+  type Associate,
 } from "@/domains/associates/types";
+import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
+import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
+import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
 import { formatCpf } from "@/domains/people/types";
 import { ApiError } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
@@ -52,7 +58,9 @@ const emptyValues: AssociateSelfServiceValues = {
   email: "",
   phone: "",
   address: "",
-  maritalStatus: "",
+  ...STRUCTURED_ADDRESS_EMPTY,
+  state: "" as AssociateSelfServiceValues["state"],
+  maritalStatus: "" as AssociateSelfServiceValues["maritalStatus"],
   profession: "",
   photoUrl: "",
   wantsUser: false,
@@ -63,7 +71,7 @@ const emptyValues: AssociateSelfServiceValues = {
 
 function toFormValues(associate: Associate): AssociateSelfServiceValues {
   const photoUrl = associate.photoUrl ?? "";
-  return {
+  const merged = mergeParsedAddressIntoValues({
     firstName: associate.firstName,
     lastName: associate.lastName,
     birthDate: associate.birthDate ?? "",
@@ -74,12 +82,20 @@ function toFormValues(associate: Associate): AssociateSelfServiceValues {
     address: associate.address ?? "",
     maritalStatus: associate.maritalStatus ?? "",
     profession: associate.profession ?? "",
-    // Links externos legados não entram no formulário; o sócio envia arquivo.
     photoUrl: isManagedAssociatePhotoUrl(photoUrl) ? photoUrl : "",
     wantsUser: false,
     username: "",
     password: "",
     confirmPassword: "",
+    notes: "",
+    ...STRUCTURED_ADDRESS_EMPTY,
+  }) as AssociateSelfServiceValues;
+
+  return {
+    ...merged,
+    maritalStatus: (merged.maritalStatus ??
+      "") as AssociateSelfServiceValues["maritalStatus"],
+    state: (merged.state ?? "") as AssociateSelfServiceValues["state"],
   };
 }
 
@@ -95,6 +111,13 @@ export default function AssociadoAtualizarPage() {
   const [createdAccess, setCreatedAccess] = useState(false);
   const [alreadyUser, setAlreadyUser] = useState(false);
   const [associateName, setAssociateName] = useState("");
+  const [loadedAssociate, setLoadedAssociate] = useState<Associate | null>(
+    null,
+  );
+  const [phase, setPhase] = useState<"review" | "edit">("review");
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(true);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
   const form = useForm<AssociateSelfServiceValues>({
     resolver: zodResolver(associateSelfServiceSchema),
@@ -110,8 +133,12 @@ export default function AssociadoAtualizarPage() {
     getAssociateFormByToken(token)
       .then((associate) => {
         form.reset(toFormValues(associate));
+        setLoadedAssociate(associate);
         setAssociateName(associateFullName(associate));
         setAlreadyUser(Boolean(associate.isUser));
+        setPhase("review");
+        setReviewDialogOpen(true);
+        setConfirmError(null);
       })
       .catch((caught) => {
         if (caught instanceof ApiError && caught.status === 410) {
@@ -131,6 +158,33 @@ export default function AssociadoAtualizarPage() {
   useEffect(() => {
     loadForm();
   }, [loadForm]);
+
+  const confirmRegistration = async () => {
+    if (!token) return;
+    setConfirming(true);
+    setConfirmError(null);
+    try {
+      await confirmAssociateByToken(token);
+      setReviewDialogOpen(false);
+      setSuccess(true);
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.status === 410) {
+        setExpired(true);
+        return;
+      }
+      setConfirmError(
+        userFacingError(caught, "Não foi possível confirmar seus dados."),
+      );
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  const openEditPhase = () => {
+    setReviewDialogOpen(false);
+    setPhase("edit");
+    setConfirmError(null);
+  };
 
   const submit = async (values: AssociateSelfServiceValues) => {
     setSaving(true);
@@ -192,13 +246,59 @@ export default function AssociadoAtualizarPage() {
   if (success) {
     return (
       <StatusMessage
-        title="Dados atualizados"
+        title="Cadastro atualizado"
         message={
           createdAccess
             ? "Suas informações foram salvas e o acesso ao portal foi criado. Entre com Google usando o mesmo e-mail ou com o usuário e senha que você definiu."
-            : "Suas informações foram salvas com sucesso. Obrigado por manter seu cadastro em dia."
+            : "Obrigado por manter seu cadastro em dia."
         }
       />
+    );
+  }
+
+  if (phase === "review" && loadedAssociate) {
+    const reviewBody = (
+      <AssociateRegistrationReviewPanel
+        associate={loadedAssociate}
+        confirming={confirming}
+        confirmError={confirmError}
+        onConfirm={() => void confirmRegistration()}
+        onEdit={openEditPhase}
+      />
+    );
+
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:py-12">
+        <p className="text-center text-sm text-[var(--muted)]">
+          {associateName
+            ? `Olá, ${associateName}. Antes de alterar algo, confira seus dados.`
+            : "Antes de alterar algo, confira seus dados."}
+        </p>
+        {reviewDialogOpen ? (
+          <EntityDialog
+            open
+            title="Conferir seus dados"
+            description="Confira as informações do seu cadastro."
+            size="lg"
+            placement="mobile-full"
+            closeOnBackdropClick={false}
+            confirmBeforeClose={false}
+            onClose={() => setReviewDialogOpen(false)}
+          >
+            {reviewBody}
+          </EntityDialog>
+        ) : (
+          <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)]">
+            <header className="border-b border-[var(--border)] px-4 py-3 sm:px-6">
+              <h1 className="text-lg font-semibold">Conferir seus dados</h1>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                Confira as informações do seu cadastro.
+              </p>
+            </header>
+            {reviewBody}
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -210,8 +310,8 @@ export default function AssociadoAtualizarPage() {
           title="Atualizar cadastro"
           description={
             associateName
-              ? `Olá, ${associateName}. Revise e envie seus dados.`
-              : "Revise e envie seus dados."
+              ? `Olá, ${associateName}. Altere o que precisar e envie.`
+              : "Altere o que precisar e envie."
           }
           onSubmit={form.handleSubmit(submit)}
           noValidate
@@ -270,11 +370,12 @@ export default function AssociadoAtualizarPage() {
               formatValue={formatPhoneNumber}
             />
             <EmailField />
-            <FormStageField<AssociateSelfServiceValues>
-              name="address"
-              label="Endereço"
-              type="text"
-              optionalMessage="Opcional."
+          </FormStageBlock>
+
+          <FormStageBlock title="Endereço" surface="plain">
+            <StructuredAddressFields<AssociateSelfServiceValues>
+              syncComposedAddress
+              showLegacyAddressField
             />
           </FormStageBlock>
 

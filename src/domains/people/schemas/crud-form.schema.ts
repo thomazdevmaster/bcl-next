@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { hasValidPhoneNumber } from "@/domains/people/formatting";
+import { structuredAddressZodShape } from "@/domains/people/structuredAddress";
 import {
   type ProfileFieldKey,
   getMissingProfileFields,
@@ -77,6 +78,7 @@ export const peopleCrudFormSchema = z
         "Informe um e-mail válido.",
       ),
     address: z.string(),
+    ...structuredAddressZodShape,
     guardianId: z.string(),
     guardianRelationship: z.enum([
       "",
@@ -106,6 +108,7 @@ export const peopleCrudFormSchema = z
     musician__playedInstrumentId: z.string(),
     createUser: z.boolean(),
     username: z.string().trim(),
+    isBoardMember: z.boolean().optional(),
   })
   .superRefine((values, context) => {
     const minor = isPersonUnderage(values.birthDate);
@@ -136,6 +139,24 @@ export const peopleCrudFormSchema = z
         path: ["status"],
         message: "Selecione o status.",
       });
+    }
+    if (values.isBoardMember) {
+      const cpfDigits = values.cpf.replace(/\D/g, "");
+      if (!cpfDigits) {
+        context.addIssue({
+          code: "custom",
+          path: ["cpf"],
+          message: "CPF é obrigatório para membros da diretoria.",
+        });
+      }
+      const rgDigits = values.rg.replace(/[^A-Za-z0-9]/g, "");
+      if (!rgDigits) {
+        context.addIssue({
+          code: "custom",
+          path: ["rg"],
+          message: "RG é obrigatório para membros da diretoria.",
+        });
+      }
     }
     const cpf = values.cpf.trim();
     if (cpf && !isValidCpf(cpf)) {

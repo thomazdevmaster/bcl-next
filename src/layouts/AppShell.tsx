@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { RegistrationUpdateButton } from "@/components/auth/RegistrationUpdateButton";
 import { UserAvatar } from "@/components/auth/UserAvatar";
+import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
 import { NotificationInbox } from "@/components/notifications/NotificationInbox";
 import { useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
@@ -134,6 +136,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const contentMargin = desktop ? (sidenavCollapsed ? 56 : 280) : 0;
   const pageTitle = titleForPath(pathname);
+  const showRegistrationUpdate =
+    auth.user != null &&
+    needsRegistrationRenewalStatus(auth.user.registrationStatus);
   const isActiveRoute = (to: string) =>
     pathname === to || (to !== "/" && pathname.startsWith(to));
   const toggleCollapsed = () => {
@@ -344,7 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     {auth.displayName ?? auth.user.name}
                   </span>
                   <span
-                    className="material-icons text-xl text-[var(--sidebar-fg)]"
+                    className="material-icons shrink-0 text-xl text-[var(--sidebar-fg)]"
                     aria-hidden
                   >
                     {desktopUserMenuOpen ? "expand_less" : "expand_more"}
@@ -354,6 +359,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <span className="sr-only">Conta</span>
               )}
             </button>
+            {showRegistrationUpdate && !sidenavCollapsed ? (
+              <div className="px-2 pb-2">
+                <RegistrationUpdateButton variant="sidebar" />
+              </div>
+            ) : null}
             {desktopUserMenuOpen && !sidenavCollapsed ? (
               <div
                 id="desktop-user-submenu"
@@ -402,9 +412,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {desktopUserMenuOpen && sidenavCollapsed ? (
               <div
                 id="desktop-user-submenu"
-                className="absolute bottom-0 left-[calc(100%+0.5rem)] z-[110] min-w-48 rounded-lg border border-[var(--border)] bg-[var(--card)] py-1 shadow-lg"
+                className="absolute bottom-0 left-[calc(100%+0.5rem)] z-[110] min-w-48 rounded-lg border border-[var(--border)] bg-[var(--card)] p-2 shadow-lg"
                 role="menu"
               >
+                {showRegistrationUpdate ? (
+                  <div className="mb-2">
+                    <RegistrationUpdateButton variant="menu" />
+                  </div>
+                ) : null}
                 <Link
                   href="/profile"
                   role="menuitem"
@@ -477,6 +492,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <span className="font-semibold text-base">{pageTitle}</span>
             <span className="flex-1" />
+            {auth.isLoggedIn && showRegistrationUpdate ? (
+              <RegistrationUpdateButton variant="inline" />
+            ) : null}
             {auth.isLoggedIn ? (
               <NotificationBellStack
                 buttonRef={mobileNotificationsRef}
@@ -494,7 +512,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onOpenInbox={openNotificationsInbox}
               />
             ) : null}
-            <div className="relative user-menu">
+            <div className="relative user-menu "
+            style={{
+              color: "var(--info)",
+            }}
+            >
               <button
                 type="button"
                 className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white"

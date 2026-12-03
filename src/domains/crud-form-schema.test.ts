@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { getCrudConfig } from "@/domains/crudConfig";
+import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
 import { instrumentsCrudFormSchema } from "@/domains/instruments/schemas/crud-form.schema";
 import { patrimonyCrudFormSchema } from "@/domains/patrimony/schemas/crud-form.schema";
+import { boardCrudFormSchema } from "@/domains/board/schemas/crud-form.schema";
 import { peopleCrudFormSchema } from "@/domains/people/schemas/crud-form.schema";
 import { presentationsCrudFormSchema } from "@/domains/presentations/schemas/crud-form.schema";
 import { songsCrudFormSchema } from "@/domains/songs/schemas/crud-form.schema";
@@ -22,6 +24,7 @@ const validPeople = {
   phone: "(11) 99999-0000",
   email: "",
   address: "",
+  ...STRUCTURED_ADDRESS_EMPTY,
   guardianId: "",
   guardianRelationship: "",
   isStudent: false,
@@ -57,6 +60,16 @@ describe("domain CRUD form schemas", () => {
 
   it.each([
     ["pessoas", peopleCrudFormSchema, validPeople],
+    [
+      "diretoria",
+      boardCrudFormSchema,
+      {
+        resource: "board",
+        personId: "12",
+        position: "presidente",
+        startedAt: "2024-03-01",
+      },
+    ],
     [
       "músicas",
       songsCrudFormSchema,
@@ -137,6 +150,19 @@ describe("domain CRUD form schemas", () => {
     ],
   ])("accepts valid data for %s", (_name, schema, values) => {
     expect(schema.safeParse(values).success).toBe(true);
+  });
+
+  it("requires cpf and rg when the person is a board member", () => {
+    const result = peopleCrudFormSchema.safeParse({
+      ...validPeople,
+      isBoardMember: true,
+    });
+
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    const messages = result.error.issues.map((issue) => issue.message);
+    expect(messages).toContain("CPF é obrigatório para membros da diretoria.");
+    expect(messages).toContain("RG é obrigatório para membros da diretoria.");
   });
 
   it("reports missing student fields using the labels from the People form", () => {

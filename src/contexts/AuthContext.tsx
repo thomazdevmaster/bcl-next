@@ -88,7 +88,10 @@ function parseStoredUser(raw: string | null): SessionUser | null {
             typeof role === "string" && /^[a-z][a-z0-9_]{1,31}$/.test(role),
         )
       : [];
-    if (roles.length === 0) return null;
+    const hasIdentity =
+      parsed.id != null ||
+      (typeof parsed.username === "string" && parsed.username.trim() !== "");
+    if (!hasIdentity) return null;
     return { ...parsed, roles } as SessionUser;
   } catch {
     return null;
@@ -236,8 +239,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(() => {
     const hydratedUser = isHydrated ? user : null;
-    const accountRoles = hydratedUser?.roles ?? PUBLIC_ROLES;
-    const effectiveRoles = hydratedUser ? activeRoles : PUBLIC_ROLES;
+    const accountRoles = hydratedUser ? hydratedUser.roles : PUBLIC_ROLES;
+    const effectiveRoles = hydratedUser
+      ? activeRoles.length > 0
+        ? activeRoles
+        : accountRoles
+      : PUBLIC_ROLES;
     const permissions = hydratedUser
       ? filterPermissionsForActiveRoles(
           hydratedUser.permissions,

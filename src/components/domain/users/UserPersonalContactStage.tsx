@@ -2,28 +2,22 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Controller,
   FormProvider,
-  type UseFormSetValue,
   useForm,
   useFormContext,
   useFormState,
   useWatch,
 } from "react-hook-form";
 
-import { MusicLoader } from "@/components/MusicLoader";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
+import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
 import { FIELD_STATUS, type ValidationState } from "@/components/forms/core";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { IconSelect } from "@/components/shared/IconSelect";
-import {
-  type CepAddress,
-  formatPostalCode,
-  lookupCep,
-} from "@/domains/people/cep";
 import {
   composeAddress,
   hasStructuredAddress,
@@ -46,39 +40,6 @@ type Props = {
   onRegisterHandlers: (handlers: PersonalContactFormHandlers | null) => void;
   readOnly?: boolean;
 };
-
-type AddressInputName =
-  "street" | "unit" | "complement" | "neighborhood" | "city" | "state";
-
-const BRAZILIAN_STATES = [
-  "AC",
-  "AL",
-  "AP",
-  "AM",
-  "BA",
-  "CE",
-  "DF",
-  "ES",
-  "GO",
-  "MA",
-  "MT",
-  "MS",
-  "MG",
-  "PA",
-  "PB",
-  "PR",
-  "PE",
-  "PI",
-  "RJ",
-  "RN",
-  "RS",
-  "RO",
-  "RR",
-  "SC",
-  "SP",
-  "SE",
-  "TO",
-];
 
 export type PersonalContactFormHandlers = {
   validate: () => Promise<boolean>;
@@ -219,16 +180,6 @@ export function UserPersonalContactStage({
       address: valueFrom(next, "address"),
     });
   }, [form, values.id, values.address, values.street, values.postalCode]);
-  const [cepLookupState, setCepLookupState] = useState<
-    "idle" | "loading" | "success" | "error"
-  >("idle");
-  const [cepLookupMessage, setCepLookupMessage] = useState("");
-  const lastRequestedCep = useRef("");
-  const cepRequest = useRef<AbortController | null>(null);
-  const [autoFilledFields, setAutoFilledFields] = useState<
-    Set<AddressInputName>
-  >(() => new Set());
-  const autoFilledFieldsRef = useRef<Set<AddressInputName>>(new Set());
 
   useEffect(() => {
     onRegisterHandlers({
@@ -244,100 +195,6 @@ export function UserPersonalContactStage({
   const syncField = (name: keyof PersonDetailsFormValues) => () => {
     const valueName = FIELD_TO_VALUE_NAME[name];
     if (valueName) onChange(valueName, form.getValues(name));
-  };
-  const syncAddress = () => {
-    const addressValues = getValues();
-    const digits = addressValues.postalCode.replace(/\D/g, "");
-    if (lastRequestedCep.current && digits !== lastRequestedCep.current) {
-      cepRequest.current?.abort();
-      const cleared = { ...getValues() };
-      for (const name of autoFilledFieldsRef.current) {
-        (cleared[name] as string) = "";
-        setValue(name, "", { shouldDirty: true, shouldValidate: true });
-      }
-      autoFilledFieldsRef.current = new Set();
-      setAutoFilledFields(new Set());
-      lastRequestedCep.current = "";
-      syncAddressToParent(cleared, onChange);
-    } else {
-      syncAddressToParent(addressValues, onChange);
-    }
-    if (digits.length !== 8) {
-      cepRequest.current?.abort();
-      cepRequest.current = null;
-      lastRequestedCep.current = "";
-      setCepLookupState("idle");
-      setCepLookupMessage("");
-      return;
-    }
-    if (lastRequestedCep.current === digits) return;
-
-    cepRequest.current?.abort();
-    const request = new AbortController();
-    cepRequest.current = request;
-    const loadingStartedAt = Date.now();
-    lastRequestedCep.current = digits;
-    setCepLookupState("loading");
-    setCepLookupMessage("");
-    const finishLoading = (complete: () => void) => {
-      const visibleFor = Date.now() - loadingStartedAt;
-      window.setTimeout(
-        () => {
-          if (cepRequest.current !== request) return;
-          complete();
-          cepRequest.current = null;
-        },
-        Math.max(0, 600 - visibleFor),
-      );
-    };
-    void lookupCep(digits, request.signal)
-      .then((address) => {
-        if (cepRequest.current !== request) return;
-        applyCepAddress(address, setValue);
-        const updated = {
-          ...getValues(),
-          postalCode: address.postalCode,
-          street: address.street,
-          unit: address.unit,
-          complement: address.complement,
-          neighborhood: address.neighborhood,
-          city: address.city,
-          state: address.state as PersonDetailsFormValues["state"],
-        };
-        const filled = new Set<AddressInputName>(
-          (
-            [
-              "street",
-              "unit",
-              "complement",
-              "neighborhood",
-              "city",
-              "state",
-            ] as const
-          ).filter((name) =>
-            Boolean(address[name === "state" ? "state" : name].trim()),
-          ),
-        );
-        autoFilledFieldsRef.current = filled;
-        setAutoFilledFields(filled);
-        syncAddressToParent(updated, onChange);
-        finishLoading(() => {
-          setCepLookupState("success");
-          setCepLookupMessage("Endereço preenchido pelo CEP.");
-        });
-      })
-      .catch((error: unknown) => {
-        if (request.signal.aborted) return;
-        finishLoading(() => {
-          lastRequestedCep.current = "";
-          setCepLookupState("error");
-          setCepLookupMessage(
-            error instanceof Error
-              ? error.message
-              : "Não foi possível consultar o CEP.",
-          );
-        });
-      });
   };
 
   return (
@@ -512,111 +369,13 @@ export function UserPersonalContactStage({
         </FormStageBlock>
 
         <FormStageBlock title="Endereço" surface="plain">
-          {cepLookupState === "loading" ? (
-            <div className="flex min-h-64 items-center justify-center">
-              <MusicLoader label="Consultando CEP…" />
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {legacyAddress && !structuredAddressReady ? (
-                <FormStageField<PersonDetailsFormValues>
-                  name="address"
-                  label="Endereço"
-                  autoComplete="street-address"
-                  className="sm:col-span-2"
-                  disabled={readOnly}
-                  required={false}
-                  optionalMessage="Opcional."
-                  onEdit={syncField("address")}
-                />
-              ) : null}
-              <div className="sm:col-span-2">
-                <FormStageField<PersonDetailsFormValues>
-                  name="postalCode"
-                  label="CEP"
-                  autoComplete="postal-code"
-                  inputMode="numeric"
-                  placeholder="00000-000"
-                  formatValue={formatPostalCode}
-                  disabled={readOnly}
-                  required={false}
-                  optionalMessage="Opcional. Ao informar 8 números, o endereço será consultado."
-                  validateOnChange="postalCode"
-                  onEdit={syncAddress}
-                />
-                {cepLookupState === "error" || cepLookupState === "success" ? (
-                  <p
-                    role={cepLookupState === "error" ? "alert" : undefined}
-                    aria-live="polite"
-                    className={`mt-1.5 text-xs ${cepLookupState === "error" ? "text-[var(--destructive)]" : "text-[var(--success)]"}`}
-                  >
-                    {cepLookupMessage}
-                  </p>
-                ) : null}
-              </div>
-              <FormStageField<PersonDetailsFormValues>
-                name="street"
-                label="Logradouro"
-                autoComplete="address-line1"
-                className="sm:col-span-2"
-                disabled={readOnly || autoFilledFields.has("street")}
-                required={false}
-                optionalMessage="Opcional."
-                onEdit={syncAddress}
-              />
-              <FormStageField<PersonDetailsFormValues>
-                name="addressNumber"
-                label="Número"
-                placeholder="Número ou S/N"
-                disabled={readOnly}
-                required={false}
-                optionalMessage="Opcional."
-                onEdit={syncAddress}
-              />
-              <FormStageField<PersonDetailsFormValues>
-                name="complement"
-                label="Complemento"
-                autoComplete="address-line2"
-                disabled={readOnly || autoFilledFields.has("complement")}
-                required={false}
-                optionalMessage="Opcional."
-                onEdit={syncAddress}
-              />
-              <FormStageField<PersonDetailsFormValues>
-                name="neighborhood"
-                label="Bairro / Distrito"
-                className="sm:col-span-2"
-                disabled={readOnly || autoFilledFields.has("neighborhood")}
-                required={false}
-                optionalMessage="Opcional."
-                onEdit={syncAddress}
-              />
-              <FormStageField<PersonDetailsFormValues>
-                name="city"
-                label="Cidade (Município)"
-                autoComplete="address-level2"
-                disabled={readOnly || autoFilledFields.has("city")}
-                required={false}
-                optionalMessage="Opcional."
-                onEdit={syncAddress}
-              />
-              <PersonalSelectField
-                name="state"
-                label="UF"
-                options={[
-                  { value: "", label: "Selecione uma UF" },
-                  ...BRAZILIAN_STATES.map((state) => ({
-                    value: state,
-                    label: state,
-                  })),
-                ]}
-                required={false}
-                warningMessage="Opcional."
-                disabled={readOnly || autoFilledFields.has("state")}
-                onValueChange={() => syncAddress()}
-              />
-            </div>
-          )}
+          <StructuredAddressFields<PersonDetailsFormValues>
+            readOnly={readOnly}
+            allOptional
+            syncComposedAddress
+            showLegacyAddressField={Boolean(legacyAddress) && !structuredAddressReady}
+            onFieldsChange={() => syncAddressToParent(getValues(), onChange)}
+          />
         </FormStageBlock>
       </div>
     </FormProvider>
@@ -806,34 +565,6 @@ function syncAddressToParent(
   onChange("neighborhood", values.neighborhood);
   onChange("city", values.city);
   onChange("state", values.state);
-}
-
-function applyCepAddress(
-  address: CepAddress,
-  setValue: UseFormSetValue<PersonDetailsFormValues>,
-) {
-  setValue("postalCode", address.postalCode, {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
-  setValue("street", address.street, {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
-  setValue("complement", address.complement, {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
-  setValue("unit", address.unit, { shouldDirty: true, shouldValidate: true });
-  setValue("neighborhood", address.neighborhood, {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
-  setValue("city", address.city, { shouldDirty: true, shouldValidate: true });
-  setValue("state", address.state as PersonDetailsFormValues["state"], {
-    shouldDirty: true,
-    shouldValidate: true,
-  });
 }
 
 function PersonalSelectField({

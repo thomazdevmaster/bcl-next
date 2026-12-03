@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Playfair_Display } from 'next/font/google';
+import { SobreBoardSection } from '@/components/public/SobreBoardSection';
 import { buildShareMetadata } from '@/lib/shareMetadata';
+import { fetchPublicBoardMembers } from '@/lib/publicApi';
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -242,7 +244,9 @@ const ROLES = [
 
 const serif = 'font-[family-name:var(--font-playfair),var(--font-serif)]';
 
-export default function SobrePage() {
+export default async function SobrePage() {
+  const boardMembers = await fetchPublicBoardMembers();
+
   return (
     <div className={playfair.variable}>
       {/* Abertura */}
@@ -400,6 +404,8 @@ export default function SobrePage() {
           ))}
         </div>
       </section>
+
+      <SobreBoardSection members={boardMembers} />
 
       {/* Escola */}
       <section className="bg-[var(--card-secondary)]" aria-labelledby="escola">

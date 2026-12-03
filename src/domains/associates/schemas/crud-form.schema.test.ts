@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
+
 import { associatesCrudFormSchema } from "./crud-form.schema";
 
 const validBase = {
@@ -16,6 +18,7 @@ const validBase = {
   phone: "(31) 98888-7777",
   email: "",
   address: "",
+  ...STRUCTURED_ADDRESS_EMPTY,
   notes: "",
   categoryId: "3",
   status: "active" as const,

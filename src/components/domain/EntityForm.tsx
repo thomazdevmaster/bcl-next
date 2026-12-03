@@ -40,13 +40,21 @@ import {
   type DomainCrudFormValues,
   domainCrudFormSchema,
 } from "@/domains/crudFormSchema";
+import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
 import { formatPhoneNumber } from "@/domains/people/formatting";
+import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
+import { expandStageFieldNames } from "@/domains/people/structuredAddress";
 import { youtubeEmbedUrl, youtubeWatchUrl } from "@/domains/songs/youtube";
 import { uploadMediaFile } from "@/lib/uploadMedia";
 import { userFacingError } from "@/lib/userMessages";
 import { prepareMusicXmlUpload } from "./prepareMusicXmlUpload";
 import { SongGenreField } from "./SongGenreField";
 import { SongNotifyFields } from "./SongNotifyFields";
+
+type DomainCrudFormWithStructuredAddress = Extract<
+  DomainCrudFormValues,
+  { street: string }
+>;
 
 export interface EntityFormDynamicChoices {
   people: Array<CrudOption & { hasUser: boolean }> | null;
@@ -173,7 +181,7 @@ export function EntityForm({
   }, [activeStage, currentStage, form]);
 
   const validateStage = async (stage: CrudFormStage) => {
-    const fieldPaths = stage.fields.map(
+    const fieldPaths = expandStageFieldNames(stage.fields).map(
       toFormFieldName,
     ) as FieldPath<DomainCrudFormValues>[];
     return form.trigger(fieldPaths, { shouldFocus: true });
@@ -212,7 +220,7 @@ export function EntityForm({
           );
         }
         const firstErrorStage = stages.findIndex((stage) =>
-          stage.fields.some((name) =>
+          expandStageFieldNames(stage.fields).some((name) =>
             Boolean(
               form.getFieldState(
                 toFormFieldName(name) as FieldPath<DomainCrudFormValues>,
@@ -221,7 +229,9 @@ export function EntityForm({
           ),
         );
         if (firstErrorStage >= 0) {
-          const firstError = stages[firstErrorStage].fields.find((name) =>
+          const firstError = expandStageFieldNames(
+            stages[firstErrorStage].fields,
+          ).find((name) =>
             Boolean(
               form.getFieldState(
                 toFormFieldName(name) as FieldPath<DomainCrudFormValues>,
@@ -240,14 +250,14 @@ export function EntityForm({
       },
       (errors) => {
         const firstErrorStage = stages.findIndex((stage) =>
-          stage.fields.some((name) =>
+          expandStageFieldNames(stage.fields).some((name) =>
             hasNestedError(errors, toFormFieldName(name)),
           ),
         );
         if (firstErrorStage >= 0) {
-          const firstError = stages[firstErrorStage].fields.find((name) =>
-            hasNestedError(errors, toFormFieldName(name)),
-          );
+          const firstError = expandStageFieldNames(
+            stages[firstErrorStage].fields,
+          ).find((name) => hasNestedError(errors, toFormFieldName(name)));
           setActiveStage(firstErrorStage);
           if (firstError) {
             requestAnimationFrame(() =>
@@ -335,7 +345,8 @@ export function EntityForm({
                   field.type === "textarea" ||
                   field.type === "xml" ||
                   field.type === "asset" ||
-                  field.type === "multiselect";
+                  field.type === "multiselect" ||
+                  field.type === "address";
 
                 return (
                   <FieldSlot key={field.name} heading={heading} wide={wide}>
@@ -403,6 +414,7 @@ function usesFormStageField(field: CrudField): boolean {
     "textarea",
     "xml",
     "asset",
+    "address",
   ].includes(field.type ?? "");
 }
 
@@ -478,6 +490,16 @@ function CrudFormField({
         validatedOnOpen={validatedOnOpen}
         readOnly={disabled}
         infoMessage={field.helpText}
+      />
+    );
+  }
+  if (field.type === "address") {
+    return (
+      <StructuredAddressFields<DomainCrudFormWithStructuredAddress>
+        readOnly={disabled}
+        allOptional
+        syncComposedAddress
+        showLegacyAddressField
       />
     );
   }
@@ -1092,6 +1114,9 @@ export function makeFormDefaults(
     defaults.userId = values.userId;
   if (resource === "songs") addSongDefaults(defaults, values);
   if (resource === "presentations") addPresentationDefaults(defaults, values);
+  if (resource === "people" || resource === "associates") {
+    return mergeParsedAddressIntoValues(defaults);
+  }
   return defaults;
 }
 
@@ -1159,7 +1184,7 @@ function getStageStatuses(
 ): Record<string, "complete" | "warning" | "error"> {
   const statuses: Record<string, "complete" | "warning" | "error"> = {};
   stages.forEach((stage, index) => {
-    const hasError = stage.fields.some((name) =>
+    const hasError = expandStageFieldNames(stage.fields).some((name) =>
       hasNestedError(errors, toFormFieldName(name)),
     );
     if (hasError) statuses[stage.title] = "error";

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import type { Associate } from "@/domains/associates/types";
 import { ApiError } from "@/lib/api";
@@ -14,11 +14,13 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/domains/associates/api", () => ({
   getAssociateFormByToken: vi.fn(),
+  confirmAssociateByToken: vi.fn(),
   updateAssociateByToken: vi.fn(),
   uploadAssociatePhotoByToken: vi.fn(),
 }));
 
 import {
+  confirmAssociateByToken,
   getAssociateFormByToken,
   updateAssociateByToken,
 } from "@/domains/associates/api";
@@ -40,6 +42,17 @@ const baseAssociate: Associate = {
 };
 
 describe("AssociadoAtualizarPage", () => {
+  beforeAll(() => {
+    HTMLDialogElement.prototype.showModal ??= function showModal(
+      this: HTMLDialogElement,
+    ) {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    };
+  });
+
   afterEach(cleanup);
 
   it("showsExpiredStateWhenTokenIsGone", async () => {
@@ -52,6 +65,26 @@ describe("AssociadoAtualizarPage", () => {
     expect(await screen.findByRole("heading", { name: /link expirado/i })).toBeTruthy();
   });
 
+  it("confirmsRegistrationWithoutEdits", async () => {
+    vi.mocked(getAssociateFormByToken).mockResolvedValueOnce(baseAssociate);
+    vi.mocked(confirmAssociateByToken).mockResolvedValueOnce(baseAssociate);
+    const user = userEvent.setup();
+    const { default: Page } = await import("./page");
+    render(<Page />);
+
+    await screen.findByRole("heading", { name: /conferir seus dados/i });
+    await user.click(
+      screen.getByRole("button", { name: /meus dados estão corretos/i }),
+    );
+
+    await waitFor(() =>
+      expect(confirmAssociateByToken).toHaveBeenCalledWith(navigateParams.token),
+    );
+    expect(
+      await screen.findByRole("heading", { name: /cadastro atualizado/i }),
+    ).toBeTruthy();
+  });
+
   it("submitsSelfServiceForm", async () => {
     vi.mocked(getAssociateFormByToken).mockResolvedValueOnce(baseAssociate);
     vi.mocked(updateAssociateByToken).mockResolvedValueOnce({
@@ -62,6 +95,8 @@ describe("AssociadoAtualizarPage", () => {
     const { default: Page } = await import("./page");
     render(<Page />);
 
+    await screen.findByRole("heading", { name: /conferir seus dados/i });
+    await user.click(screen.getByRole("button", { name: /^editar$/i }));
     await screen.findByRole("heading", { name: /atualizar cadastro/i });
     expect(screen.getByText(/selecionar foto/i)).toBeTruthy();
     expect(screen.queryByLabelText(/url da foto/i)).toBeNull();
@@ -80,7 +115,7 @@ describe("AssociadoAtualizarPage", () => {
       ),
     );
     expect(
-      await screen.findByRole("heading", { name: /dados atualizados/i }),
+      await screen.findByRole("heading", { name: /cadastro atualizado/i }),
     ).toBeTruthy();
   });
 
@@ -92,6 +127,8 @@ describe("AssociadoAtualizarPage", () => {
     const { default: Page } = await import("./page");
     render(<Page />);
 
+    await screen.findByRole("heading", { name: /conferir seus dados/i });
+    await userEvent.setup().click(screen.getByRole("button", { name: /^editar$/i }));
     await screen.findByRole("heading", { name: /atualizar cadastro/i });
     expect(screen.queryByLabelText(/quero ser usuário do portal/i)).toBeNull();
   });
