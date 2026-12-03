@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
+
 import { associateSelfServiceSchema } from "./self-service.schema";
 
 const validSelfService = {
@@ -11,6 +13,7 @@ const validSelfService = {
   email: "carlos@example.com",
   phone: "(31) 3333-4444",
   address: "Rua A, 100",
+  ...STRUCTURED_ADDRESS_EMPTY,
   maritalStatus: "casado" as const,
   profession: "Professor",
   photoUrl: "",

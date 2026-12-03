@@ -131,4 +131,19 @@ describe("formatCell", () => {
       else process.env.TZ = previousTimeZone;
     }
   });
+
+  it("formats registration status labels for filters", () => {
+    expect(
+      formatCell(
+        { registrationStatus: "expired" },
+        {
+          path: "registrationStatus",
+          label: "Status",
+          format: "registrationStatus",
+        },
+        null,
+        null,
+      ),
+    ).toBe("Expirado");
+  });
 });

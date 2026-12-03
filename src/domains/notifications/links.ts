@@ -69,13 +69,21 @@ export function resolveNotificationLink(
     }
     case "repertoire_song_created":
       return internalHref("/score_playground");
-    case "associate_profile_updated": {
+    case "associate_profile_updated":
+    case "registration_expired": {
+      const target = item.targetUrl?.trim();
+      if (target?.includes("/atualizar-cadastro")) {
+        return internalHref("/atualizar-cadastro");
+      }
       const associateId = readPayloadId(payload, "associateId");
       if (associateId) {
         return gestaoEditPath("/gestao/associados", "associado", associateId);
       }
       break;
     }
+    case "registration_expiring":
+    case "registration_inactive":
+      return internalHref("/atualizar-cadastro");
     default:
       break;
   }

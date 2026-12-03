@@ -1,4 +1,5 @@
 import type { Auditable, EntityId, RecordStatus } from "../shared";
+import type { RegistrationStatus } from "@/domains/people/registrationStatus";
 
 export type MaritalStatus =
   | "solteiro"
@@ -71,6 +72,8 @@ export interface Associate extends Auditable {
   notes?: string | null;
   wantsUser: boolean;
   status: RecordStatus;
+  registrationStatus?: RegistrationStatus;
+  personUpdatedAt?: string;
   personId: EntityId;
   guardianId?: EntityId | null;
   isUser?: boolean;

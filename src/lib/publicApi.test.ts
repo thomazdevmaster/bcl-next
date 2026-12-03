@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  fetchPublicBoardMembers,
   fetchPublicJson,
   fetchPublicPresentation,
   fetchPublishedMediaBySlug,
@@ -53,6 +54,23 @@ describe("publicApi", () => {
       title: "Retreta",
     });
     await expect(fetchPublishedMediaBySlug("rascunho")).resolves.toBeNull();
+  });
+
+  it("normaliza a diretoria pública", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { personName: "Ana", position: "presidente" },
+          { personName: "", position: "secretario" },
+          { personName: "Bob", position: "invalid" },
+        ],
+      }),
+    );
+    await expect(fetchPublicBoardMembers()).resolves.toEqual([
+      { personName: "Ana", position: "presidente" },
+    ]);
   });
 
   it("ignora apresentação privada ou id inválido", async () => {

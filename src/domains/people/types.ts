@@ -1,3 +1,4 @@
+import type { RegistrationStatus } from './registrationStatus';
 import type { Auditable, EntityId, RecordStatus } from '../shared';
 
 export type GuardianRelationship = 'pai' | 'mae' | 'irmao' | 'avo' | 'tutor_legal' | 'outro';
@@ -86,7 +87,11 @@ export interface Person extends Auditable {
   guardianName?: string;
   guardianRelationship?: GuardianRelationship;
   registeredAt: string;
+  /** Situação institucional (ativo/inativo no arquivo). */
   status: RecordStatus;
+  /** Renovação do cadastro; mesma regra dos associados. */
+  registrationStatus?: RegistrationStatus;
+  personUpdatedAt?: string;
   isStudent: boolean;
   isMusician: boolean;
   isAssociate?: boolean;

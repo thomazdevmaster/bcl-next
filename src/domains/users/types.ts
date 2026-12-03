@@ -1,4 +1,5 @@
 import type { Auditable, EntityId } from '../shared';
+import type { RegistrationStatus } from '../people/registrationStatus';
 
 /**
  * Conta de acesso. Todo usuário é uma pessoa: nome, e-mail, foto, telefone e
@@ -20,4 +21,5 @@ export interface AppUser extends Auditable {
   pictureUrl?: string | null;
   phone?: string | null;
   address?: string | null;
+  registrationStatus?: RegistrationStatus;
 }

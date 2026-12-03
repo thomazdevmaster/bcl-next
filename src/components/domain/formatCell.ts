@@ -1,4 +1,5 @@
 import { roleLabels } from "@/core/auth/roles";
+import { registrationStatusLabel } from "@/domains/people/registrationStatus";
 import type { CrudColumn, CrudOption } from "@/domains/crudConfig";
 import { getValue } from "@/domains/crudConfig";
 
@@ -127,6 +128,7 @@ export function formatCell(
   const specialValue = specialPathValue(row, column.path, value);
   if (specialValue !== undefined) return specialValue;
   if (column.format === "status") return formatStatus(value);
+  if (column.format === "registrationStatus") return registrationStatusLabel(value);
   if (column.format === "roles") return formatRoles(value, roleChoices);
   if (
     ["personId", "assignedPersonId", "guardianId"].includes(column.path) &&

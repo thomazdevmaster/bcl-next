@@ -1,5 +1,6 @@
 import { createColumnHelper } from "@tanstack/react-table";
 
+import { RegistrationStatusBadge } from "@/components/domain/RegistrationStatusBadge";
 import { tableFeatures } from "@/components/tables/core/table-features";
 import type { TableColumnDef } from "@/components/tables/core/table-features";
 import type { CrudResource } from "@/core/auth/permissions";
@@ -20,6 +21,7 @@ const FORMATTED_FILTER_VARIANTS: Partial<
   boolean: "select",
   roles: "select",
   status: "select",
+  registrationStatus: "select",
 };
 
 const columnHelper = createColumnHelper<typeof tableFeatures, TableRecord>();
@@ -41,7 +43,14 @@ export function createDomainTableColumns(
         ...(filterVariant === "select"
           ? { filterFn: "includesAnyString" as const }
           : {}),
-        cell: ({ row }) => formatCell(row.original, column),
+        cell: ({ row }) =>
+          column.format === "registrationStatus" ? (
+            <RegistrationStatusBadge
+              value={getValue(row.original, column.path)}
+            />
+          ) : (
+            formatCell(row.original, column)
+          ),
       },
     );
     if (column.format === "count") {
