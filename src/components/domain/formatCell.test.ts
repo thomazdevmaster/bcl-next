@@ -132,7 +132,18 @@ describe("formatCell", () => {
     }
   });
 
-  it("formats registration status labels for filters", () => {
+  it("formats phone numbers for table cells", () => {
+    expect(
+      formatCell(
+        { phone: "11999990000" },
+        { path: "phone", label: "Telefone", format: "phone" },
+        null,
+        null,
+      ),
+    ).toBe("(11) 99999-0000");
+  });
+
+  it("formats registration status label", () => {
     expect(
       formatCell(
         { registrationStatus: "expired" },

@@ -6,12 +6,12 @@ import {
   INSTRUMENT_FAMILY_OPTIONS,
   INSTRUMENT_SIGNAL_OPTIONS,
 } from "@/domains/instruments/types";
-import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
 import {
-  resolveComposedAddress,
-  stripStructuredAddressFromPayload,
+  appendStructuredAddressToPayload,
+  mergeStructuredAddressFromItem,
   STRUCTURED_ADDRESS_EMPTY,
 } from "@/domains/people/structuredAddress";
+import { formatPhoneNumber } from "@/domains/people/formatting";
 import {
   EXPERIENCE_LABEL,
   GUARDIAN_RELATIONSHIP_LABEL,
@@ -92,7 +92,9 @@ export interface CrudColumn {
     | "count"
     | "roles"
     | "status"
-    | "registrationStatus";
+    | "registrationStatus"
+    | "phone"
+    | "cpf";
 }
 
 /** Quem criou o registro ou fez a última alteração. */
@@ -267,8 +269,14 @@ const users: DomainCrudConfig = {
     { path: "username", label: "Usuário" },
     { path: "name", label: "Nome" },
     { path: "email", label: "E-mail" },
+    { path: "phone", label: "Telefone", format: "phone" },
     { path: "roles", label: "Perfis", format: "roles" },
     { path: "isActive", label: "Ativo", format: "boolean" },
+    {
+      path: "registrationStatus",
+      label: "Status",
+      format: "registrationStatus",
+    },
     actorColumn,
   ],
   itemLabel: (item) => String(item.name ?? item.username ?? "Usuário"),
@@ -550,7 +558,7 @@ const people: DomainCrudConfig = {
   columns: [
     { path: "firstName", label: "Nome" },
     { path: "lastName", label: "Sobrenome" },
-    { path: "phone", label: "Telefone" },
+    { path: "phone", label: "Telefone", format: "phone" },
     { path: "isStudent", label: "Aluno", format: "boolean" },
     { path: "isMusician", label: "Músico", format: "boolean" },
     { path: "user.username", label: "Usuário" },
@@ -591,7 +599,8 @@ const people: DomainCrudConfig = {
     flat.createUser = false;
     flat.username = "";
     flat.isBoardMember = Boolean(item.isBoardMember);
-    return mergeParsedAddressIntoValues(flat);
+    flat.phone = formatPhoneNumber(String(flat.phone ?? ""));
+    return mergeStructuredAddressFromItem(flat);
   },
   toPayload: (values) => {
     const payload = unflattenEntity(values);
@@ -614,6 +623,7 @@ const people: DomainCrudConfig = {
     payload.rg = rg || null;
     payload.maritalStatus = String(values.maritalStatus ?? "").trim() || null;
     payload.profession = String(values.profession ?? "").trim() || null;
+    payload.phone = String(values.phone ?? "").replace(/\D/g, "");
     payload.guardianId = toId(values.guardianId);
     if (!payload.guardianId) delete payload.guardianRelationship;
     payload.registeredAt = values.registeredAt || todayIso();
@@ -639,8 +649,7 @@ const people: DomainCrudConfig = {
       delete payload.createUser;
       delete payload.username;
     }
-    payload.address = resolveComposedAddress(values);
-    stripStructuredAddressFromPayload(payload);
+    appendStructuredAddressToPayload(payload, values);
     return payload;
   },
 };
@@ -1522,7 +1531,7 @@ const associates: DomainCrudConfig = {
     { path: "enrollmentNumber", label: "Inscrição" },
     { path: "fullName", label: "Nome" },
     { path: "email", label: "E-mail" },
-    { path: "phone", label: "Telefone" },
+    { path: "phone", label: "Telefone", format: "phone" },
     { path: "category.name", label: "Categoria" },
     { path: "registeredAt", label: "Cadastro", format: "date" },
     {
@@ -1544,8 +1553,9 @@ const associates: DomainCrudConfig = {
       item.category && typeof item.category === "object"
         ? (item.category as Record<string, unknown>)
         : null;
-    return mergeParsedAddressIntoValues({
+    return mergeStructuredAddressFromItem({
       ...item,
+      phone: formatPhoneNumber(String(item.phone ?? "")),
       cpf: formatCpf(String(item.cpf ?? "")),
       rg: formatRg(String(item.rg ?? "")),
       maritalStatus: item.maritalStatus ?? "",
@@ -1577,9 +1587,8 @@ const associates: DomainCrudConfig = {
         maritalStatus: String(values.maritalStatus ?? "").trim() || null,
         profession: String(values.profession ?? "").trim() || null,
         photoUrl: String(values.photoUrl ?? "").trim() || null,
-        phone: values.phone,
+        phone: String(values.phone ?? "").replace(/\D/g, ""),
         email: String(values.email ?? "").trim() || null,
-        address: resolveComposedAddress(values),
         notes: String(values.notes ?? "").trim() || null,
         categoryId: Number(values.categoryId),
         status: values.status,
@@ -1587,7 +1596,7 @@ const associates: DomainCrudConfig = {
       },
       current,
     );
-    stripStructuredAddressFromPayload(payload);
+    appendStructuredAddressToPayload(payload, values);
     // Inscrição na criação: sempre gerada pela API (ano + sequência).
     return payload;
   },
