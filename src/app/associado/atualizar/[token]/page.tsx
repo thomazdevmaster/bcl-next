@@ -42,9 +42,11 @@ import {
   type Associate,
 } from "@/domains/associates/types";
 import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
-import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
-import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
+import {
+  normalizeStructuredAddressFormValues,
+  STRUCTURED_ADDRESS_EMPTY,
+} from "@/domains/people/structuredAddress";
 import { formatCpf } from "@/domains/people/types";
 import { ApiError } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
@@ -57,7 +59,6 @@ const emptyValues: AssociateSelfServiceValues = {
   rg: "",
   email: "",
   phone: "",
-  address: "",
   ...STRUCTURED_ADDRESS_EMPTY,
   state: "" as AssociateSelfServiceValues["state"],
   maritalStatus: "" as AssociateSelfServiceValues["maritalStatus"],
@@ -71,7 +72,8 @@ const emptyValues: AssociateSelfServiceValues = {
 
 function toFormValues(associate: Associate): AssociateSelfServiceValues {
   const photoUrl = associate.photoUrl ?? "";
-  const merged = mergeParsedAddressIntoValues({
+  const merged = normalizeStructuredAddressFormValues({
+    ...associate,
     firstName: associate.firstName,
     lastName: associate.lastName,
     birthDate: associate.birthDate ?? "",
@@ -79,7 +81,6 @@ function toFormValues(associate: Associate): AssociateSelfServiceValues {
     rg: associate.rg ?? "",
     email: associate.email ?? "",
     phone: associate.phone,
-    address: associate.address ?? "",
     maritalStatus: associate.maritalStatus ?? "",
     profession: associate.profession ?? "",
     photoUrl: isManagedAssociatePhotoUrl(photoUrl) ? photoUrl : "",
@@ -88,7 +89,6 @@ function toFormValues(associate: Associate): AssociateSelfServiceValues {
     password: "",
     confirmPassword: "",
     notes: "",
-    ...STRUCTURED_ADDRESS_EMPTY,
   }) as AssociateSelfServiceValues;
 
   return {
@@ -373,10 +373,7 @@ export default function AssociadoAtualizarPage() {
           </FormStageBlock>
 
           <FormStageBlock title="Endereço" surface="plain">
-            <StructuredAddressFields<AssociateSelfServiceValues>
-              syncComposedAddress
-              showLegacyAddressField
-            />
+            <StructuredAddressFields<AssociateSelfServiceValues> />
           </FormStageBlock>
 
           <FormStageBlock title="Outros dados" surface="plain">

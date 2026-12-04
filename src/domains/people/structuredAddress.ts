@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { composeAddress, hasStructuredAddress } from "@/domains/people/composeAddress";
+import { formatPostalCode } from "@/domains/people/cep";
+import {
+  composeAddress,
+  hasStructuredAddress,
+  parseComposedAddress,
+  type StructuredAddress,
+} from "@/domains/people/composeAddress";
 
 export const BRAZILIAN_STATES = [
   "AC",
@@ -79,37 +85,105 @@ export const STRUCTURED_ADDRESS_EMPTY: Record<StructuredAddressFormKey, string> 
   state: "",
 };
 
+/** Lê campos estruturados de um registro da API (camelCase ou snake_case). */
+export function structuredAddressFromRecord(
+  record: Record<string, unknown>,
+): Record<StructuredAddressFormKey, string> {
+  const postalRaw = String(record.postalCode ?? record.postal_code ?? "");
+  const fromColumns: Record<StructuredAddressFormKey, string> = {
+    postalCode: postalRaw ? formatPostalCode(postalRaw) : "",
+    street: String(record.street ?? ""),
+    addressNumber: String(
+      record.addressNumber ?? record.address_number ?? "",
+    ),
+    complement: String(record.complement ?? ""),
+    unit: String(record.unit ?? ""),
+    neighborhood: String(record.neighborhood ?? ""),
+    city: String(record.city ?? ""),
+    state: String(record.state ?? ""),
+  };
+  if (hasStructuredAddress(fromColumns)) {
+    return fromColumns;
+  }
+  const legacy = String(record.address ?? "").trim();
+  if (!legacy) {
+    return fromColumns;
+  }
+  const parsed = parseComposedAddress(legacy);
+  if (!parsed) {
+    return { ...fromColumns, street: legacy };
+  }
+  return {
+    postalCode: parsed.postalCode?.trim()
+      ? formatPostalCode(parsed.postalCode)
+      : fromColumns.postalCode,
+    street: String(parsed.street ?? "").trim() || fromColumns.street,
+    addressNumber:
+      String(parsed.addressNumber ?? "").trim() || fromColumns.addressNumber,
+    complement:
+      String(parsed.complement ?? "").trim() || fromColumns.complement,
+    unit: String(parsed.unit ?? "").trim() || fromColumns.unit,
+    neighborhood:
+      String(parsed.neighborhood ?? "").trim() || fromColumns.neighborhood,
+    city: String(parsed.city ?? "").trim() || fromColumns.city,
+    state: String(parsed.state ?? "").trim() || fromColumns.state,
+  };
+}
+
+/** Normaliza valores de formulário / entidade; não usa a coluna `address`. */
+export function normalizeStructuredAddressFormValues(
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  const structured = structuredAddressFromRecord(values);
+  const next = { ...values, ...structured };
+  delete next.address;
+  return next;
+}
+
+/** @deprecated prefer {@link normalizeStructuredAddressFormValues} */
+export const mergeParsedAddressIntoValues = normalizeStructuredAddressFormValues;
+
 export function expandStageFieldNames(names: readonly string[]): string[] {
   return names.flatMap((name) =>
-    name === "address" ? [...STRUCTURED_ADDRESS_FORM_KEYS, "address"] : [name],
+    name === "address" ? [...STRUCTURED_ADDRESS_FORM_KEYS] : [name],
   );
+}
+
+/** Texto de exibição (tabela, revisão, resumo). */
+export function formatPersonAddress(
+  values: Record<string, unknown>,
+): string {
+  if (!hasStructuredAddress(values)) return "";
+  return composeAddress(structuredAddressFromRecord(values) as StructuredAddress);
 }
 
 export function resolveComposedAddress(
   values: Record<string, unknown>,
 ): string | null {
-  if (hasStructuredAddress(values)) {
-    const composed = composeAddress({
-      street: String(values.street ?? ""),
-      addressNumber: String(values.addressNumber ?? ""),
-      complement: String(values.complement ?? ""),
-      unit: String(values.unit ?? ""),
-      neighborhood: String(values.neighborhood ?? ""),
-      city: String(values.city ?? ""),
-      state: String(values.state ?? ""),
-      postalCode: String(values.postalCode ?? ""),
-    });
-    const trimmed = composed.trim();
-    return trimmed || null;
-  }
-  const legacy = String(values.address ?? "").trim();
-  return legacy || null;
+  const formatted = formatPersonAddress(values);
+  return formatted || null;
 }
 
+/** Persiste colunas estruturadas na API; remove `address` do payload. */
+export function applyStructuredAddressToPayload(
+  payload: Record<string, unknown>,
+  values: Record<string, unknown>,
+): void {
+  const structured = structuredAddressFromRecord(values);
+  for (const key of STRUCTURED_ADDRESS_FORM_KEYS) {
+    const trimmed = structured[key].trim();
+    if (key === "postalCode") {
+      payload.postalCode = trimmed ? trimmed.replace(/\D/g, "") : null;
+    } else {
+      payload[key] = trimmed || null;
+    }
+  }
+  delete payload.address;
+}
+
+/** @deprecated use {@link applyStructuredAddressToPayload} */
 export function stripStructuredAddressFromPayload(
   payload: Record<string, unknown>,
 ): void {
-  for (const key of STRUCTURED_ADDRESS_FORM_KEYS) {
-    delete payload[key];
-  }
+  void payload;
 }

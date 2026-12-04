@@ -17,7 +17,6 @@ const validBase = {
   profession: "",
   phone: "(31) 98888-7777",
   email: "",
-  address: "",
   ...STRUCTURED_ADDRESS_EMPTY,
   notes: "",
   categoryId: "3",

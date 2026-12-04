@@ -23,7 +23,6 @@ const validPeople = {
   status: "active",
   phone: "(11) 99999-0000",
   email: "",
-  address: "",
   ...STRUCTURED_ADDRESS_EMPTY,
   guardianId: "",
   guardianRelationship: "",

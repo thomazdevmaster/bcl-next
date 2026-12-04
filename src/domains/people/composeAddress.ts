@@ -89,27 +89,6 @@ export function hasStructuredAddress(values: Record<string, unknown>): boolean {
   );
 }
 
-export function mergeParsedAddressIntoValues(
-  values: Record<string, unknown>,
-): Record<string, unknown> {
-  if (hasStructuredAddress(values)) return values;
-  const legacy = String(values.address ?? "").trim();
-  if (!legacy) return values;
-  const parsed = parseComposedAddress(legacy);
-  if (!parsed) return values;
-  return {
-    ...values,
-    postalCode: parsed.postalCode ?? values.postalCode ?? "",
-    street: parsed.street ?? values.street ?? "",
-    addressNumber: parsed.addressNumber ?? values.addressNumber ?? "",
-    complement: parsed.complement ?? values.complement ?? "",
-    unit: parsed.unit ?? values.unit ?? "",
-    neighborhood: parsed.neighborhood ?? values.neighborhood ?? "",
-    city: parsed.city ?? values.city ?? "",
-    state: parsed.state ?? values.state ?? "",
-  };
-}
-
 export function composeAddress(values: StructuredAddress): string {
   const streetAndNumber = [values.street.trim(), values.addressNumber.trim()]
     .filter(Boolean)

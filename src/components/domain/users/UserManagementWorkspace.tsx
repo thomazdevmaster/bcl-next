@@ -49,7 +49,7 @@ import {
 } from "@/domains/crudConfig";
 import type { Person } from "@/domains/people/types";
 import { isPersonUnderage } from "@/domains/people/types";
-import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
+import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { gestaoDeepLinkParam } from "@/lib/deepLink/gestaoDeepLinkParams";
 import { useGestaoDeepLink } from "@/lib/deepLink/useGestaoDeepLink";
 import { filterPeopleForRole } from "@/domains/people/visibility";
@@ -665,7 +665,7 @@ export function UserManagementWorkspace({
       : [];
     itemValues.isStudent = roles.includes("aluno");
     itemValues.isMusician = roles.includes("musico");
-    const normalized = mergeParsedAddressIntoValues(itemValues);
+    const normalized = normalizeStructuredAddressFormValues(itemValues);
     setSelected(item);
     setValues(normalized);
     setFormErrors({});
@@ -2177,7 +2177,6 @@ function personDetailsFrom(values: Record<string, unknown>) {
     state: String(values.state ?? "") as PersonDetailsFormValues["state"],
     phone: String(values.phone ?? ""),
     email: String(values.email ?? ""),
-    address: String(values.address ?? ""),
   };
 }
 

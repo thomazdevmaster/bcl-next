@@ -7,6 +7,7 @@ import {
   type MaritalStatus,
 } from "@/domains/associates/types";
 import { formatPhoneNumber } from "@/domains/people/formatting";
+import { formatPersonAddress } from "@/domains/people/structuredAddress";
 import { formatCpf } from "@/domains/people/types";
 
 function displayValue(value: string | null | undefined): string {
@@ -55,7 +56,12 @@ export function AssociateRegistrationReviewPanel({
     { label: "RG", value: displayValue(associate.rg) },
     { label: "Telefone", value: formatPhoneNumber(associate.phone) },
     { label: "E-mail", value: displayValue(associate.email) },
-    { label: "Endereço", value: displayValue(associate.address) },
+    {
+      label: "Endereço",
+      value: displayValue(
+        formatPersonAddress(associate as Record<string, unknown>),
+      ),
+    },
     { label: "Estado civil", value: formatMarital(associate.maritalStatus) },
     { label: "Profissão", value: displayValue(associate.profession) },
   ];

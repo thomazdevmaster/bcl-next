@@ -89,6 +89,26 @@ describe("EntityForm creation defaults", () => {
       resource: "people",
       id: 4,
       userId: 9,
+      postalCode: "",
+      street: "",
+      addressNumber: "",
+      complement: "",
+      unit: "",
+      neighborhood: "",
+      city: "",
+      state: "",
+    });
+    expect(
+      makeFormDefaults("associates", [], {
+        id: 2,
+        street: "Rua Silva Pinto",
+        city: "Luminárias",
+        state: "MG",
+      }),
+    ).toMatchObject({
+      street: "Rua Silva Pinto",
+      city: "Luminárias",
+      state: "MG",
     });
     expect(makeFormDefaults("songs", [], {})).toMatchObject({
       resource: "songs",
@@ -100,7 +120,7 @@ describe("EntityForm creation defaults", () => {
         notifyAll: false,
         eventType: { name: "Encontro", icon: "groups" },
       }),
-    ).toEqual({
+    ).toMatchObject({
       resource: "presentations",
       notifyAll: false,
       eventTypeName: "Encontro",

@@ -53,7 +53,6 @@ export const associatePersonalFieldSchema = z.object({
       (value) => !value || z.email().safeParse(value).success,
       "Informe um e-mail válido.",
     ),
-  address: z.string(),
   ...structuredAddressZodShape,
   notes: z.string(),
 });

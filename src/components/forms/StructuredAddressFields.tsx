@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   Controller,
   type FieldValues,
@@ -20,7 +20,6 @@ import {
   formatPostalCode,
   lookupCep,
 } from "@/domains/people/cep";
-import { composeAddress, hasStructuredAddress } from "@/domains/people/composeAddress";
 import {
   BRAZILIAN_STATES,
   type StructuredAddressFormKey,
@@ -37,24 +36,15 @@ type AddressAutoFillKey =
   | "city"
   | "state";
 
-type StructuredAddressSlice = Record<StructuredAddressFormKey, string> & {
-  address?: string;
-};
+type StructuredAddressSlice = Record<StructuredAddressFormKey, string>;
 
-/** Tipagem estável para inputs de endereço (evita conflito com união de CRUD). */
 type StructuredAddressFormValues = FieldValues & StructuredAddressSlice;
 
 export interface StructuredAddressFieldsProps<
   T extends FieldValues & StructuredAddressSlice,
 > {
   readOnly?: boolean;
-  /** Quando true, todos os campos são tratados como opcionais (gestão de usuário / CRUD). */
   allOptional?: boolean;
-  /** Mantém o campo `address` (linha única) sincronizado para a API. */
-  syncComposedAddress?: boolean;
-  /** Mostra o campo legado de linha única enquanto não houver campos estruturados. */
-  showLegacyAddressField?: boolean;
-  /** Disparado após alterações nos campos (inclui sincronização do endereço composto). */
   onFieldsChange?: () => void;
   className?: string;
 }
@@ -99,14 +89,12 @@ function applyCepAddress<T extends FieldValues & StructuredAddressSlice>(
 
 function UfSelectField<T extends FieldValues & StructuredAddressSlice>({
   readOnly,
-  optional,
-  disabled,
-  onValueChange,
+  allOptional,
+  disabledByCep,
 }: {
-  readOnly?: boolean;
-  optional: boolean;
-  disabled?: boolean;
-  onValueChange: () => void;
+  readOnly: boolean;
+  allOptional: boolean;
+  disabledByCep: boolean;
 }) {
   const { control } = useFormContext<T>();
   return (
@@ -114,46 +102,42 @@ function UfSelectField<T extends FieldValues & StructuredAddressSlice>({
       name={"state" as Path<T>}
       control={control}
       render={({ field, fieldState }) => {
-        const empty = field.value === "";
-        const state: ValidationState =
-          fieldState.error && !empty
-            ? "invalid"
-            : optional && empty
-              ? "info"
-              : empty
-                ? "warning"
-                : "valid";
+        const empty = !String(field.value ?? "").trim();
+        const state: ValidationState = fieldState.error
+          ? "invalid"
+          : empty && !allOptional
+            ? "info"
+            : "valid";
         const status = FIELD_STATUS[state];
+        const options = [
+          { value: "", label: "Selecione a UF", icon: "public" },
+          ...BRAZILIAN_STATES.map((uf) => ({
+            value: uf,
+            label: uf,
+            icon: getUfFlagSrc(uf) ? undefined : "location_on",
+            imageSrc: getUfFlagSrc(uf),
+          })),
+        ];
         return (
           <FormFieldValidationShell
             label="UF"
+            name={field.name}
             state={state}
-            message={
-              fieldState.error?.message ??
-              (optional ? "Opcional." : undefined)
-            }
-            renderControl={({ describedBy, invalid, className }) => (
+            message={fieldState.error?.message}
+            renderControl={({ id, describedBy, invalid }) => (
               <IconSelect
-                id={field.name}
+                id={id}
                 label="UF"
-                options={[
-                  { value: "", label: "Selecione…", icon: "more_horiz" },
-                  ...BRAZILIAN_STATES.map((uf) => ({
-                    value: uf,
-                    label: uf,
-                    imageSrc: getUfFlagSrc(uf),
-                    icon: "location_on" as const,
-                  })),
-                ]}
+                options={options}
                 value={String(field.value ?? "")}
-                disabled={readOnly || disabled}
+                disabled={readOnly || disabledByCep}
                 invalid={invalid}
                 describedBy={describedBy}
-                triggerClassName={`${status.border} pr-3 ${className ?? ""}`}
+                onTriggerRef={field.ref}
                 onBlur={field.onBlur}
+                triggerClassName={`${status.border} pr-3`}
                 onChange={(value) => {
                   field.onChange(value);
-                  onValueChange();
                 }}
               />
             )}
@@ -169,15 +153,10 @@ export function StructuredAddressFields<
 >({
   readOnly = false,
   allOptional = true,
-  syncComposedAddress = false,
-  showLegacyAddressField = false,
   onFieldsChange,
   className = "",
 }: StructuredAddressFieldsProps<T>) {
-  const { control, setValue, getValues, trigger } = useFormContext<T>();
-  const watched = useWatch({ control }) as Partial<T>;
-  const legacyAddress = watched.address;
-  const structuredReady = hasStructuredAddress(watched);
+  const { setValue, getValues, trigger } = useFormContext<T>();
 
   const [cepLookupState, setCepLookupState] = useState<
     "idle" | "loading" | "success" | "error"
@@ -189,29 +168,13 @@ export function StructuredAddressFields<
     Set<AddressAutoFillKey>
   >(() => new Set());
 
-  const syncComposed = () => {
-    if (!syncComposedAddress) return;
-    const current = getValues();
-    const composed = composeAddress({
-      street: String(current.street ?? ""),
-      addressNumber: String(current.addressNumber ?? ""),
-      complement: String(current.complement ?? ""),
-      unit: String(current.unit ?? ""),
-      neighborhood: String(current.neighborhood ?? ""),
-      city: String(current.city ?? ""),
-      state: String(current.state ?? ""),
-      postalCode: String(current.postalCode ?? ""),
-    });
-    setValue("address" as Path<T>, composed as never, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
+  const notifyChange = () => {
     onFieldsChange?.();
   };
 
   const syncCep = () => {
     void trigger("postalCode" as Path<T>);
-    syncComposed();
+    notifyChange();
     const digits = String(getValues("postalCode" as Path<T>) ?? "").replace(
       /\D/g,
       "",
@@ -248,7 +211,7 @@ export function StructuredAddressFields<
         setAutoFilledFields(filled);
         setCepLookupState("success");
         setCepLookupMessage("Endereço preenchido pelo CEP.");
-        syncComposed();
+        notifyChange();
         void trigger([
           "street",
           "neighborhood",
@@ -267,11 +230,6 @@ export function StructuredAddressFields<
       });
   };
 
-  useEffect(() => {
-    if (!syncComposedAddress) return;
-    syncComposed();
-  });
-
   const optionalMessage = allOptional ? "Opcional." : undefined;
   const cepOptional = allOptional
     ? "Opcional. Ao informar 8 números, o endereço será consultado."
@@ -279,18 +237,6 @@ export function StructuredAddressFields<
 
   return (
     <div className={`grid gap-4 sm:grid-cols-2 ${className}`}>
-      {showLegacyAddressField &&
-      String(legacyAddress ?? "").trim() &&
-      !structuredReady ? (
-        <FormStageField<StructuredAddressFormValues>
-          name="address"
-          label="Endereço"
-          autoComplete="street-address"
-          className="sm:col-span-2"
-          disabled={readOnly}
-          optionalMessage={optionalMessage}
-        />
-      ) : null}
       {cepLookupState === "loading" ? (
         <div className="flex min-h-64 items-center justify-center sm:col-span-2">
           <MusicLoader label="Consultando CEP…" />
@@ -308,18 +254,17 @@ export function StructuredAddressFields<
               disabled={readOnly}
               required={!allOptional}
               optionalMessage={cepOptional}
+              infoMessage={
+                cepLookupState === "success"
+                  ? cepLookupMessage
+                  : cepLookupState === "error"
+                    ? cepLookupMessage
+                    : undefined
+              }
               validateOnChange="postalCode"
+              syncParentOn="blur"
               onEdit={syncCep}
             />
-            {cepLookupState === "error" || cepLookupState === "success" ? (
-              <p
-                role={cepLookupState === "error" ? "alert" : undefined}
-                aria-live="polite"
-                className={`mt-1.5 text-xs ${cepLookupState === "error" ? "text-[var(--destructive)]" : "text-[var(--success)]"}`}
-              >
-                {cepLookupMessage}
-              </p>
-            ) : null}
           </div>
           <FormStageField<StructuredAddressFormValues>
             name="street"
@@ -329,16 +274,17 @@ export function StructuredAddressFields<
             disabled={readOnly || autoFilledFields.has("street")}
             required={!allOptional}
             optionalMessage={optionalMessage}
-            onEdit={syncComposed}
+            onEdit={notifyChange}
           />
           <FormStageField<StructuredAddressFormValues>
             name="addressNumber"
             label="Número"
-            placeholder="Número ou S/N"
+            autoComplete="off"
+            placeholder="Ex.: 123 ou S/N"
             disabled={readOnly}
             required={!allOptional}
             optionalMessage={optionalMessage}
-            onEdit={syncComposed}
+            onEdit={notifyChange}
           />
           <FormStageField<StructuredAddressFormValues>
             name="complement"
@@ -346,34 +292,43 @@ export function StructuredAddressFields<
             autoComplete="address-line2"
             disabled={readOnly || autoFilledFields.has("complement")}
             optionalMessage={optionalMessage}
-            onEdit={syncComposed}
+            onEdit={notifyChange}
+          />
+          <FormStageField<StructuredAddressFormValues>
+            name="unit"
+            label="Bloco / unidade"
+            autoComplete="off"
+            disabled={readOnly || autoFilledFields.has("unit")}
+            optionalMessage={optionalMessage}
+            onEdit={notifyChange}
           />
           <FormStageField<StructuredAddressFormValues>
             name="neighborhood"
-            label="Bairro / Distrito"
-            className="sm:col-span-2"
+            label="Bairro"
+            autoComplete="address-level2"
             disabled={readOnly || autoFilledFields.has("neighborhood")}
             required={!allOptional}
             optionalMessage={optionalMessage}
-            onEdit={syncComposed}
+            onEdit={notifyChange}
           />
           <FormStageField<StructuredAddressFormValues>
             name="city"
-            label="Cidade (Município)"
-            autoComplete="address-level2"
+            label="Cidade"
+            autoComplete="address-level1"
             disabled={readOnly || autoFilledFields.has("city")}
             required={!allOptional}
             optionalMessage={optionalMessage}
-            onEdit={syncComposed}
+            onEdit={notifyChange}
           />
-          <UfSelectField<T>
+          <UfSelectField
             readOnly={readOnly}
-            optional={allOptional}
-            disabled={autoFilledFields.has("state")}
-            onValueChange={syncComposed}
+            allOptional={allOptional}
+            disabledByCep={autoFilledFields.has("state")}
           />
         </>
       )}
     </div>
   );
 }
+
+export { STRUCTURED_ADDRESS_FORM_KEYS };

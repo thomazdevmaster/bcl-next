@@ -20,6 +20,13 @@ export interface AppUser extends Auditable {
   passwordResetRequested?: boolean;
   pictureUrl?: string | null;
   phone?: string | null;
-  address?: string | null;
+  postalCode?: string | null;
+  street?: string | null;
+  addressNumber?: string | null;
+  complement?: string | null;
+  unit?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
   registrationStatus?: RegistrationStatus;
 }

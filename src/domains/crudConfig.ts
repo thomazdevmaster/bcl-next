@@ -6,10 +6,9 @@ import {
   INSTRUMENT_FAMILY_OPTIONS,
   INSTRUMENT_SIGNAL_OPTIONS,
 } from "@/domains/instruments/types";
-import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
 import {
-  resolveComposedAddress,
-  stripStructuredAddressFromPayload,
+  applyStructuredAddressToPayload,
+  normalizeStructuredAddressFormValues,
   STRUCTURED_ADDRESS_EMPTY,
 } from "@/domains/people/structuredAddress";
 import {
@@ -310,7 +309,6 @@ const people: DomainCrudConfig = {
     photoUrl: "",
     email: "",
     phone: "",
-    address: "",
     ...STRUCTURED_ADDRESS_EMPTY,
     guardianId: "",
     guardianRelationship: "",
@@ -591,7 +589,7 @@ const people: DomainCrudConfig = {
     flat.createUser = false;
     flat.username = "";
     flat.isBoardMember = Boolean(item.isBoardMember);
-    return mergeParsedAddressIntoValues(flat);
+    return normalizeStructuredAddressFormValues(flat);
   },
   toPayload: (values) => {
     const payload = unflattenEntity(values);
@@ -639,8 +637,7 @@ const people: DomainCrudConfig = {
       delete payload.createUser;
       delete payload.username;
     }
-    payload.address = resolveComposedAddress(values);
-    stripStructuredAddressFromPayload(payload);
+    applyStructuredAddressToPayload(payload, values);
     return payload;
   },
 };
@@ -1388,7 +1385,6 @@ const associates: DomainCrudConfig = {
     photoUrl: "",
     phone: "",
     email: "",
-    address: "",
     ...STRUCTURED_ADDRESS_EMPTY,
     notes: "",
     enrollmentNumber: "",
@@ -1544,7 +1540,7 @@ const associates: DomainCrudConfig = {
       item.category && typeof item.category === "object"
         ? (item.category as Record<string, unknown>)
         : null;
-    return mergeParsedAddressIntoValues({
+    return normalizeStructuredAddressFormValues({
       ...item,
       cpf: formatCpf(String(item.cpf ?? "")),
       rg: formatRg(String(item.rg ?? "")),
@@ -1552,7 +1548,6 @@ const associates: DomainCrudConfig = {
       profession: item.profession ?? "",
       photoUrl: item.photoUrl ?? "",
       email: item.email ?? "",
-      address: item.address ?? "",
       notes: item.notes ?? "",
       birthDate: item.birthDate ?? "",
       enrollmentNumber: item.enrollmentNumber ?? "",
@@ -1579,7 +1574,6 @@ const associates: DomainCrudConfig = {
         photoUrl: String(values.photoUrl ?? "").trim() || null,
         phone: values.phone,
         email: String(values.email ?? "").trim() || null,
-        address: resolveComposedAddress(values),
         notes: String(values.notes ?? "").trim() || null,
         categoryId: Number(values.categoryId),
         status: values.status,
@@ -1587,7 +1581,7 @@ const associates: DomainCrudConfig = {
       },
       current,
     );
-    stripStructuredAddressFromPayload(payload);
+    applyStructuredAddressToPayload(payload, values);
     // Inscrição na criação: sempre gerada pela API (ano + sequência).
     return payload;
   },

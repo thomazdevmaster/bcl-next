@@ -1,4 +1,6 @@
-import { composeAddress, hasStructuredAddress } from "@/domains/people/composeAddress";
+import {
+  applyStructuredAddressToPayload,
+} from "@/domains/people/structuredAddress";
 import { STRUCTURED_ADDRESS_FORM_KEYS } from "@/domains/people/structuredAddress";
 import { getApiUrl } from "@/config/environment";
 import { ApiError, apiAuthHeaders, apiFetch } from "@/lib/api";
@@ -95,21 +97,7 @@ export async function updateAssociateByToken(
 ): Promise<Associate> {
   const { confirmPassword: _confirm, password, username, ...rest } = body;
   const payload: Record<string, unknown> = { ...rest };
-  if (hasStructuredAddress(rest)) {
-    payload.address = composeAddress({
-      street: rest.street,
-      addressNumber: rest.addressNumber,
-      complement: rest.complement,
-      unit: rest.unit,
-      neighborhood: rest.neighborhood,
-      city: rest.city,
-      state: rest.state,
-      postalCode: rest.postalCode,
-    });
-  }
-  for (const key of STRUCTURED_ADDRESS_FORM_KEYS) {
-    delete payload[key];
-  }
+  applyStructuredAddressToPayload(payload, rest);
   // Sem foto nova no formulário: não envia photoUrl para preservar a atual.
   if (!String(body.photoUrl ?? "").trim()) {
     delete payload.photoUrl;

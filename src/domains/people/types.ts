@@ -82,7 +82,14 @@ export interface Person extends Auditable {
   photoUrl?: string;
   email?: string;
   phone: string;
-  address?: string;
+  postalCode?: string | null;
+  street?: string | null;
+  addressNumber?: string | null;
+  complement?: string | null;
+  unit?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
   guardianId: EntityId | null;
   guardianName?: string;
   guardianRelationship?: GuardianRelationship;

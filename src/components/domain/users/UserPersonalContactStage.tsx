@@ -18,11 +18,7 @@ import { StructuredAddressFields } from "@/components/forms/StructuredAddressFie
 import { FIELD_STATUS, type ValidationState } from "@/components/forms/core";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { IconSelect } from "@/components/shared/IconSelect";
-import {
-  composeAddress,
-  hasStructuredAddress,
-  mergeParsedAddressIntoValues,
-} from "@/domains/people/composeAddress";
+import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
 import { MARITAL_STATUS_OPTIONS } from "@/domains/associates/types";
 import { formatCpf, formatRg } from "@/domains/people/types";
@@ -62,7 +58,14 @@ const FIELD_TO_VALUE_NAME: Partial<
   status: "status",
   phone: "phone",
   email: "email",
-  address: "address",
+  postalCode: "postalCode",
+  street: "street",
+  addressNumber: "addressNumber",
+  complement: "complement",
+  unit: "unit",
+  neighborhood: "neighborhood",
+  city: "city",
+  state: "state",
 };
 
 function valueFrom(values: Record<string, unknown>, name: string): string {
@@ -99,7 +102,7 @@ export function UserPersonalContactStage({
   onRegisterHandlers,
   readOnly = false,
 }: Props) {
-  const mergedValues = mergeParsedAddressIntoValues(values);
+  const mergedValues = normalizeStructuredAddressFormValues(values);
   const form = useForm<PersonDetailsFormValues>({
     defaultValues: {
       firstName: valueFrom(mergedValues, "firstName"),
@@ -135,7 +138,6 @@ export function UserPersonalContactStage({
       ) as PersonDetailsFormValues["state"],
       phone: valueFrom(mergedValues, "phone"),
       email: valueFrom(mergedValues, "email"),
-      address: valueFrom(mergedValues, "address"),
     },
     resolver: zodResolver(personDetailsSchema),
     mode: "onBlur",
@@ -144,11 +146,8 @@ export function UserPersonalContactStage({
   const { trigger, handleSubmit, setValue, getValues } = form;
   const photoSource = useWatch({ control: form.control, name: "photoSource" });
   const photoUrl = useWatch({ control: form.control, name: "photoUrl" });
-  const structuredAddressReady = hasStructuredAddress(mergedValues);
-  const legacyAddress = valueFrom(mergedValues, "address");
-
   useEffect(() => {
-    const next = mergeParsedAddressIntoValues(values);
+    const next = normalizeStructuredAddressFormValues(values);
     form.reset({
       firstName: valueFrom(next, "firstName"),
       lastName: valueFrom(next, "lastName"),
@@ -177,9 +176,8 @@ export function UserPersonalContactStage({
       state: valueFrom(next, "state") as PersonDetailsFormValues["state"],
       phone: valueFrom(next, "phone"),
       email: valueFrom(next, "email"),
-      address: valueFrom(next, "address"),
     });
-  }, [form, values.id, values.address, values.street, values.postalCode]);
+  }, [form, values.id, values.street, values.postalCode]);
 
   useEffect(() => {
     onRegisterHandlers({
@@ -372,8 +370,6 @@ export function UserPersonalContactStage({
           <StructuredAddressFields<PersonDetailsFormValues>
             readOnly={readOnly}
             allOptional
-            syncComposedAddress
-            showLegacyAddressField={Boolean(legacyAddress) && !structuredAddressReady}
             onFieldsChange={() => syncAddressToParent(getValues(), onChange)}
           />
         </FormStageBlock>
@@ -544,19 +540,6 @@ function syncAddressToParent(
   values: PersonDetailsFormValues,
   onChange: (name: string, value: unknown) => void,
 ) {
-  onChange(
-    "address",
-    composeAddress({
-      street: values.street,
-      addressNumber: values.addressNumber,
-      complement: values.complement,
-      unit: values.unit,
-      neighborhood: values.neighborhood,
-      city: values.city,
-      state: values.state,
-      postalCode: values.postalCode,
-    }),
-  );
   onChange("postalCode", values.postalCode);
   onChange("street", values.street);
   onChange("addressNumber", values.addressNumber);
