@@ -5,60 +5,124 @@ type CatalogAction = { action: string; label: string };
 type CatalogResource = { resource: string; label: string; hint: string; actions: CatalogAction[] };
 export type RolesCatalogGroup = { id: string; label: string; resources: CatalogResource[] };
 
-const RESOURCE_ACTIONS: Partial<Record<Resource, Action[]>> = {
-  portal: ["read"],
-  study: ["read"],
-  games: ["read", "update"],
-  users: ["read", "create", "update", "delete", "approve"],
-  people: ["read", "create", "update", "delete", "read_members", "view_sensitive"],
-  associates: ["read", "create", "update", "delete", "manage_links"],
-  songs: ["read", "read_private_student", "read_private_musician", "create", "update", "delete"],
-  patrimony: ["read", "create", "update", "delete"],
-  instruments: ["read", "create", "update", "delete"],
-  presentations: ["read", "create", "update", "delete"],
-  media: ["read", "create", "update", "delete"],
-  notifications: ["create"],
-  homepage: ["read", "update"],
-  blogpage: ["read", "update"],
+const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
+  study: {
+    label: "Estudo",
+    hint: "Treino com partitura e MIDI.",
+  },
+  games: {
+    label: "Jogos",
+    hint: "Jogos educativos na Minha Área.",
+  },
+  notifications: {
+    label: "Notificações",
+    hint: "Tela de alertas da gestão.",
+  },
 };
 
-const PORTAL_RESOURCES: Resource[] = ["portal", "homepage", "blogpage"];
-const MY_AREA_RESOURCES: Resource[] = ["study", "games", "songs"];
-const GESTAO_RESOURCES: Resource[] = [
-  "users",
-  "people",
-  "associates",
-  "games",
-  "songs",
-  "patrimony",
-  "instruments",
-  "presentations",
-  "media",
-  "notifications",
-];
+const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
+  games: {
+    label: "Jogos",
+    hint: "Visibilidade de categorias e jogos cadastrados.",
+  },
+  presentations: {
+    label: "Agenda",
+    hint: "Eventos da agenda.",
+  },
+  notifications: {
+    label: "Notificações",
+    hint: "Enviar alertas a contas ativas e aprovadas.",
+  },
+};
 
-function catalogResource(id: Resource): CatalogResource {
+/** Telas: a ação `read` libera ou esconde a tela. */
+const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
+  portal: ["read"],
+  study: ["read"],
+  games: ["read"],
+  games_catalog: ["read"],
+  songs: ["read", "read_private_student", "read_private_musician"],
+  media: ["read"],
+  users: ["read"],
+  people: ["read"],
+  associates: ["read"],
+  board: ["read"],
+  patrimony: ["read"],
+  instruments: ["read"],
+  presentations: ["read"],
+  homepage: ["read"],
+  blogpage: ["read"],
+  notifications: ["read"],
+};
+
+/** CRUDs e ações especiais. A visualização da tela fica em SCREEN_ACTIONS. */
+const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
+  media: ["create", "update", "delete"],
+  users: ["create", "update", "delete", "approve"],
+  people: ["create", "update", "delete", "read_members", "view_sensitive"],
+  associates: ["create", "update", "delete", "manage_links"],
+  board: ["create", "update", "delete"],
+  songs: ["create", "update", "delete"],
+  patrimony: ["create", "update", "delete"],
+  instruments: ["create", "update", "delete"],
+  presentations: ["create", "update", "delete"],
+  notifications: ["create"],
+  games: ["update"],
+  homepage: ["update"],
+  blogpage: ["update"],
+};
+
+const SCREEN_ORDER = Object.keys(SCREEN_ACTIONS) as Resource[];
+const ENTITY_ORDER = Object.keys(ENTITY_ACTIONS) as Resource[];
+
+function describeResource(
+  id: Resource,
+  copy: Partial<Record<Resource, { label: string; hint: string }>>,
+): { label: string; hint: string } {
   const domain = DOMAINS.find((item) => item.id === id);
-  const actions = RESOURCE_ACTIONS[id] ?? [];
+  const extra = copy[id];
+  return {
+    label: extra?.label ?? domain?.label ?? id,
+    hint: extra?.hint ?? domain?.description ?? "",
+  };
+}
+
+function catalogResource(
+  id: Resource,
+  actions: Action[],
+  copy: Partial<Record<Resource, { label: string; hint: string }>>,
+): CatalogResource {
+  const described = describeResource(id, copy);
   return {
     resource: id,
-    label: domain?.label ?? id,
-    hint: domain?.description ?? "",
+    label: described.label,
+    hint: described.hint,
     actions: actions.map((action) => ({ action, label: ACTION_LABEL[action] })),
   };
 }
 
 export function allPermissionKeys(): string[] {
-  return Object.entries(RESOURCE_ACTIONS).flatMap(([resource, actions]) =>
-    (actions ?? []).map((action) => `${resource}:${action}`),
-  );
+  const keys = new Set<string>();
+  for (const source of [SCREEN_ACTIONS, ENTITY_ACTIONS]) {
+    for (const [resource, actions] of Object.entries(source)) {
+      for (const action of actions ?? []) keys.add(`${resource}:${action}`);
+    }
+  }
+  return [...keys];
 }
 
 export function buildRolesCatalog(): RolesCatalogGroup[] {
   return [
-    { id: "portal", label: "Portal público", resources: PORTAL_RESOURCES.map(catalogResource) },
-    { id: "myarea", label: "Minha Área", resources: MY_AREA_RESOURCES.map(catalogResource) },
-    { id: "gestao", label: "Gestão", resources: GESTAO_RESOURCES.map(catalogResource) },
+    {
+      id: "screens",
+      label: "Telas",
+      resources: SCREEN_ORDER.map((id) => catalogResource(id, SCREEN_ACTIONS[id] ?? [], SCREEN_COPY)),
+    },
+    {
+      id: "entities",
+      label: "Entidades",
+      resources: ENTITY_ORDER.map((id) => catalogResource(id, ENTITY_ACTIONS[id] ?? [], ENTITY_COPY)),
+    },
   ];
 }
 

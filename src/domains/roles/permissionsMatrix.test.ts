@@ -40,6 +40,55 @@ describe("permissionsMatrix", () => {
     const usersRow = entities.rows.find((row) => row.resource === "users");
     expect(usersRow?.actions.has("approve")).toBe(true);
     expect(usersRow?.actions.has("manage_links")).toBe(false);
+
+    const screenIds = screens.rows.map((row) => row.resource);
+    expect(screenIds).toEqual(
+      expect.arrayContaining([
+        "portal",
+        "study",
+        "games",
+        "games_catalog",
+        "songs",
+        "media",
+        "users",
+        "people",
+        "associates",
+        "board",
+        "patrimony",
+        "instruments",
+        "presentations",
+        "homepage",
+        "blogpage",
+        "notifications",
+      ]),
+    );
+    expect(screens.rows.find((row) => row.resource === "games_catalog")?.actions.has("read")).toBe(
+      true,
+    );
+    expect(screens.rows.find((row) => row.resource === "presentations")?.label).toBe("Agenda");
+
+    const entityIds = entities.rows.map((row) => row.resource);
+    expect(entityIds).toEqual(
+      expect.arrayContaining([
+        "media",
+        "users",
+        "people",
+        "associates",
+        "board",
+        "songs",
+        "patrimony",
+        "instruments",
+        "presentations",
+        "notifications",
+        "games",
+        "homepage",
+        "blogpage",
+      ]),
+    );
+    expect(entities.rows.find((row) => row.resource === "games")?.actions.has("update")).toBe(true);
+    expect(entities.rows.find((row) => row.resource === "presentations")?.actions.has("delete")).toBe(
+      true,
+    );
   });
 
   it("buildsSectionsFromApiShapedCatalog", () => {

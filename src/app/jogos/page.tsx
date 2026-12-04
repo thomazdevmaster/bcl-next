@@ -5,7 +5,7 @@ import { GamesHub } from '@/components/games/GamesHub';
 
 export default function JogosPage() {
   return (
-    <DomainGuard resource="games" requireLogin>
+    <DomainGuard resource="games" action="read">
       <GamesHub />
     </DomainGuard>
   );

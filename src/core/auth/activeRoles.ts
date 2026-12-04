@@ -1,4 +1,3 @@
-import { defaultPermissionsForCode } from '@/core/auth/rolesCatalog';
 import type { AccessRoles } from '@/core/auth/roles';
 
 const STORAGE_PREFIX = 'app.auth.activeRoles.';
@@ -41,16 +40,11 @@ export function filterPermissionsForActiveRoles(
     activeRoles.forEach((role) => {
       permissionsByRole[role]?.forEach((key) => merged.add(key));
     });
-    return merged.size > 0 ? [...merged] : null;
+    return [...merged];
   }
 
-  if (!accountPermissions || accountPermissions.length === 0) return null;
-  const allowed = new Set<string>();
-  activeRoles.forEach((role) => {
-    defaultPermissionsForCode(role).forEach((key) => allowed.add(key));
-  });
-  const filtered = accountPermissions.filter((key) => allowed.has(key));
-  return filtered.length > 0 ? filtered : null;
+  if (accountPermissions) return [...accountPermissions];
+  return null;
 }
 
 export function normalizeActiveRoles(next: AccessRoles, accountRoles: AccessRoles): AccessRoles {

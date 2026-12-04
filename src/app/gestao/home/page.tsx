@@ -5,7 +5,7 @@ import { HomepageEditor } from '@/components/homepage/HomepageEditor';
 
 export default function GestaoHomePage() {
   return (
-    <DomainGuard resource="homepage" action="update">
+    <DomainGuard resource="homepage" action="read">
       <HomepageEditor />
     </DomainGuard>
   );

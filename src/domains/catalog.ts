@@ -131,8 +131,8 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
   },
   {
-    id: "games",
-    label: "Jogos",
+    id: "games_catalog",
+    label: "Gestão de jogos",
     description: "Categorias e jogos educativos; visibilidade por perfil.",
     path: "/gestao/jogos",
     icon: "sports_esports",

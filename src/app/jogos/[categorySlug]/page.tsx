@@ -11,7 +11,7 @@ interface PageProps {
 export default function JogosCategoryRoutePage({ params }: PageProps) {
   const { categorySlug } = use(params);
   return (
-    <DomainGuard resource="games" requireLogin>
+    <DomainGuard resource="games" action="read">
       <GamesCategoryPage categorySlug={categorySlug} />
     </DomainGuard>
   );

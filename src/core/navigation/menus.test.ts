@@ -52,6 +52,30 @@ describe("Associados navigation", () => {
     );
   });
 
+  it("showsGamesManagementAndAgendaOnlyWhenTheRoleCanViewThem", () => {
+    expect(
+      getManagementNav(["aluno"]).some((item) => item.href === "/gestao/jogos"),
+    ).toBe(false);
+    expect(
+      getManagementNav(["aluno"], ["games:read"]).some(
+        (item) => item.href === "/gestao/jogos" || item.href === "/gestao/agenda",
+      ),
+    ).toBe(false);
+    expect(getManagementNav(["maestro"]).map((item) => item.href)).toEqual(
+      expect.arrayContaining(["/gestao/jogos", "/gestao/agenda"]),
+    );
+    expect(
+      getAuthenticatedNavGroups(["aluno"], ["portal:read"]).flatMap((group) =>
+        group.items.map((item) => item.href),
+      ),
+    ).not.toContain("/jogos");
+    expect(
+      getAuthenticatedNavGroups(["aluno"], ["games:read"]).flatMap((group) =>
+        group.items.map((item) => item.href),
+      ),
+    ).toContain("/jogos");
+  });
+
   it("hidesAssociatesManagementFromSocioAndAmigos", () => {
     expect(
       getManagementNav(["socio", "amigos"]).some(

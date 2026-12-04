@@ -59,7 +59,7 @@ const notificationManagementTabs: ResponsiveTabOption<NotificationManagementTab>
 export default function NotificationManagementPage() {
   const auth = useAuth();
   const router = useRouter();
-  const allowed = can(auth.roles, "notifications", "create", auth.permissions);
+  const allowed = can(auth.roles, "notifications", "read", auth.permissions);
   const rolesResolved = auth.isLoggedIn && !auth.roles.includes("public");
 
   useEffect(() => {
@@ -72,26 +72,33 @@ export default function NotificationManagementPage() {
 }
 
 function NotificationManagement() {
+  const { roles, permissions } = useAuth();
+  const canSend = can(roles, "notifications", "create", permissions);
+  const tabs = canSend
+    ? notificationManagementTabs
+    : notificationManagementTabs.filter((tab) => tab.value === "center");
   const [activePanel, setActivePanel] =
-    useState<NotificationManagementTab>("send");
+    useState<NotificationManagementTab>(canSend ? "send" : "center");
 
   return (
     <ResponsiveTabs
       label="Notificações da gestão"
-      options={notificationManagementTabs}
+      options={tabs}
       value={activePanel}
       onChange={setActivePanel}
       className="mx-auto w-full "
     >
-      <div
-        id="notification-send-panel"
-        role="tabpanel"
-        aria-labelledby="notification-send-tab"
-        hidden={activePanel !== "send"}
-        className="p-4 sm:p-6"
-      >
-        <NotificationComposer />
-      </div>
+      {canSend ? (
+        <div
+          id="notification-send-panel"
+          role="tabpanel"
+          aria-labelledby="notification-send-tab"
+          hidden={activePanel !== "send"}
+          className="p-4 sm:p-6"
+        >
+          <NotificationComposer />
+        </div>
+      ) : null}
       <div
         id="notification-center-panel"
         role="tabpanel"
