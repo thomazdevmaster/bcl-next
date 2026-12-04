@@ -8,6 +8,8 @@ import {
   type StructuredAddress,
 } from "@/domains/people/composeAddress";
 
+export { hasStructuredAddress } from "@/domains/people/composeAddress";
+
 export const BRAZILIAN_STATES = [
   "AC",
   "AL",
@@ -179,6 +181,16 @@ export function applyStructuredAddressToPayload(
     }
   }
   delete payload.address;
+}
+
+/** @deprecated use {@link applyStructuredAddressToPayload} */
+export const appendStructuredAddressToPayload = applyStructuredAddressToPayload;
+
+/** @deprecated use {@link normalizeStructuredAddressFormValues} */
+export function mergeStructuredAddressFromItem(
+  values: Record<string, unknown>,
+): Record<string, unknown> {
+  return normalizeStructuredAddressFormValues(values);
 }
 
 /** @deprecated use {@link applyStructuredAddressToPayload} */

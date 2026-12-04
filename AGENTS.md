@@ -108,6 +108,47 @@ Contrato a preservar: `roles[]`, IDs gerados pela API, `songs.scores[].url` e au
 
 Desenvolvimento: iniciar primeiro a API completa no repositório `bcl-api` com `docker compose --profile api up -d --build`; depois iniciar o frontend com `npm run dev` (3000). Contas de demonstração são dados do seed do backend, documentadas no README do `bcl-api`.
 
+## Publicar (deploy)
+
+Quando o usuário pedir **publicar**, **subir para produção**, **fazer deploy** ou equivalente, o agente executa o fluxo abaixo (com `gh` autenticado: escopos `repo` e `project`, token `GH_TOKEN` se necessário).
+
+### Escopo obrigatório
+
+Antes de começar, o pedido deve deixar claro **o que publicar**:
+
+| Escopo | Repositório | Deploy após merge |
+| --- | --- | --- |
+| **front** | `thomazdevmaster/bcl-next` | Vercel (automático no merge em `main`) |
+| **back** | `thomazdevmaster/bcl-api` | VM de produção via SSH (passo 8) |
+| **ambos** | os dois repositórios | Vercel + SSH na API |
+
+Se o usuário **não** informar `front`, `back` ou `ambos`, **pergunte** antes de criar branch, PR ou entrar na VM. Não assuma.
+
+### Fluxo (ordem fixa)
+
+1. **Branch** — a partir de `main` atualizada (`git fetch origin`). Nome alinhado ao trabalho (`feat/…`, `fix/…`). Se for **ambos**, use o **mesmo nome de branch** em `bcl-next` e `bcl-api` quando fizer sentido.
+2. **Commits** — só com alterações do escopo; mensagens no padrão Conventional Commits em português (como no histórico). Um commit por repo ou commits lógicos separados; não incluir segredos nem scripts locais não pedidos.
+3. **Issue (card)** — se o usuário **não** passou número/URL de issue:
+   - Criar issue no GitHub com template adequado (`.github/ISSUE_TEMPLATE/`: **Bug**, **Melhoria** ou **Tarefa técnica** em `bcl-next`).
+   - Título com prefixo `[Bug]`, `[Melhoria]` ou `[Tarefa]`.
+   - Corpo preenchendo as seções do template (usar `--body-file` se necessário).
+   - Incluir no projeto **[bcl-Board](https://github.com/users/thomazdevmaster/projects/1)** (`--project "bcl-Board"` no `gh issue create`).
+   - Para mudança só em **back**, pode criar a issue em `thomazdevmaster/bcl-api` com o mesmo padrão de título/template equivalente e ainda assim adicionar ao **bcl-Board** se o CLI permitir; para **ambos**, preferir **uma** issue em `bcl-next` referenciando os dois repos no corpo (como em `scripts/gh-diretoria-renovacao.sh`).
+4. **Push** — `git push -u origin <branch>` em cada repositório do escopo.
+5. **Pull request** — abrir PR para **`main`** em cada repo do escopo (`gh pr create --base main`). Corpo com resumo, plano de teste e link `Refs thomazdevmaster/bcl-next#N` (ou issue do `bcl-api` se for o caso). Se **ambos**, cite a mesma issue nos dois PRs.
+6. **Comentário na issue** — `gh issue comment <número> --repo thomazdevmaster/bcl-next` (ou repo da issue) com links dos PRs criados e nota de escopo (front/back/ambos).
+7. **Aprovar PR** — `gh pr review --approve` em cada PR do escopo (conta com permissão de reviewer). Só fazer merge se o usuário pedir explicitamente merge; “publicar” aqui significa PR aberto e aprovado, pronto para merge.
+8. **Deploy do backend (somente `back` ou `ambos`)** — após **merge na `main`** do `bcl-api` (confirmar com o usuário se já mergeou ou mergear se tiver pedido):
+   - SSH na VM (`ssh bcl-prod` se existir no `~/.ssh/config`, senão `ssh ubuntu@<IP>` conforme `bcl-api/deploy/OPERACOES-PROD.md`).
+   - `cd /opt/bcl && git pull origin main`
+   - `cd /opt/bcl/deploy && sudo docker compose --env-file .env -f compose.yml up -d --build api`
+   - Conferir `GET /health` (container ou `https://api.bandacarmelitana.org/health`).
+   - Se Flyway reportar **checksum mismatch** em migração já aplicada, seguir `deploy/OPERACOES-PROD.md` (`flyway repair` no ambiente afetado antes de subir de novo).
+
+**Front-only:** após merge em `main` do `bcl-next`, não há passo SSH; validar deploy na Vercel se o usuário pedir.
+
+Referência operacional da API: `bcl-api/deploy/OPERACOES-PROD.md`. Script de exemplo multi-repo: `scripts/gh-diretoria-renovacao.sh` (adaptar títulos e branch).
+
 ## Issues no GitHub (`bcl-next`)
 
 Templates em `.github/ISSUE_TEMPLATE/` (**Bug**, **Melhoria**, **Tarefa técnica**). Issues em branco estão desabilitadas — escolha o tipo.
@@ -137,6 +178,3 @@ Sem `--template`, use `-l bug` ou `-l enhancement` conforme o tipo e corpo estru
 - OSMD/player em Server Component.
 - MIDI síncrono pesado no clique “Iniciar estudo” quando existir worker.
 - Ignorar mobile porque “a gestão é de desktop”.
-
-
-filipe.s.nascimento@vale.com, c0711649@vale.com, c0711169@vale.com, c0711002@vale.com

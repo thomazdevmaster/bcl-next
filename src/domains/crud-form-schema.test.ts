@@ -302,6 +302,7 @@ describe("domain CRUD payloads", () => {
     expect(payload.rg).toBe("MG12345");
     expect(payload.maritalStatus).toBe("solteiro");
     expect(payload.profession).toBe("Musicista");
+    expect(payload.phone).toBe("11999990000");
     expect(payload).not.toHaveProperty("document");
     expect(payload).not.toHaveProperty("student");
     expect(payload).not.toHaveProperty("musician");

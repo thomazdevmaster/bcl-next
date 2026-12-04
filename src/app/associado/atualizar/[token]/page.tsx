@@ -80,7 +80,7 @@ function toFormValues(associate: Associate): AssociateSelfServiceValues {
     cpf: associate.cpf ?? "",
     rg: associate.rg ?? "",
     email: associate.email ?? "",
-    phone: associate.phone,
+    phone: formatPhoneNumber(associate.phone),
     maritalStatus: associate.maritalStatus ?? "",
     profession: associate.profession ?? "",
     photoUrl: isManagedAssociatePhotoUrl(photoUrl) ? photoUrl : "",
