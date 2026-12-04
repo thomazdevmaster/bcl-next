@@ -42,7 +42,7 @@ import {
 } from "@/domains/crudFormSchema";
 import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
 import { formatPhoneNumber } from "@/domains/people/formatting";
-import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
+import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { expandStageFieldNames } from "@/domains/people/structuredAddress";
 import { youtubeEmbedUrl, youtubeWatchUrl } from "@/domains/songs/youtube";
 import { uploadMediaFile } from "@/lib/uploadMedia";
@@ -498,8 +498,6 @@ function CrudFormField({
       <StructuredAddressFields<DomainCrudFormWithStructuredAddress>
         readOnly={disabled}
         allOptional
-        syncComposedAddress
-        showLegacyAddressField
       />
     );
   }
@@ -1114,10 +1112,11 @@ export function makeFormDefaults(
     defaults.userId = values.userId;
   if (resource === "songs") addSongDefaults(defaults, values);
   if (resource === "presentations") addPresentationDefaults(defaults, values);
+  const merged = { ...values, ...defaults };
   if (resource === "people" || resource === "associates") {
-    return mergeParsedAddressIntoValues(defaults);
+    return normalizeStructuredAddressFormValues(merged);
   }
-  return defaults;
+  return merged;
 }
 
 function addFieldDefaults(

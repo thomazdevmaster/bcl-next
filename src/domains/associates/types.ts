@@ -65,7 +65,14 @@ export interface Associate extends Auditable {
   rg?: string | null;
   email?: string | null;
   phone: string;
-  address?: string | null;
+  postalCode?: string | null;
+  street?: string | null;
+  addressNumber?: string | null;
+  complement?: string | null;
+  unit?: string | null;
+  neighborhood?: string | null;
+  city?: string | null;
+  state?: string | null;
   maritalStatus?: MaritalStatus | null;
   profession?: string | null;
   photoUrl?: string | null;

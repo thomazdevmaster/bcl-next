@@ -19,15 +19,21 @@ import type { AppUser } from "@/domains/users/types";
 import { apiFetch } from "@/lib/api";
 import { formatPhoneNumber, phoneDigits } from "@/lib/formatPhone";
 import { sealPassword } from "@/lib/passwordCipher";
+import { applyStructuredAddressToPayload } from "@/domains/people/structuredAddress";
+import {
+  structuredAddressFromRecord,
+  STRUCTURED_ADDRESS_EMPTY,
+  type StructuredAddressFormKey,
+} from "@/domains/people/structuredAddress";
+import { formatPostalCode } from "@/domains/people/cep";
 import { userFacingError } from "@/lib/userMessages";
 
 type ProfileForm = {
   name: string;
   email: string;
   phone: string;
-  address: string;
   pictureUrl: string;
-};
+} & Record<StructuredAddressFormKey, string>;
 
 type ProfileTab = "profile" | "security" | "account";
 type ProfileFieldErrors = Partial<Record<"name" | "email" | "phone", string>>;
@@ -64,12 +70,15 @@ function roleSelectionKey(roles: AccessRoles): string {
 }
 
 function toForm(user: SessionUser): ProfileForm {
+  const structured = structuredAddressFromRecord(
+    user as unknown as Record<string, unknown>,
+  );
   return {
     name: user.name ?? "",
     email: user.email ?? "",
     phone: user.phone ? formatPhoneNumber(user.phone) : "",
-    address: user.address ?? "",
     pictureUrl: user.pictureUrl ?? "",
+    ...structured,
   };
 }
 
@@ -152,13 +161,13 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-      const payload = {
+      const payload: Record<string, unknown> = {
         name,
         email: email || "",
         phone: form.phone.trim(),
-        address: form.address.trim(),
         pictureUrl: form.pictureUrl.trim(),
       };
+      applyStructuredAddressToPayload(payload, form);
       const updated = await apiFetch<SessionUser>('/auth/me', {
         method: 'PATCH',
         body: JSON.stringify(payload),
@@ -262,7 +271,9 @@ export default function ProfilePage() {
     form.email.trim().toLowerCase() !==
       originalForm.email.trim().toLowerCase() ||
     phoneDigits(form.phone) !== phoneDigits(originalForm.phone) ||
-    form.address.trim() !== originalForm.address.trim() ||
+    (Object.keys(STRUCTURED_ADDRESS_EMPTY) as StructuredAddressFormKey[]).some(
+      (key) => form[key].trim() !== originalForm[key].trim(),
+    ) ||
     form.pictureUrl.trim() !== originalForm.pictureUrl.trim();
   const forcedPasswordChange = Boolean(auth.user.mustChangePassword);
   const normalizedDraft = normalizeActiveRoles(
@@ -521,16 +532,73 @@ export default function ProfilePage() {
                       </span>
                     ) : null}
                   </label>
-                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold sm:col-span-2">
-                    Endereço
+                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                    CEP
                     <input
                       className={inputClass}
-                      value={form.address}
+                      value={form.postalCode}
                       onChange={(event) =>
-                        updateField("address", event.target.value)
+                        updateField(
+                          "postalCode",
+                          formatPostalCode(event.target.value),
+                        )
                       }
-                      autoComplete="street-address"
-                      placeholder="Rua, número, bairro, cidade"
+                      autoComplete="postal-code"
+                      inputMode="numeric"
+                      placeholder="00000-000"
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold sm:col-span-2">
+                    Logradouro
+                    <input
+                      className={inputClass}
+                      value={form.street}
+                      onChange={(event) =>
+                        updateField("street", event.target.value)
+                      }
+                      autoComplete="address-line1"
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                    Número
+                    <input
+                      className={inputClass}
+                      value={form.addressNumber}
+                      onChange={(event) =>
+                        updateField("addressNumber", event.target.value)
+                      }
+                      placeholder="S/N"
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                    Bairro
+                    <input
+                      className={inputClass}
+                      value={form.neighborhood}
+                      onChange={(event) =>
+                        updateField("neighborhood", event.target.value)
+                      }
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                    Cidade
+                    <input
+                      className={inputClass}
+                      value={form.city}
+                      onChange={(event) =>
+                        updateField("city", event.target.value)
+                      }
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                    UF
+                    <input
+                      className={inputClass}
+                      value={form.state}
+                      onChange={(event) =>
+                        updateField("state", event.target.value.toUpperCase().slice(0, 2))
+                      }
+                      maxLength={2}
                     />
                   </label>
                   <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold sm:col-span-2">

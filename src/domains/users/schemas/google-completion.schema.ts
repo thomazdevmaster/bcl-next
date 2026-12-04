@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { composeAddress } from "@/domains/people/composeAddress";
+import { applyStructuredAddressToPayload } from "@/domains/people/structuredAddress";
 import { isValidCpf } from "@/domains/people/types";
 
 const dateIsNotFuture = (value: string) => {
@@ -87,8 +87,8 @@ export function googleCompletionPayload(values: GoogleCompletionFormValues) {
     username: values.username.trim().toLowerCase(),
     birthDate: values.birthDate,
     phone: values.phone,
-    address: composeAddress(values),
   };
+  applyStructuredAddressToPayload(payload, values);
   const cpf = values.cpf.replace(/\D/g, "");
   const rg = values.rg.replace(/[^A-Za-z0-9]/g, "");
   if (cpf) payload.cpf = cpf;

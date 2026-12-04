@@ -17,4 +17,22 @@ describe("apiFileImagePatterns", () => {
     const patterns = apiFileImagePatterns("https://api.bandacarmelitana.org");
     expect(patterns?.some((pattern) => pattern.hostname === "api.bandacarmelitana.org" && pattern.protocol === "https")).toBe(true);
   });
+
+  it("in development allows prod file URLs when API local (dump de prod)", () => {
+    const previous = process.env.NODE_ENV;
+    process.env.NODE_ENV = "development";
+    try {
+      const patterns = apiFileImagePatterns("http://127.0.0.1:8080");
+      expect(
+        patterns?.some(
+          (pattern) =>
+            pattern.hostname === "api.bandacarmelitana.org" &&
+            pattern.protocol === "https" &&
+            pattern.pathname === "/files/**",
+        ),
+      ).toBe(true);
+    } finally {
+      process.env.NODE_ENV = previous;
+    }
+  });
 });

@@ -53,7 +53,6 @@ export const personDetailsSchema = z
       (value) => value === "" || z.email().safeParse(value).success,
       "Informe um e-mail válido.",
     ),
-    address: z.string(),
   })
   .superRefine(({ cpf, rg, photoSource, photoUrl, status }, context) => {
     if (!status) {

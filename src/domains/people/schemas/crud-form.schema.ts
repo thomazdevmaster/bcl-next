@@ -77,7 +77,6 @@ export const peopleCrudFormSchema = z
         (value) => !value || z.email().safeParse(value).success,
         "Informe um e-mail válido.",
       ),
-    address: z.string(),
     ...structuredAddressZodShape,
     guardianId: z.string(),
     guardianRelationship: z.enum([

@@ -1,4 +1,12 @@
-const SENSITIVE_PERSON_KEYS = ['email', 'phone', 'address', 'birthDate', 'guardianName'] as const;
+import { STRUCTURED_ADDRESS_FORM_KEYS } from '@/domains/people/structuredAddress';
+
+const SENSITIVE_PERSON_KEYS = [
+  'email',
+  'phone',
+  'birthDate',
+  'guardianName',
+  ...STRUCTURED_ADDRESS_FORM_KEYS,
+] as const;
 
 export type SensitivePersonKey = (typeof SENSITIVE_PERSON_KEYS)[number];
 
@@ -24,6 +32,9 @@ export function maskSensitiveFields<T extends Record<string, unknown>>(
     if (key in next && typeof next[key] === 'string') {
       (next as Record<string, unknown>)[key] = maskValue(next[key] as string);
     }
+  }
+  if ('address' in next) {
+    delete (next as Record<string, unknown>).address;
   }
   return next;
 }

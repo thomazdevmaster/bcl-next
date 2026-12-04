@@ -7,8 +7,8 @@ import {
   INSTRUMENT_SIGNAL_OPTIONS,
 } from "@/domains/instruments/types";
 import {
-  appendStructuredAddressToPayload,
-  mergeStructuredAddressFromItem,
+  applyStructuredAddressToPayload,
+  normalizeStructuredAddressFormValues,
   STRUCTURED_ADDRESS_EMPTY,
 } from "@/domains/people/structuredAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
@@ -318,7 +318,6 @@ const people: DomainCrudConfig = {
     photoUrl: "",
     email: "",
     phone: "",
-    address: "",
     ...STRUCTURED_ADDRESS_EMPTY,
     guardianId: "",
     guardianRelationship: "",
@@ -600,7 +599,7 @@ const people: DomainCrudConfig = {
     flat.username = "";
     flat.isBoardMember = Boolean(item.isBoardMember);
     flat.phone = formatPhoneNumber(String(flat.phone ?? ""));
-    return mergeStructuredAddressFromItem(flat);
+    return normalizeStructuredAddressFormValues(flat);
   },
   toPayload: (values) => {
     const payload = unflattenEntity(values);
@@ -649,7 +648,7 @@ const people: DomainCrudConfig = {
       delete payload.createUser;
       delete payload.username;
     }
-    appendStructuredAddressToPayload(payload, values);
+    applyStructuredAddressToPayload(payload, values);
     return payload;
   },
 };
@@ -1397,7 +1396,6 @@ const associates: DomainCrudConfig = {
     photoUrl: "",
     phone: "",
     email: "",
-    address: "",
     ...STRUCTURED_ADDRESS_EMPTY,
     notes: "",
     enrollmentNumber: "",
@@ -1553,7 +1551,7 @@ const associates: DomainCrudConfig = {
       item.category && typeof item.category === "object"
         ? (item.category as Record<string, unknown>)
         : null;
-    return mergeStructuredAddressFromItem({
+    return normalizeStructuredAddressFormValues({
       ...item,
       phone: formatPhoneNumber(String(item.phone ?? "")),
       cpf: formatCpf(String(item.cpf ?? "")),
@@ -1562,7 +1560,6 @@ const associates: DomainCrudConfig = {
       profession: item.profession ?? "",
       photoUrl: item.photoUrl ?? "",
       email: item.email ?? "",
-      address: item.address ?? "",
       notes: item.notes ?? "",
       birthDate: item.birthDate ?? "",
       enrollmentNumber: item.enrollmentNumber ?? "",
@@ -1596,7 +1593,7 @@ const associates: DomainCrudConfig = {
       },
       current,
     );
-    appendStructuredAddressToPayload(payload, values);
+    applyStructuredAddressToPayload(payload, values);
     // Inscrição na criação: sempre gerada pela API (ano + sequência).
     return payload;
   },
