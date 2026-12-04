@@ -59,7 +59,7 @@ export function AssociateRegistrationReviewPanel({
     {
       label: "Endereço",
       value: displayValue(
-        formatPersonAddress(associate as Record<string, unknown>),
+        formatPersonAddress(associate),
       ),
     },
     { label: "Estado civil", value: formatMarital(associate.maritalStatus) },

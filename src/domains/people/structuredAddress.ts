@@ -137,7 +137,7 @@ export function normalizeStructuredAddressFormValues(
   values: Record<string, unknown>,
 ): Record<string, unknown> {
   const structured = structuredAddressFromRecord(values);
-  const next = { ...values, ...structured };
+  const next: Record<string, unknown> = { ...values, ...structured };
   delete next.address;
   return next;
 }
@@ -152,16 +152,13 @@ export function expandStageFieldNames(names: readonly string[]): string[] {
 }
 
 /** Texto de exibição (tabela, revisão, resumo). */
-export function formatPersonAddress(
-  values: Record<string, unknown>,
-): string {
-  if (!hasStructuredAddress(values)) return "";
-  return composeAddress(structuredAddressFromRecord(values) as StructuredAddress);
+export function formatPersonAddress(values: object): string {
+  const record = values as Record<string, unknown>;
+  if (!hasStructuredAddress(record)) return "";
+  return composeAddress(structuredAddressFromRecord(record) as StructuredAddress);
 }
 
-export function resolveComposedAddress(
-  values: Record<string, unknown>,
-): string | null {
+export function resolveComposedAddress(values: object): string | null {
   const formatted = formatPersonAddress(values);
   return formatted || null;
 }
