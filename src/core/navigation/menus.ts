@@ -81,7 +81,7 @@ function getManagementModuleItems(
   const items = MANAGEMENT_NAV_SOURCE.filter((item) =>
     can(roles, item.resource, item.action ?? "read", permissions),
   ).map(({ href, label, icon }) => ({ href, label, icon }));
-  if (can(roles, "notifications", "create", permissions)) {
+  if (can(roles, "notifications", "read", permissions)) {
     items.push({
       href: "/gestao/notificacao",
       label: "Notificação",
@@ -104,7 +104,7 @@ function getMyAreaItems(
   if (canAccessStudyModule(roles, permissions)) {
     items.push(SCORE_PLAYGROUND_NAV);
   }
-  if (canAccessGamesNav(roles)) {
+  if (canAccessGamesNav(roles, permissions)) {
     items.push(GAMES_NAV);
   }
   if (canAccessSongsModule(roles, permissions)) {
@@ -204,6 +204,6 @@ export function titleForPath(pathname: string): string {
     };
     return labels[categorySlug ?? ""] ?? "Jogos";
   }
-  if (path.startsWith("/gestao/jogos")) return "Jogos";
+  if (path.startsWith("/gestao/jogos")) return "Gestão de jogos";
   return "Banda Carmelitana";
 }

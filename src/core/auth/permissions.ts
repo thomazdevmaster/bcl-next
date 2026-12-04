@@ -5,6 +5,7 @@ export const RESOURCES = [
   "portal",
   "study",
   "games",
+  "games_catalog",
   "users",
   "people",
   "associates",
@@ -42,7 +43,13 @@ export type Permission = `${Resource}:${Action}`;
 /** Domínios com formulário genérico. A home tem editor próprio. */
 export type CrudResource = Exclude<
   Resource,
-  "portal" | "homepage" | "blogpage" | "study" | "games" | "notifications"
+  | "portal"
+  | "homepage"
+  | "blogpage"
+  | "study"
+  | "games"
+  | "games_catalog"
+  | "notifications"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";
@@ -109,7 +116,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     board: FULL_CRUD,
     people: ["read", "create", "update", "read_members", "view_sensitive"],
     users: ["read", "create", "update"],
-    notifications: ["create"],
+    notifications: ["read", "create"],
     presentations: ["read"],
     media: ["read"],
   },
@@ -117,6 +124,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     portal: ["read"],
     study: ["read"],
     games: ["read", "update"],
+    games_catalog: ["read"],
     media: FULL_CRUD,
     songs: FULL_CRUD,
     patrimony: FULL_CRUD,
@@ -131,6 +139,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     portal: ["read"],
     study: ["read"],
     games: ["read", "update"],
+    games_catalog: ["read"],
     media: FULL_CRUD,
     songs: FULL_CRUD,
     patrimony: FULL_CRUD,
@@ -168,17 +177,17 @@ export function can(
 ): boolean {
   if (hasRole(roles, "admin")) return true;
   const key = `${resource}:${action}` as Permission;
-  if (permissions?.length) {
-    return permissions.includes(key) || roleMatrixAllows(roles, resource, action);
+  if (permissions != null) {
+    return permissions.includes(key);
   }
   return roleMatrixAllows(roles, resource, action);
 }
 
 export function peopleReadScope(roles: AccessRoles, permissions?: readonly string[] | null): PeopleReadScope {
-  if (permissions || hasRole(roles, "admin")) {
+  if (permissions != null || hasRole(roles, "admin")) {
     if (hasRole(roles, "admin") || permissions?.includes("people:read_members")) return "members";
     if (permissions?.includes("people:read")) return "students";
-    if (!permissions) {
+    if (permissions == null) {
       return roles.some((role) => role === "musico" || isPrivilegedRole(role)) ? "members" : "none";
     }
     return "none";
@@ -190,7 +199,7 @@ export function peopleReadScope(roles: AccessRoles, permissions?: readonly strin
 
 export function shouldMaskSensitivePersonData(roles: AccessRoles, permissions?: readonly string[] | null): boolean {
   if (hasRole(roles, "admin")) return false;
-  if (permissions) return !permissions.includes("people:view_sensitive");
+  if (permissions != null) return !permissions.includes("people:view_sensitive");
   if (roles.some(isPrivilegedRole)) return false;
   return hasRole(roles, "aluno") || hasRole(roles, "musico");
 }

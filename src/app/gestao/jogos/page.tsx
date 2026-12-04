@@ -5,7 +5,7 @@ import { GamesAdminWorkspace } from '@/components/games/GamesAdminWorkspace';
 
 export default function GestaoJogosPage() {
   return (
-    <DomainGuard resource="games" action="read">
+    <DomainGuard resource="games_catalog" action="read">
       <GamesAdminWorkspace />
     </DomainGuard>
   );

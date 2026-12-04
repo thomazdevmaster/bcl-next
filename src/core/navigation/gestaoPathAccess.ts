@@ -54,11 +54,11 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
   }
 
   if (matchesGestaoSubpath(path, "/gestao/blog")) {
-    return { kind: "deny", resource: "blogpage", action: "update" };
+    return { kind: "deny", resource: "blogpage", action: "read" };
   }
 
   if (matchesGestaoSubpath(path, "/gestao/home")) {
-    return { kind: "deny", resource: "homepage", action: "update" };
+    return { kind: "deny", resource: "homepage", action: "read" };
   }
 
   if (matchesGestaoSubpath(path, "/gestao/musicas")) {
@@ -70,7 +70,7 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
   }
 
   if (matchesGestaoSubpath(path, "/gestao/notificacao")) {
-    return { kind: "deny", resource: "notifications", action: "create" };
+    return { kind: "deny", resource: "notifications", action: "read" };
   }
 
   if (matchesGestaoSubpath(path, "/gestao/associados")) {

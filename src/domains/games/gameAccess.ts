@@ -1,6 +1,5 @@
 import { can, type Resource } from '@/core/auth/permissions';
 import type { AccessRoles } from '@/core/auth/roles';
-import { hasAuthenticatedRole } from '@/core/auth/roles';
 import {
   GAME_CATEGORIES,
   gamesInCategory,
@@ -14,8 +13,11 @@ import type {
   GameDefinition,
 } from '@/domains/games/types';
 
-export function canAccessGamesNav(roles: AccessRoles): boolean {
-  return hasAuthenticatedRole(roles);
+export function canAccessGamesNav(
+  roles: AccessRoles,
+  permissions?: readonly string[] | null,
+): boolean {
+  return can(roles, 'games', 'read', permissions);
 }
 
 export function canManageGamesCatalog(
