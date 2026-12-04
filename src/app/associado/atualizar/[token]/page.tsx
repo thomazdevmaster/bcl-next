@@ -42,7 +42,7 @@ import {
   type Associate,
 } from "@/domains/associates/types";
 import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
-import { mergeParsedAddressIntoValues } from "@/domains/people/composeAddress";
+import { mergeStructuredAddressFromItem } from "@/domains/people/structuredAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
 import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
 import { formatCpf } from "@/domains/people/types";
@@ -71,7 +71,7 @@ const emptyValues: AssociateSelfServiceValues = {
 
 function toFormValues(associate: Associate): AssociateSelfServiceValues {
   const photoUrl = associate.photoUrl ?? "";
-  const merged = mergeParsedAddressIntoValues({
+  const merged = mergeStructuredAddressFromItem({
     firstName: associate.firstName,
     lastName: associate.lastName,
     birthDate: associate.birthDate ?? "",
