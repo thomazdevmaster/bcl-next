@@ -76,6 +76,13 @@ export function resolveNotificationLink(
       }
       break;
     }
+    case "poll_published": {
+      const pollId = readPayloadId(payload, "pollId", "id");
+      if (pollId) {
+        return internalHref(`/enquetes/${encodeURIComponent(pollId)}`);
+      }
+      break;
+    }
     case "associate_profile_updated":
     case "registration_expired": {
       const target = item.targetUrl?.trim();

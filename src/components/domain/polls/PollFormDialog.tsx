@@ -1,0 +1,314 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useMemo, useState } from "react";
+import { FormProvider, useFieldArray, useForm } from "react-hook-form";
+
+import { EntityDialog } from "@/components/shared/EntityDialog";
+import { FormStageActions } from "@/components/forms/FormStageActions";
+import { FormStageBlock } from "@/components/forms/FormStageBlock";
+import { FormStageField } from "@/components/forms/FormStageField";
+import { FormStageProgress } from "@/components/forms/FormStageProgress";
+import { IconCheckbox } from "@/components/shared/IconCheckbox";
+import { IconSelect } from "@/components/shared/IconSelect";
+import { createPoll, updatePoll } from "@/domains/polls/api";
+import {
+  pollDraftDefaultValues,
+  pollDraftSchema,
+  type PollDraftFormValues,
+} from "@/domains/polls/schemas/pollDraft.schema";
+import type { PollRecord } from "@/domains/polls/types";
+import { userFacingError } from "@/lib/userMessages";
+
+const STAGES = [
+  { id: "config", title: "Configuração", shortTitle: "Config." },
+  { id: "question", title: "Pergunta", shortTitle: "Pergunta" },
+  { id: "options", title: "Alternativas", shortTitle: "Opções" },
+] as const;
+
+type StageId = (typeof STAGES)[number]["id"];
+
+function recordToForm(record: PollRecord): PollDraftFormValues {
+  return {
+    title: record.title?.trim() ?? "",
+    question: record.question.trim(),
+    secretBallot: record.secretBallot,
+    answerKind: record.answerKind,
+    selectionMode: record.selectionMode ?? "single",
+    options:
+      record.options && record.options.length > 0
+        ? record.options.map((item) => ({ label: item.label }))
+        : [{ label: "" }, { label: "" }],
+  };
+}
+
+export function PollFormDialog({
+  open,
+  editing,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  editing: PollRecord | null;
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}) {
+  const isEdit = editing != null;
+  const [stage, setStage] = useState<StageId>("config");
+  const [maxStage, setMaxStage] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const form = useForm<PollDraftFormValues>({
+    resolver: zodResolver(pollDraftSchema),
+    defaultValues: pollDraftDefaultValues(),
+    mode: isEdit ? "all" : "onTouched",
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "options",
+  });
+
+  const answerKind = form.watch("answerKind");
+  const stagesForProgress = useMemo(
+    () =>
+      answerKind === "text"
+        ? STAGES.filter((item) => item.id !== "options")
+        : [...STAGES],
+    [answerKind],
+  );
+
+  const activeStageIndex = Math.max(
+    0,
+    stagesForProgress.findIndex((item) => item.id === stage),
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    if (!editing) {
+      form.reset(pollDraftDefaultValues());
+      setStage("config");
+      setMaxStage(0);
+      setError(null);
+      return;
+    }
+    form.reset(recordToForm(editing));
+    void form.trigger();
+    setStage("config");
+    setMaxStage(stagesForProgress.length - 1);
+    setError(null);
+  }, [open, editing, form, stagesForProgress.length]);
+
+  const validateStage = async (current: StageId) => {
+    if (current === "config") {
+      return form.trigger(["title", "secretBallot"]);
+    }
+    if (current === "question") {
+      return form.trigger(["question", "answerKind", "selectionMode"]);
+    }
+    return form.trigger(["options"]);
+  };
+
+  const goNext = async () => {
+    const ok = await validateStage(stage);
+    if (!ok) return;
+    const nextIndex = activeStageIndex + 1;
+    if (nextIndex >= stagesForProgress.length) {
+      await submit(form.getValues());
+      return;
+    }
+    setMaxStage((prev) => Math.max(prev, nextIndex));
+    setStage(stagesForProgress[nextIndex].id);
+  };
+
+  const submit = async (values: PollDraftFormValues) => {
+    setSaving(true);
+    setError(null);
+    try {
+      if (isEdit && editing) {
+        await updatePoll(editing.id, values);
+      } else {
+        await createPoll(values);
+      }
+      await onSaved();
+      onClose();
+    } catch (caught) {
+      setError(
+        userFacingError(
+          caught,
+          isEdit
+            ? "Não foi possível salvar a enquete."
+            : "Não foi possível criar a enquete.",
+        ),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const optionLetter = (index: number) =>
+    index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+
+  return (
+    <EntityDialog
+      open={open}
+      onClose={onClose}
+      title={isEdit ? "Editar enquete" : "Nova enquete"}
+      description="Configure a pergunta e as alternativas antes de publicar."
+      size="lg"
+      placement="mobile-full"
+      confirmBeforeClose
+    >
+      {error ? (
+        <p className="mb-4 text-sm text-[var(--destructive)]" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <FormProvider {...form}>
+        <form
+          noValidate
+          className="flex min-h-0 flex-col gap-4 px-4 pb-6 pt-2 sm:px-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void goNext();
+          }}
+        >
+          <FormStageProgress
+            stages={stagesForProgress}
+            active={activeStageIndex}
+            maxReachable={maxStage}
+            onSelect={(index) => {
+              const target = stagesForProgress[index];
+              if (target && index <= maxStage) setStage(target.id);
+            }}
+          />
+
+          {stage === "config" ? (
+            <FormStageBlock title="Privacidade do voto" surface="plain">
+              <IconCheckbox
+                name="secretBallot"
+                label="Votação secreta (só totais nos resultados)"
+                icon="visibility_off"
+                checked={form.watch("secretBallot")}
+                onChange={(value) =>
+                  form.setValue("secretBallot", value, { shouldTouch: true })
+                }
+              />
+              <p className="text-sm text-[var(--muted)]">
+                Desmarcado: após revelar os resultados, cada voto fica associado
+                ao nome de quem respondeu.
+              </p>
+              <FormStageField<PollDraftFormValues>
+                name="title"
+                label="Título interno"
+                type="text"
+                optionalMessage="Opcional. Aparece na gestão e na notificação se não houver outro título."
+              />
+            </FormStageBlock>
+          ) : null}
+
+          {stage === "question" ? (
+            <FormStageBlock title="Pergunta" surface="plain">
+              <FormStageField<PollDraftFormValues>
+                name="question"
+                label="Texto da pergunta"
+                type="textarea"
+              />
+              <IconSelect
+                id="poll-answer-kind"
+                label="Tipo de resposta"
+                value={answerKind}
+                onChange={(value) => {
+                  const kind = value === "text" ? "text" : "choice";
+                  form.setValue("answerKind", kind, { shouldTouch: true });
+                  if (kind === "choice" && fields.length < 2) {
+                    form.setValue("options", [{ label: "" }, { label: "" }]);
+                  }
+                }}
+                options={[
+                  { value: "choice", label: "Múltipla escolha", icon: "checklist" },
+                  { value: "text", label: "Resposta em texto", icon: "notes" },
+                ]}
+              />
+              {answerKind === "choice" ? (
+                <IconSelect
+                  id="poll-selection-mode"
+                  label="Quantidade de respostas"
+                  value={form.watch("selectionMode") ?? "single"}
+                  onChange={(value) =>
+                    form.setValue(
+                      "selectionMode",
+                      value === "multiple" ? "multiple" : "single",
+                      { shouldTouch: true },
+                    )
+                  }
+                  options={[
+                    { value: "single", label: "Uma alternativa", icon: "radio_button_checked" },
+                    {
+                      value: "multiple",
+                      label: "Várias alternativas",
+                      icon: "check_box",
+                    },
+                  ]}
+                />
+              ) : null}
+            </FormStageBlock>
+          ) : null}
+
+          {stage === "options" && answerKind === "choice" ? (
+            <FormStageBlock title="Alternativas" surface="plain">
+              <ul className="flex flex-col gap-3">
+                {fields.map((field, index) => (
+                  <li key={field.id} className="flex items-start gap-2">
+                    <span className="mt-3 min-w-6 text-sm font-semibold text-[var(--muted)]">
+                      {optionLetter(index)})
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <FormStageField<PollDraftFormValues>
+                        name={`options.${index}.label`}
+                        label={`Alternativa ${optionLetter(index)}`}
+                        type="text"
+                      />
+                    </div>
+                    {fields.length > 2 ? (
+                      <button
+                        type="button"
+                        className="mt-2 min-h-11 rounded-lg px-3 text-sm text-[var(--destructive)]"
+                        onClick={() => remove(index)}
+                      >
+                        Remover
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="min-h-11 rounded-lg border border-[var(--border)] px-4 text-sm font-medium"
+                onClick={() => append({ label: "" })}
+              >
+                Adicionar alternativa
+              </button>
+            </FormStageBlock>
+          ) : null}
+
+          <FormStageActions
+            active={activeStageIndex}
+            total={stagesForProgress.length}
+            busy={saving}
+            onBack={() => {
+              const prev = stagesForProgress[activeStageIndex - 1];
+              if (prev) setStage(prev.id);
+            }}
+            onNext={() => void goNext()}
+            onSubmit={() => void goNext()}
+            continueLabel="Continuar"
+            submitLabel={isEdit ? "Salvar" : "Criar enquete"}
+            pendingLabel="Salvando…"
+          />
+        </form>
+      </FormProvider>
+    </EntityDialog>
+  );
+}

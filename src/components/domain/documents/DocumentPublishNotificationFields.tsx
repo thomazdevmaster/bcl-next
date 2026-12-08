@@ -28,9 +28,18 @@ import {
 export function DocumentPublishNotificationFields({
   mode = "publish",
   documentId,
+  audienceOnly = false,
+  previewAudienceFn = previewDocumentAudience,
+  notificationEntityLabel = "documento",
 }: {
   mode?: "publish" | "notify";
   documentId?: number | null;
+  /** Enquetes e outros avisos sem ciência/presença. */
+  audienceOnly?: boolean;
+  previewAudienceFn?: (
+    audience: ReturnType<typeof toDocumentPublishPayload>["audience"],
+  ) => Promise<{ recipientCount: number }>;
+  notificationEntityLabel?: string;
 }) {
   const isNotify = mode === "notify";
   const form = useFormContext<DocumentPublishFormValues>();
@@ -141,7 +150,7 @@ export function DocumentPublishNotificationFields({
     setPreviewPending(true);
     setPreviewError(null);
     try {
-      const result = await previewDocumentAudience(payload.audience);
+      const result = await previewAudienceFn(payload.audience);
       setPreviewCount(result.recipientCount);
     } catch (caught) {
       setPreviewCount(null);
@@ -151,7 +160,7 @@ export function DocumentPublishNotificationFields({
     } finally {
       setPreviewPending(false);
     }
-  }, [form, isNotify, sendNotification]);
+  }, [form, isNotify, previewAudienceFn, sendNotification]);
 
   useEffect(() => {
     if (!sendNotification && !isNotify) return;
@@ -163,6 +172,7 @@ export function DocumentPublishNotificationFields({
 
   return (
     <div className="space-y-8 p-4 sm:p-6">
+      {!audienceOnly ? (
       <FormStageBlock title="Opções" surface="plain">
         <div className="flex flex-col gap-4">
           <IconCheckbox
@@ -191,6 +201,7 @@ export function DocumentPublishNotificationFields({
           />
         </div>
       </FormStageBlock>
+      ) : null}
 
       <FormStageBlock
         title="Notificação"
@@ -227,13 +238,13 @@ export function DocumentPublishNotificationFields({
                 label="Título da notificação"
                 type="text"
                 maxLength={120}
-                optionalMessage="Se vazio, usamos o título do documento."
+                optionalMessage={`Se vazio, usamos o título do ${notificationEntityLabel}.`}
               />
               <FormStageField<DocumentPublishFormValues>
                 name="notificationBody"
                 label="Mensagem da notificação"
                 type="textarea"
-                optionalMessage="Se vazio, usamos a descrição do documento."
+                optionalMessage={`Se vazio, usamos o texto principal do ${notificationEntityLabel}.`}
               />
             </div>
 

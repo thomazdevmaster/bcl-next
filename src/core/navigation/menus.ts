@@ -50,6 +50,12 @@ const PENDENCIES_NAV: NavItem = {
   icon: "pending_actions",
 };
 
+const POLLS_NAV: NavItem = {
+  href: "/minhas-enquetes",
+  label: "Enquetes",
+  icon: "ballot",
+};
+
 const SCORE_PLAYGROUND_NAV: NavItem = {
   href: "/score_playground",
   label: "Score playground",
@@ -137,7 +143,7 @@ function getMyAreaItems(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
-  const items: NavItem[] = [PENDENCIES_NAV];
+  const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV];
   if (canAccessStudyModule(roles, permissions)) {
     items.push(SCORE_PLAYGROUND_NAV);
   }
@@ -221,6 +227,12 @@ export function titleForPath(pathname: string): string {
   const path = pathname.split("?")[0];
   if (path === PENDENCIES_NAV.href) {
     return PENDENCIES_NAV.label;
+  }
+  if (path === POLLS_NAV.href) {
+    return POLLS_NAV.label;
+  }
+  if (path.startsWith("/enquetes/")) {
+    return "Enquete";
   }
   const match = [...PUBLIC_NAV, ...MANAGEMENT_NAV_SOURCE].find(
     (item) =>

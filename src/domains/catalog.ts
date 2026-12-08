@@ -152,6 +152,16 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
     navSection: "secretaria",
   },
+  {
+    id: "polls",
+    label: "Enquetes",
+    description: "Votações com audiência, notificação e resultados controlados.",
+    path: "/gestao/secretaria/enquetes",
+    icon: "ballot",
+    apiResource: "polls",
+    navGroup: "management",
+    navSection: "secretaria",
+  },
 ];
 
 export function getDomain(id: Resource): DomainDefinition {

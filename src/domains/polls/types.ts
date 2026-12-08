@@ -1,0 +1,104 @@
+export type PollStatus = "draft" | "published" | "results_revealed";
+
+export type PollAnswerKind = "choice" | "text";
+
+export type PollSelectionMode = "single" | "multiple";
+
+export type PollParticipantStatus =
+  | "awaiting_vote"
+  | "voted"
+  | "results_available"
+  | "pending";
+
+export type PollOption = {
+  id: number;
+  letter: string;
+  label: string;
+  sortOrder: number;
+};
+
+export type PollRecord = {
+  id: number;
+  title: string | null;
+  question: string;
+  status: PollStatus;
+  secretBallot: boolean;
+  answerKind: PollAnswerKind;
+  selectionMode: PollSelectionMode | null;
+  notificationTitle: string | null;
+  notificationBody: string | null;
+  sendNotification: boolean;
+  recipientCount: number;
+  respondedCount: number;
+  publishedAt: string | null;
+  resultsRevealedAt: string | null;
+  updatedAt: string;
+  options?: PollOption[];
+};
+
+export type PollMineItem = {
+  pollId: number;
+  title: string | null;
+  question: string;
+  status: PollStatus;
+  secretBallot: boolean;
+  voted: boolean;
+  participantStatus: PollParticipantStatus;
+  publishedAt: string | null;
+};
+
+export type PollBallot = {
+  id: number;
+  title: string | null;
+  question: string;
+  status: PollStatus;
+  secretBallot: boolean;
+  answerKind: PollAnswerKind;
+  selectionMode: PollSelectionMode | null;
+  canVote: boolean;
+  resultsRevealed: boolean;
+  options?: PollOption[];
+  myVote?: {
+    submittedAt: string;
+    textAnswer?: string;
+    optionIds?: number[];
+  };
+};
+
+export type PollResultsChoice = {
+  optionId: number;
+  letter: string;
+  label: string;
+  count: number;
+  voters?: Array<{ userId: number; displayName: string }>;
+};
+
+export type PollResults = {
+  pollId: number;
+  status: PollStatus;
+  secretBallot: boolean;
+  resultsRevealed: boolean;
+  managementPreview?: boolean;
+  recipientCount: number;
+  respondedCount: number;
+  choices?: PollResultsChoice[];
+  textResponses?: Array<{
+    text: string;
+    userId?: number;
+    displayName?: string;
+  }>;
+};
+
+export const POLL_STATUS_LABEL: Record<PollStatus, string> = {
+  draft: "Rascunho",
+  published: "Publicada",
+  results_revealed: "Resultados revelados",
+};
+
+export const POLL_PARTICIPANT_STATUS_LABEL: Record<PollParticipantStatus, string> =
+  {
+    awaiting_vote: "Aguardando seu voto",
+    voted: "Voto registrado",
+    results_available: "Resultados disponíveis",
+    pending: "Pendente",
+  };
