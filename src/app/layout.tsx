@@ -70,6 +70,9 @@ export default function RootLayout({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Icons&display=block"
         />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <meta name="theme-color" content="#0f172a" />
+        <link rel="apple-touch-icon" href="/imgs/avatar-default.svg" />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>

@@ -22,7 +22,7 @@ import {
 
 type Values = Record<
   NotificationType,
-  { portalEnabled: boolean; emailEnabled: boolean }
+  { portalEnabled: boolean; emailEnabled: boolean; pushEnabled: boolean }
 >;
 
 const NOTIFICATION_MODULES: Record<NotificationType, string> = {
@@ -75,7 +75,7 @@ function defaults(): Values {
   return Object.fromEntries(
     NOTIFICATION_TYPES.map((type) => [
       type,
-      { portalEnabled: true, emailEnabled: true },
+      { portalEnabled: true, emailEnabled: true, pushEnabled: true },
     ]),
   ) as Values;
 }
@@ -86,6 +86,7 @@ function fromResponse(items: NotificationPreferences[]): Values {
     next[item.type] = {
       portalEnabled: item.type === "admin_message" || item.portalEnabled,
       emailEnabled: item.emailEnabled,
+      pushEnabled: item.pushEnabled,
     };
   });
   return next;
@@ -134,7 +135,7 @@ export function NotificationPreferencesSection() {
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
 
-  const saveSelection = async (selectedTypes: NotificationType[]) => {
+  const savePortalSelection = async (selectedTypes: NotificationType[]) => {
     if (!values || saving) return;
     const previous = values;
     const selectedSet = new Set(selectedTypes);
@@ -145,6 +146,27 @@ export function NotificationPreferencesSection() {
         portalEnabled: selectedSet.has(type),
       };
     });
+    await persistPreferences(next, previous);
+  };
+
+  const savePushSelection = async (selectedTypes: NotificationType[]) => {
+    if (!values || saving) return;
+    const previous = values;
+    const selectedSet = new Set(selectedTypes);
+    const next = { ...values };
+    visibleTypes.forEach((type) => {
+      next[type] = {
+        ...next[type],
+        pushEnabled: selectedSet.has(type),
+      };
+    });
+    await persistPreferences(next, previous);
+  };
+
+  const persistPreferences = async (
+    next: Values,
+    previous: Values,
+  ) => {
     const parsed = notificationPreferencesSchema.safeParse(next);
     if (!parsed.success) {
       setError("Confira as preferências selecionadas.");
@@ -241,12 +263,34 @@ export function NotificationPreferencesSection() {
             }
             disabled={saving}
             onChange={(selectedTypes) => {
-              void saveSelection(selectedTypes);
+              void savePortalSelection(selectedTypes);
             }}
           />
           <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
             Os avisos marcados na lista serão recebidos no portal.
           </p>
+          <div className="mt-6">
+            <IconSelect
+              label="Avisos no celular (barra de notificações)"
+              options={options}
+              value={visibleTypes.filter((type) => values[type].pushEnabled)}
+              multiple
+              allowEmptySelection
+              selectedSummary={(selected) =>
+                selected.length === 0
+                  ? "Nenhum push selecionado"
+                  : `${selected.length} ${selected.length === 1 ? "tipo no celular" : "tipos no celular"}`
+              }
+              disabled={saving}
+              onChange={(selectedTypes) => {
+                void savePushSelection(selectedTypes);
+              }}
+            />
+            <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
+              Requer permissão do navegador. No iPhone, adicione o site à Tela de
+              Início.
+            </p>
+          </div>
         </div>
       ) : null}
     </section>
