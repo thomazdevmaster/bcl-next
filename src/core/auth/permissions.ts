@@ -18,6 +18,7 @@ export const RESOURCES = [
   "notifications",
   "homepage",
   "blogpage",
+  "documents",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];
@@ -50,6 +51,7 @@ export type CrudResource = Exclude<
   | "games"
   | "games_catalog"
   | "notifications"
+  | "documents"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";
@@ -119,6 +121,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     notifications: ["read", "create"],
     presentations: ["read"],
     media: ["read"],
+    documents: FULL_CRUD,
   },
   maestro: {
     portal: ["read"],
@@ -134,6 +137,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     board: FULL_CRUD,
     presentations: FULL_CRUD,
     users: FULL_CRUD,
+    documents: FULL_CRUD,
   },
   admin: {
     portal: ["read"],
@@ -151,6 +155,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     users: FULL_CRUD,
     homepage: ["read", "update"],
     blogpage: ["read", "update"],
+    documents: FULL_CRUD,
   },
 };
 
@@ -178,7 +183,12 @@ export function can(
   if (hasRole(roles, "admin")) return true;
   const key = `${resource}:${action}` as Permission;
   if (permissions != null) {
-    return permissions.includes(key);
+    if (permissions.includes(key)) return true;
+    // Recurso novo: matriz local até a API devolver as chaves (ex.: migração V32 pendente).
+    if (resource === "documents") {
+      return roleMatrixAllows(roles, resource, action);
+    }
+    return false;
   }
   return roleMatrixAllows(roles, resource, action);
 }

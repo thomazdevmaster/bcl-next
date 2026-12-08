@@ -16,10 +16,21 @@ export interface NavItem {
 
 export type AuthenticatedNavGroupId = "public" | "logged" | "management";
 
+export interface NavSubsection {
+  id: string;
+  label: string;
+  items: NavItem[];
+}
+
 export interface AuthenticatedNavGroup {
   id: AuthenticatedNavGroupId;
   label: string;
   items: NavItem[];
+  /** Renderizados no início do bloco Gestão (antes de Secretaria). */
+  leadingItems?: NavItem[];
+  /** Renderizados após as subseções (ex.: demais módulos). */
+  trailingItems?: NavItem[];
+  subsections?: NavSubsection[];
 }
 
 export const PUBLIC_NAV: NavItem[] = [
@@ -63,7 +74,10 @@ const MANAGEMENT_NAV_SOURCE: Array<
     action: "read",
   },
   ...DOMAINS.filter(
-    (domain) => domain.navGroup === "management" && domain.id !== "songs",
+    (domain) =>
+      domain.navGroup === "management" &&
+      domain.id !== "songs" &&
+      domain.navSection !== "secretaria",
   ).map((domain) => ({
     href: domain.path,
     label: domain.label,
@@ -73,6 +87,21 @@ const MANAGEMENT_NAV_SOURCE: Array<
     action: (domain.id === "associates" ? "update" : "read") as Action,
   })),
 ];
+
+function secretariaNavItems(
+  roles: AccessRoles,
+  permissions?: readonly string[] | null,
+): NavItem[] {
+  return DOMAINS.filter(
+    (domain) => domain.navGroup === "management" && domain.navSection === "secretaria",
+  )
+    .filter((domain) => can(roles, domain.id, "read", permissions))
+    .map((domain) => ({
+      href: domain.path,
+      label: domain.label,
+      icon: domain.icon,
+    }));
+}
 
 function getManagementModuleItems(
   roles: AccessRoles,
@@ -123,6 +152,12 @@ export function getManagementNav(
     const painel = items.findIndex((item) => item.href === "/gestao");
     items.splice(painel + 1, 0, ...myArea);
   }
+  const secretaria = secretariaNavItems(roles, permissions);
+  if (secretaria.length > 0) {
+    const painel = items.findIndex((item) => item.href === "/gestao");
+    const insertAt = painel >= 0 ? painel + 1 + myArea.length : items.length;
+    items.splice(insertAt, 0, ...secretaria);
+  }
   return items;
 }
 
@@ -140,9 +175,41 @@ export function getAuthenticatedNavGroups(
     groups.push({ id: "logged", label: "Minha Área", items: myArea });
   }
 
-  const managementItems = getManagementModuleItems(roles, permissions);
-  if (managementItems.length > 0) {
-    groups.push({ id: "management", label: "Gestão", items: managementItems });
+  const managementAllowed = MANAGEMENT_NAV_SOURCE.filter((item) =>
+    can(roles, item.resource, item.action ?? "read", permissions),
+  ).map(({ href, label, icon }) => ({ href, label, icon }));
+  const myAreaInGestao = getMyAreaItems(roles, permissions);
+  const myAreaHrefs = new Set(myAreaInGestao.map((item) => item.href));
+  const painel = managementAllowed.find((item) => item.href === "/gestao");
+  const trailing = managementAllowed.filter(
+    (item) => item.href !== "/gestao" && !myAreaHrefs.has(item.href),
+  );
+  if (roles.includes("admin")) {
+    trailing.unshift(ROLES_NAV);
+  }
+  if (can(roles, "notifications", "read", permissions)) {
+    trailing.push({
+      href: "/gestao/notificacao",
+      label: "Notificação",
+      icon: "campaign",
+    });
+  }
+  const secretaria = secretariaNavItems(roles, permissions);
+  const leading: NavItem[] = [];
+  if (painel) leading.push(painel);
+  leading.push(...myAreaInGestao);
+  if (leading.length > 0 || trailing.length > 0 || secretaria.length > 0) {
+    groups.push({
+      id: "management",
+      label: "Gestão",
+      items: [],
+      leadingItems: leading,
+      trailingItems: trailing,
+      subsections:
+        secretaria.length > 0
+          ? [{ id: "secretaria", label: "Secretaria", items: secretaria }]
+          : undefined,
+    });
   }
 
   return groups;
@@ -205,5 +272,8 @@ export function titleForPath(pathname: string): string {
     return labels[categorySlug ?? ""] ?? "Jogos";
   }
   if (path.startsWith("/gestao/jogos")) return "Gestão de jogos";
+  if (path.startsWith("/gestao/secretaria/documentos")) {
+    return "Documentos e arquivos";
+  }
   return "Banda Carmelitana";
 }

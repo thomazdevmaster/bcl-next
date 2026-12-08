@@ -15,6 +15,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { roleLabels } from "@/core/auth/roles";
 import {
   type AuthenticatedNavGroup,
+  type NavItem,
   getAuthenticatedNavGroups,
   titleForPath,
 } from "@/core/navigation/menus";
@@ -211,6 +212,65 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const renderNavItems = (
+    group: AuthenticatedNavGroup,
+    items: NavItem[],
+    onNavigate: (() => void) | undefined,
+    mobile: boolean,
+    keyPrefix: string,
+    subsectionIndent = false,
+  ) =>
+    items.map((item) =>
+      mobile ? (
+        <Link
+          key={`${keyPrefix}-${item.href}`}
+          href={item.href}
+          className={`flex min-h-12 items-center gap-3 text-sm no-underline hover:no-underline ${
+            subsectionIndent ? "py-2 pl-7 pr-4" : "px-4"
+          } ${
+            isActiveRoute(item.href)
+              ? "bg-white/10 font-semibold text-[var(--color-brand)]"
+              : "text-[var(--sidebar-fg)]"
+          }`}
+          aria-label={item.label}
+          aria-current={isActiveRoute(item.href) ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          <span className="material-icons" aria-hidden>
+            {item.icon}
+          </span>
+          {item.label}
+        </Link>
+      ) : subsectionIndent ? (
+        <Link
+          key={`${keyPrefix}-${item.href}`}
+          href={item.href}
+          className={`flex items-center gap-3 py-3 pr-4 pl-7 no-underline hover:no-underline transition-colors ${
+            sidenavCollapsed ? "justify-center px-0" : ""
+          } ${
+            isActiveRoute(item.href)
+              ? "bg-white/10 text-[var(--color-brand)] font-semibold"
+              : "text-[var(--sidebar-fg)]"
+          }`}
+          title={item.label}
+          aria-label={item.label}
+          aria-current={isActiveRoute(item.href) ? "page" : undefined}
+        >
+          <span
+            className="material-icons text-2xl w-6 flex-shrink-0"
+            aria-hidden
+          >
+            {item.icon}
+          </span>
+          {!sidenavCollapsed ? (
+            <span className="text-sm">{item.label}</span>
+          ) : null}
+        </Link>
+      ) : (
+        <NavLink key={`${keyPrefix}-${item.href}`} {...item} />
+      ),
+    );
+
   const renderNavGroups = (onNavigate?: () => void, mobile = false) =>
     navGroups.map((group, groupIndex) => (
       <div
@@ -245,29 +305,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
         ) : null}
-        {group.items.map((item) =>
-          mobile ? (
-            <Link
-              key={`${group.id}-${item.href}`}
-              href={item.href}
-              className={`flex min-h-12 items-center gap-3 px-4 text-sm no-underline hover:no-underline ${
-                isActiveRoute(item.href)
-                  ? "bg-white/10 font-semibold text-[var(--color-brand)]"
-                  : "text-[var(--sidebar-fg)]"
-              }`}
-              aria-label={item.label}
-              aria-current={isActiveRoute(item.href) ? "page" : undefined}
-              onClick={onNavigate}
-            >
-              <span className="material-icons" aria-hidden>
-                {item.icon}
-              </span>
-              {item.label}
-            </Link>
-          ) : (
-            <NavLink key={`${group.id}-${item.href}`} {...item} />
-          ),
+        {renderNavItems(
+          group,
+          group.leadingItems ?? group.items,
+          onNavigate,
+          mobile,
+          `${group.id}-leading`,
         )}
+        {group.subsections?.map((subsection) => (
+          <div
+            key={`${group.id}-${subsection.id}`}
+            role="group"
+            aria-labelledby={`nav-sub-${subsection.id}`}
+          >
+            {mobile || !sidenavCollapsed ? (
+              <p
+                id={`nav-sub-${subsection.id}`}
+                className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+              >
+                {subsection.label}
+              </p>
+            ) : (
+              <div
+                className="mx-2 my-1 h-px bg-white/15"
+                role="presentation"
+                aria-hidden
+              />
+            )}
+            {renderNavItems(
+              group,
+              subsection.items,
+              onNavigate,
+              mobile,
+              `${group.id}-${subsection.id}`,
+              true,
+            )}
+          </div>
+        ))}
+        {group.trailingItems
+          ? renderNavItems(
+              group,
+              group.trailingItems,
+              onNavigate,
+              mobile,
+              `${group.id}-trailing`,
+            )
+          : null}
       </div>
     ));
 

@@ -1,0 +1,433 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Controller, FormProvider, useForm } from "react-hook-form";
+
+import { FormStageBlock } from "@/components/forms/FormStageBlock";
+import { FormStageField } from "@/components/forms/FormStageField";
+import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
+import { EntityDialog } from "@/components/shared/EntityDialog";
+import { IconSelect } from "@/components/shared/IconSelect";
+import type { IconSelectOption } from "@/components/shared/IconSelect";
+import {
+  replaceDocumentFile,
+  saveDocument,
+  uploadDocument,
+  uploadDocumentsBatch,
+} from "@/domains/documents/api";
+import {
+  documentBatchItemSchema,
+  type DocumentFormValues,
+  documentEditSchema,
+  documentMetadataSchema,
+} from "@/domains/documents/schemas/document.schema";
+import {
+  fileWithName,
+  isAllowedDocumentFilename,
+  titleFromFilename,
+} from "@/domains/documents/documentTitle";
+import type { DocumentRecord } from "@/domains/documents/types";
+import { userFacingError } from "@/lib/userMessages";
+
+export type DocumentFormMode = "create-single" | "create-batch" | "edit";
+
+type BatchFileItem = {
+  key: string;
+  file: File;
+  filename: string;
+  title: string;
+};
+
+const emptyMetadata: DocumentFormValues = {
+  title: "",
+  categoryId: "",
+  description: "",
+  notes: "",
+};
+
+export function DocumentFormDialog({
+  open,
+  mode,
+  editing,
+  categoryOptions,
+  defaultCategoryId,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  mode: DocumentFormMode;
+  editing: DocumentRecord | null;
+  categoryOptions: readonly IconSelectOption<string>[];
+  defaultCategoryId?: string;
+  onClose: () => void;
+  onSaved: () => void | Promise<void>;
+}) {
+  const fileInputId = useId();
+  const [files, setFiles] = useState<File[]>([]);
+  const [batchItems, setBatchItems] = useState<BatchFileItem[]>([]);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const isBatch = mode === "create-batch";
+  const isEdit = mode === "edit";
+
+  const schema = isEdit ? documentEditSchema : documentMetadataSchema;
+
+  const form = useForm<DocumentFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: emptyMetadata,
+    mode: "onTouched",
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    setFiles([]);
+    setBatchItems([]);
+    setFileError(null);
+    setSubmitError(null);
+    if (isEdit && editing) {
+      form.reset({
+        title: editing.title,
+        categoryId: String(editing.categoryId),
+        description: editing.description ?? "",
+        notes: editing.notes ?? "",
+      });
+      return;
+    }
+    form.reset({
+      ...emptyMetadata,
+      categoryId: defaultCategoryId || categoryOptions[0]?.value || "",
+    });
+  }, [open, mode, editing, isEdit, defaultCategoryId, categoryOptions, form]);
+
+  const dialogTitle = useMemo(() => {
+    if (isEdit) return "Editar documento";
+    if (isBatch) return "Envio em lote";
+    return "Novo documento";
+  }, [isEdit, isBatch]);
+
+  const dialogDescription = useMemo(() => {
+    if (isEdit) {
+      return "Atualize os metadados e, se quiser, substitua o arquivo anexado.";
+    }
+    if (isBatch) {
+      return "Categoria, descrição e observações valem para todos os arquivos. Ajuste nome e título de cada um abaixo.";
+    }
+    return "Preencha os dados e escolha o arquivo antes de salvar.";
+  }, [isEdit, isBatch]);
+
+  const onPickFiles = (list: FileList | null) => {
+    setFileError(null);
+    if (!list || list.length === 0) {
+      setFiles([]);
+      setBatchItems([]);
+      return;
+    }
+    if (isBatch) {
+      const picked = Array.from(list);
+      setBatchItems(
+        picked.map((file, index) => ({
+          key: `${file.name}-${file.size}-${index}`,
+          file,
+          filename: file.name,
+          title: titleFromFilename(file.name),
+        })),
+      );
+      return;
+    }
+    setFiles([list[0]]);
+  };
+
+  const updateBatchItem = (
+    key: string,
+    patch: Partial<Pick<BatchFileItem, "filename" | "title">>,
+  ) => {
+    setBatchItems((current) =>
+      current.map((item) => (item.key === key ? { ...item, ...patch } : item)),
+    );
+  };
+
+  const submit = async (values: DocumentFormValues) => {
+    setFileError(null);
+    setSubmitError(null);
+
+    if (!isEdit && (isBatch ? batchItems.length === 0 : files.length === 0)) {
+      setFileError("Selecione pelo menos um arquivo.");
+      return;
+    }
+
+    const categoryId = Number(values.categoryId);
+    if (!Number.isFinite(categoryId) || categoryId <= 0) {
+      return;
+    }
+
+    if (isBatch) {
+      for (const item of batchItems) {
+        const parsed = documentBatchItemSchema.safeParse({
+          filename: item.filename,
+          title: item.title,
+        });
+        if (!parsed.success) {
+          setFileError(
+            parsed.error.issues[0]?.message ?? "Revise nome e título dos arquivos.",
+          );
+          return;
+        }
+        if (!isAllowedDocumentFilename(parsed.data.filename)) {
+          setFileError(
+            `O arquivo “${parsed.data.filename}” precisa terminar em .pdf, imagem ou .docx/.odt.`,
+          );
+          return;
+        }
+      }
+    }
+
+    setSaving(true);
+    try {
+      if (isEdit && editing) {
+        await saveDocument(values, editing);
+        const replacement = files[0];
+        if (replacement) {
+          await replaceDocumentFile(editing.id, replacement);
+        }
+      } else if (isBatch) {
+        const entries = batchItems.map((item) => {
+          const filename = item.filename.trim();
+          const file = fileWithName(item.file, filename);
+          const title =
+            item.title.trim() || titleFromFilename(filename);
+          return { file, title };
+        });
+        await uploadDocumentsBatch(entries, categoryId, {
+          description: values.description,
+          notes: values.notes,
+        });
+      } else {
+        const file = files[0];
+        await uploadDocument(file, categoryId, {
+          title: values.title.trim() || titleFromFilename(file.name),
+          description: values.description,
+          notes: values.notes,
+        });
+      }
+      await onSaved();
+      onClose();
+    } catch (caught) {
+      setSubmitError(
+        userFacingError(caught, "Não foi possível salvar o documento."),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <EntityDialog
+      open={open}
+      title={dialogTitle}
+      description={dialogDescription}
+      size="lg"
+      placement="mobile-full"
+      confirmBeforeClose
+      onClose={onClose}
+    >
+      <FormProvider {...form}>
+        <form
+          className="space-y-5 px-4 pb-6 pt-2 sm:px-6"
+          onSubmit={form.handleSubmit(submit)}
+          noValidate
+        >
+          {submitError ? (
+            <p
+              className="rounded-xl bg-[var(--destructive)]/10 p-3 text-sm text-[var(--destructive)]"
+              role="alert"
+            >
+              {submitError}
+            </p>
+          ) : null}
+
+          <FormStageBlock
+            title={isBatch ? "Metadados compartilhados" : "Metadados"}
+            surface="plain"
+          >
+            {!isBatch ? (
+              <FormStageField<DocumentFormValues>
+                name="title"
+                label="Título"
+                type="text"
+                required={isEdit}
+                maxLength={200}
+                optionalMessage={
+                  isEdit ? undefined : "Opcional: se vazio, usamos o nome do arquivo."
+                }
+              />
+            ) : null}
+            <Controller
+              name="categoryId"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <IconSelect
+                  label="Categoria"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={categoryOptions}
+                  emptyLabel="Selecione…"
+                  required
+                  invalid={Boolean(fieldState.error)}
+                  describedBy={
+                    fieldState.error ? `${field.name}-error` : undefined
+                  }
+                />
+              )}
+            />
+            {form.formState.errors.categoryId ? (
+              <p
+                id="categoryId-error"
+                className="text-sm text-[var(--destructive)]"
+                role="alert"
+              >
+                {form.formState.errors.categoryId.message}
+              </p>
+            ) : null}
+            <FormStageField<DocumentFormValues>
+              name="description"
+              label="Descrição"
+              type="textarea"
+              wide
+              optionalMessage="Opcional."
+            />
+            <FormStageField<DocumentFormValues>
+              name="notes"
+              label="Observações"
+              type="textarea"
+              wide
+              optionalMessage="Opcional."
+            />
+          </FormStageBlock>
+
+          <FormStageBlock
+            title={isBatch ? "Arquivos do lote" : "Arquivo"}
+            surface="plain"
+          >
+            {isEdit && editing?.hasFile && files.length === 0 ? (
+              <p className="text-sm text-[var(--muted)]">
+                Arquivo atual:{" "}
+                <strong className="text-[var(--foreground)]">
+                  {editing.originalFilename ?? "Anexo"}
+                </strong>
+                . Envie outro abaixo para substituir.
+              </p>
+            ) : null}
+            <FormFieldValidationShell
+              label={isBatch ? "Selecionar arquivos" : "Arquivo"}
+              required={!isEdit}
+              state={fileError ? "invalid" : "info"}
+              message={fileError ?? undefined}
+              labelForControl={false}
+              renderControl={({ id, className, describedBy }) => (
+                <input
+                  id={id ?? fileInputId}
+                  type="file"
+                  className={`${className ?? ""} min-h-11 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--color-brand)] file:px-4 file:py-2 file:font-semibold file:text-white`}
+                  aria-describedby={describedBy}
+                  accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.odt,application/pdf,image/*"
+                  multiple={isBatch}
+                  onChange={(event) => onPickFiles(event.target.files)}
+                />
+              )}
+            />
+            {isBatch && batchItems.length > 0 ? (
+              <ul className="space-y-3">
+                {batchItems.map((item, index) => (
+                  <li
+                    key={item.key}
+                    className="space-y-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3"
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                      Arquivo {index + 1}
+                    </p>
+                    <FormFieldValidationShell
+                      label="Nome do arquivo"
+                      required
+                      labelForControl={false}
+                      renderControl={({ id, className, describedBy }) => (
+                        <input
+                          id={id}
+                          type="text"
+                          className={`${className ?? ""} min-h-11 w-full`}
+                          value={item.filename}
+                          maxLength={200}
+                          aria-describedby={describedBy}
+                          autoComplete="off"
+                          onChange={(event) =>
+                            updateBatchItem(item.key, {
+                              filename: event.target.value,
+                            })
+                          }
+                        />
+                      )}
+                    />
+                    <FormFieldValidationShell
+                      label="Título"
+                      optionalMessage="Opcional: se vazio, usamos o nome do arquivo sem extensão."
+                      labelForControl={false}
+                      renderControl={({ id, className, describedBy }) => (
+                        <input
+                          id={id}
+                          type="text"
+                          className={`${className ?? ""} min-h-11 w-full`}
+                          value={item.title}
+                          maxLength={200}
+                          aria-describedby={describedBy}
+                          autoComplete="off"
+                          onChange={(event) =>
+                            updateBatchItem(item.key, {
+                              title: event.target.value,
+                            })
+                          }
+                        />
+                      )}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {!isBatch && files.length > 0 ? (
+              <ul className="space-y-1 rounded-lg border border-[var(--border)] bg-[var(--card)] p-3 text-sm">
+                {files.map((file) => (
+                  <li key={`${file.name}-${file.size}`} className="break-all">
+                    {file.name}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </FormStageBlock>
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              className="btn-outline-primary min-h-12 px-4"
+              disabled={saving}
+              onClick={onClose}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="btn-primary min-h-12 px-4"
+              disabled={saving}
+            >
+              {saving
+                ? "Salvando…"
+                : isBatch
+                  ? `Enviar ${batchItems.length || ""} arquivo(s)`
+                  : "Salvar"}
+            </button>
+          </div>
+        </form>
+      </FormProvider>
+    </EntityDialog>
+  );
+}

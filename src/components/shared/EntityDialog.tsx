@@ -11,7 +11,11 @@ import {
 import { createPortal } from "react-dom";
 
 type EntityDialogSize = "sm" | "md" | "lg" | "xl";
-type EntityDialogPlacement = "center" | "bottom" | "mobile-full";
+type EntityDialogPlacement =
+  | "center"
+  | "bottom"
+  | "mobile-full"
+  | "viewport-85";
 
 export interface EntityDialogProps {
   open: boolean;
@@ -44,6 +48,8 @@ const placementClasses: Record<EntityDialogPlacement, string> = {
     "fixed inset-x-0 bottom-0 m-0 max-h-[100dvh] w-full rounded-t-2xl sm:inset-0 sm:m-auto sm:max-h-[92dvh] sm:w-[calc(100%-2rem)] sm:rounded-2xl",
   "mobile-full":
     "fixed inset-0 m-0 h-[100dvh] max-h-[100dvh] w-full rounded-none sm:inset-0 sm:m-auto sm:h-auto sm:max-h-[min(92dvh,48rem)] sm:w-[calc(100%-2rem)] sm:rounded-2xl",
+  "viewport-85":
+    "fixed inset-0 m-auto h-[85dvh] max-h-[85dvh] w-[min(85vw,100%)] max-w-[85vw] rounded-2xl",
 };
 
 const CLOSE_MS = 180;
@@ -229,6 +235,15 @@ export function EntityDialog({
 
   if (!renderOpen || typeof document === "undefined") return null;
 
+  const sizeClass =
+    placement === "viewport-85" ? "" : sizeClasses[size];
+  const motionPlacementClass =
+    placement === "bottom"
+      ? "translate-y-full starting:translate-y-full open:data-[closing=true]:translate-y-full"
+      : placement === "mobile-full"
+        ? "translate-y-full starting:translate-y-full open:data-[closing=true]:translate-y-full sm:translate-y-3 sm:starting:translate-y-3 sm:open:data-[closing=true]:translate-y-2"
+        : "translate-y-3 starting:translate-y-3 open:data-[closing=true]:translate-y-2";
+
   return createPortal(
     <dialog
       ref={dialogRef}
@@ -246,7 +261,7 @@ export function EntityDialog({
           requestCloseIntent();
         }
       }}
-      className={`flex ${placement === "bottom" ? "translate-y-full starting:translate-y-full open:data-[closing=true]:translate-y-full" : placement === "mobile-full" ? "translate-y-full starting:translate-y-full open:data-[closing=true]:translate-y-full sm:translate-y-3 sm:starting:translate-y-3 sm:open:data-[closing=true]:translate-y-2" : "translate-y-3 starting:translate-y-3 open:data-[closing=true]:translate-y-2"} flex-col overflow-visible border border-[var(--border)] bg-[var(--card)] p-0 text-[var(--foreground)] opacity-0 shadow-lg transition-[opacity,transform,box-shadow,display] transition-discrete duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] starting:opacity-0 starting:shadow-lg open:translate-y-0 open:opacity-100 open:shadow-2xl open:data-[closing=true]:opacity-0 open:data-[closing=true]:shadow-lg open:data-[closing=true]:duration-[180ms] motion-reduce:translate-y-0 motion-reduce:transition-none backdrop:bg-black/0 backdrop:transition-colors backdrop:duration-[240ms] starting:backdrop:bg-black/0 open:backdrop:bg-black/50 open:data-[closing=true]:backdrop:bg-black/0 open:data-[closing=true]:backdrop:duration-[180ms] motion-reduce:backdrop:transition-none ${placementClasses[placement]} ${sizeClasses[size]}`}
+      className={`flex ${motionPlacementClass} flex-col overflow-visible border border-[var(--border)] bg-[var(--card)] p-0 text-[var(--foreground)] opacity-0 shadow-lg transition-[opacity,transform,box-shadow,display] transition-discrete duration-[240ms] ease-[cubic-bezier(0.2,0,0,1)] starting:opacity-0 starting:shadow-lg open:translate-y-0 open:opacity-100 open:shadow-2xl open:data-[closing=true]:opacity-0 open:data-[closing=true]:shadow-lg open:data-[closing=true]:duration-[180ms] motion-reduce:translate-y-0 motion-reduce:transition-none backdrop:bg-black/0 backdrop:transition-colors backdrop:duration-[240ms] starting:backdrop:bg-black/0 open:backdrop:bg-black/50 open:data-[closing=true]:backdrop:bg-black/0 open:data-[closing=true]:backdrop:duration-[180ms] motion-reduce:backdrop:transition-none ${placementClasses[placement]} ${sizeClass}`}
     >
       <header
         className={`flex shrink-0 items-center justify-between gap-3 border-b border-[var(--border)] px-4 pb-3 sm:px-6 sm:py-3 ${placement === "mobile-full" ? "pt-[max(0.75rem,env(safe-area-inset-top))]" : "pt-3"}`}

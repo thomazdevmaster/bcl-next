@@ -8,6 +8,8 @@ export interface DomainDefinition {
   icon: string;
   apiResource: string;
   navGroup: "public" | "management";
+  /** Subseção no menu Gestão (ex.: Secretaria). */
+  navSection?: "secretaria";
   public?: boolean;
 }
 
@@ -138,6 +140,17 @@ export const DOMAINS: DomainDefinition[] = [
     icon: "sports_esports",
     apiResource: "games",
     navGroup: "management",
+  },
+  {
+    id: "documents",
+    label: "Documentos e arquivos",
+    description:
+      "Memorandos, convocações e demais arquivos da secretaria em rascunho.",
+    path: "/gestao/secretaria/documentos",
+    icon: "folder_shared",
+    apiResource: "documents",
+    navGroup: "management",
+    navSection: "secretaria",
   },
 ];
 

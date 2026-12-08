@@ -76,6 +76,26 @@ describe("Associados navigation", () => {
     ).toContain("/jogos");
   });
 
+  it("showsSecretariaDocumentsWhenRoleHasDocumentsRead", () => {
+    const groups = getAuthenticatedNavGroups(["secretario"]);
+    const management = groups.find((group) => group.id === "management");
+    expect(management?.subsections?.[0]).toMatchObject({
+      id: "secretaria",
+      label: "Secretaria",
+    });
+    expect(management?.subsections?.[0]?.items).toContainEqual(
+      expect.objectContaining({
+        href: "/gestao/secretaria/documentos",
+        label: "Documentos e arquivos",
+      }),
+    );
+    expect(
+      getManagementNav(["aluno"]).some(
+        (item) => item.href === "/gestao/secretaria/documentos",
+      ),
+    ).toBe(false);
+  });
+
   it("hidesAssociatesManagementFromSocioAndAmigos", () => {
     expect(
       getManagementNav(["socio", "amigos"]).some(

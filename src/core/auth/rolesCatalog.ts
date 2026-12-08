@@ -53,6 +53,7 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   homepage: ["read"],
   blogpage: ["read"],
   notifications: ["read"],
+  documents: ["read"],
 };
 
 /** CRUDs e ações especiais. A visualização da tela fica em SCREEN_ACTIONS. */
@@ -70,6 +71,7 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   games: ["update"],
   homepage: ["update"],
   blogpage: ["update"],
+  documents: ["create", "update", "delete"],
 };
 
 const SCREEN_ORDER = Object.keys(SCREEN_ACTIONS) as Resource[];
