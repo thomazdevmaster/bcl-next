@@ -1,3 +1,4 @@
+import { appendPersonNamePartsToPayload } from "@/domains/people/personName";
 import {
   applyStructuredAddressToPayload,
   STRUCTURED_ADDRESS_FORM_KEYS,
@@ -98,6 +99,7 @@ export async function updateAssociateByToken(
 ): Promise<Associate> {
   const { confirmPassword: _confirm, password, username, ...rest } = body;
   const payload: Record<string, unknown> = { ...rest };
+  appendPersonNamePartsToPayload(payload, rest);
   payload.phone = String(rest.phone ?? "").replace(/\D/g, "");
   if (hasStructuredAddress(rest)) {
     applyStructuredAddressToPayload(payload, rest);

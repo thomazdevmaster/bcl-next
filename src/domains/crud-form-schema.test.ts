@@ -11,8 +11,7 @@ import { songsCrudFormSchema } from "@/domains/songs/schemas/crud-form.schema";
 
 const validPeople = {
   resource: "people",
-  firstName: "Ana",
-  lastName: "Lima",
+  fullName: "Ana Lima",
   birthDate: "1990-02-10",
   registeredAt: "",
   cpf: "",
@@ -283,8 +282,7 @@ describe("domain CRUD payloads", () => {
     if (!toPayload) throw new Error("People payload converter is missing");
 
     const payload = toPayload({
-      firstName: "Ana",
-      lastName: "Lima",
+      fullName: "Ana Lima",
       birthDate: "1990-02-10",
       cpf: "529.982.247-25",
       rg: "MG12345",
@@ -298,6 +296,9 @@ describe("domain CRUD payloads", () => {
       guardianId: "",
     });
 
+    expect(payload.firstName).toBe("Ana");
+    expect(payload.lastName).toBe("Lima");
+    expect(payload).not.toHaveProperty("fullName");
     expect(payload.cpf).toBe("52998224725");
     expect(payload.rg).toBe("MG12345");
     expect(payload.maritalStatus).toBe("solteiro");

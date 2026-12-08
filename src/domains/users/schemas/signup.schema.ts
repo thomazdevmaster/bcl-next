@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { hasValidPhoneNumber } from "../../people/formatting";
+import { personFullNameSchema } from "../../people/personName";
 import { isPersonUnderage } from "../../people/types";
 import { isValidUsername } from "../username";
 
@@ -8,8 +9,7 @@ const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
 export const signupSchema = z
   .object({
-    firstName: z.string().trim().min(1, "Informe seu nome."),
-    lastName: z.string().trim().min(1, "Informe seu sobrenome."),
+    fullName: personFullNameSchema,
     email: z.string().trim().email("Informe um e-mail válido."),
     phone: z
       .string()

@@ -28,6 +28,7 @@ import {
   DocumentFormDialog,
   type DocumentFormMode,
 } from "./DocumentFormDialog";
+import { DocumentPublishDialog } from "./DocumentPublishDialog";
 import { DocumentViewerDialog } from "./DocumentViewerDialog";
 
 function formatDate(value: string): string {
@@ -61,6 +62,8 @@ export function DocumentsPanel() {
   const [deleting, setDeleting] = useState<DocumentRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const [viewing, setViewing] = useState<DocumentRecord | null>(null);
+  const [publishing, setPublishing] = useState<DocumentRecord | null>(null);
+  const [notifying, setNotifying] = useState<DocumentRecord | null>(null);
 
   const categoryOptions = useMemo(
     () =>
@@ -130,39 +133,60 @@ export function DocumentsPanel() {
     <section className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
         <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <IconSelect
-            label="Categoria"
-            value={filterCategoryId}
-            onChange={setFilterCategoryId}
-            options={[{ value: "", label: "Todas", icon: "filter_list" }, ...categoryOptions]}
-            emptyLabel="Todas"
-          />
-          <IconSelect
-            label="Status"
-            value={filterStatus}
-            onChange={setFilterStatus}
-            options={[
-              { value: "", label: "Todos", icon: "filter_list" },
-              ...DOCUMENT_STATUS_OPTIONS,
-            ]}
-            emptyLabel="Todos"
-          />
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">De</span>
+          <div className="flex min-w-0 flex-col gap-1 text-sm">
+            <label
+              htmlFor="documents-filter-category"
+              className="font-medium text-[var(--foreground)]"
+            >
+              Categoria
+            </label>
+            <IconSelect
+              id="documents-filter-category"
+              label="Categoria"
+              value={filterCategoryId}
+              onChange={setFilterCategoryId}
+              options={[
+                { value: "", label: "Todas", icon: "filter_list" },
+                ...categoryOptions,
+              ]}
+              triggerClassName="rounded-lg"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 text-sm">
+            <label
+              htmlFor="documents-filter-status"
+              className="font-medium text-[var(--foreground)]"
+            >
+              Status
+            </label>
+            <IconSelect
+              id="documents-filter-status"
+              label="Status"
+              value={filterStatus}
+              onChange={setFilterStatus}
+              options={[
+                { value: "", label: "Todos", icon: "filter_list" },
+                ...DOCUMENT_STATUS_OPTIONS,
+              ]}
+              triggerClassName="rounded-lg"
+            />
+          </div>
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
+            <span className="font-medium text-[var(--foreground)]">De</span>
             <input
               type="date"
               value={filterFrom}
               onChange={(event) => setFilterFrom(event.target.value)}
-              className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3"
+              className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--foreground)]"
             />
           </label>
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium">Até</span>
+          <label className="flex min-w-0 flex-col gap-1 text-sm">
+            <span className="font-medium text-[var(--foreground)]">Até</span>
             <input
               type="date"
               value={filterTo}
               onChange={(event) => setFilterTo(event.target.value)}
-              className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3"
+              className="min-h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 text-sm text-[var(--foreground)]"
             />
           </label>
         </div>
@@ -254,6 +278,8 @@ export function DocumentsPanel() {
                           onView={setViewing}
                           onEdit={(item) => openForm("edit", item)}
                           onDelete={setDeleting}
+                          onPublish={setPublishing}
+                          onNotify={setNotifying}
                           onError={setError}
                         />
                       </div>
@@ -288,6 +314,8 @@ export function DocumentsPanel() {
                     onView={setViewing}
                     onEdit={(item) => openForm("edit", item)}
                     onDelete={setDeleting}
+                    onPublish={setPublishing}
+                    onNotify={setNotifying}
                     onError={setError}
                   />
                 </div>
@@ -313,6 +341,25 @@ export function DocumentsPanel() {
       <DocumentViewerDialog
         record={viewing}
         onClose={() => setViewing(null)}
+        onRecordChange={(next) => {
+          setViewing(next);
+          setDocuments((current) =>
+            current.map((item) => (item.id === next.id ? next : item)),
+          );
+        }}
+      />
+
+      <DocumentPublishDialog
+        record={publishing}
+        onClose={() => setPublishing(null)}
+        onPublished={loadData}
+      />
+
+      <DocumentPublishDialog
+        mode="notify"
+        record={notifying}
+        onClose={() => setNotifying(null)}
+        onPublished={loadData}
       />
 
       <ConfirmationDialog

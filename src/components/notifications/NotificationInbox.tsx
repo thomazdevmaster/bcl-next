@@ -20,6 +20,7 @@ import {
   markNotificationUnread,
 } from "@/domains/notifications/api";
 import { resolveNotificationLink } from "@/domains/notifications/links";
+import { rememberDocumentReturnPath } from "@/lib/documentReturnPath";
 import type {
   NotificationItem,
   NotificationPage,
@@ -532,6 +533,12 @@ export function NotificationInbox({
                                   event.preventDefault();
                                   toggleSelected(item.id);
                                   return;
+                                }
+                                if (
+                                  link.href.startsWith("/documentos/") &&
+                                  !link.external
+                                ) {
+                                  rememberDocumentReturnPath();
                                 }
                                 void markRead(item);
                                 onClose();

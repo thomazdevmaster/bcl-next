@@ -12,6 +12,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon: string;
+  /** Contagem exibida no menu (ex.: pendências). */
+  badgeCount?: number | null;
 }
 
 export type AuthenticatedNavGroupId = "public" | "logged" | "management";
@@ -26,7 +28,7 @@ export interface AuthenticatedNavGroup {
   id: AuthenticatedNavGroupId;
   label: string;
   items: NavItem[];
-  /** Renderizados no início do bloco Gestão (antes de Secretaria). */
+  /** Renderizados no início do bloco Gestão (ex.: Painel). */
   leadingItems?: NavItem[];
   /** Renderizados após as subseções (ex.: demais módulos). */
   trailingItems?: NavItem[];
@@ -41,6 +43,12 @@ export const PUBLIC_NAV: NavItem[] = [
   { href: "/sobre", label: "Sobre", icon: "info" },
   { href: "/historia", label: "História", icon: "auto_stories" },
 ];
+
+const PENDENCIES_NAV: NavItem = {
+  href: "/minhas-pendencias",
+  label: "Minhas pendências",
+  icon: "pending_actions",
+};
 
 const SCORE_PLAYGROUND_NAV: NavItem = {
   href: "/score_playground",
@@ -124,12 +132,12 @@ function getManagementModuleItems(
   return items;
 }
 
-/** Lista plana para o painel `/gestao` (inclui o playground junto aos módulos). */
+/** Atalhos pessoais (pendências, estudo, jogos) — só no grupo Minha Área do menu. */
 function getMyAreaItems(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
-  const items: NavItem[] = [];
+  const items: NavItem[] = [PENDENCIES_NAV];
   if (canAccessStudyModule(roles, permissions)) {
     items.push(SCORE_PLAYGROUND_NAV);
   }
@@ -147,15 +155,10 @@ export function getManagementNav(
   permissions?: readonly string[] | null,
 ): NavItem[] {
   const items = getManagementModuleItems(roles, permissions);
-  const myArea = getMyAreaItems(roles, permissions);
-  if (myArea.length > 0) {
-    const painel = items.findIndex((item) => item.href === "/gestao");
-    items.splice(painel + 1, 0, ...myArea);
-  }
   const secretaria = secretariaNavItems(roles, permissions);
   if (secretaria.length > 0) {
     const painel = items.findIndex((item) => item.href === "/gestao");
-    const insertAt = painel >= 0 ? painel + 1 + myArea.length : items.length;
+    const insertAt = painel >= 0 ? painel + 1 : items.length;
     items.splice(insertAt, 0, ...secretaria);
   }
   return items;
@@ -178,8 +181,9 @@ export function getAuthenticatedNavGroups(
   const managementAllowed = MANAGEMENT_NAV_SOURCE.filter((item) =>
     can(roles, item.resource, item.action ?? "read", permissions),
   ).map(({ href, label, icon }) => ({ href, label, icon }));
-  const myAreaInGestao = getMyAreaItems(roles, permissions);
-  const myAreaHrefs = new Set(myAreaInGestao.map((item) => item.href));
+  const myAreaHrefs = new Set(
+    getMyAreaItems(roles, permissions).map((item) => item.href),
+  );
   const painel = managementAllowed.find((item) => item.href === "/gestao");
   const trailing = managementAllowed.filter(
     (item) => item.href !== "/gestao" && !myAreaHrefs.has(item.href),
@@ -195,9 +199,7 @@ export function getAuthenticatedNavGroups(
     });
   }
   const secretaria = secretariaNavItems(roles, permissions);
-  const leading: NavItem[] = [];
-  if (painel) leading.push(painel);
-  leading.push(...myAreaInGestao);
+  const leading: NavItem[] = painel ? [painel] : [];
   if (leading.length > 0 || trailing.length > 0 || secretaria.length > 0) {
     groups.push({
       id: "management",
@@ -217,6 +219,9 @@ export function getAuthenticatedNavGroups(
 
 export function titleForPath(pathname: string): string {
   const path = pathname.split("?")[0];
+  if (path === PENDENCIES_NAV.href) {
+    return PENDENCIES_NAV.label;
+  }
   const match = [...PUBLIC_NAV, ...MANAGEMENT_NAV_SOURCE].find(
     (item) =>
       item.href === path || (item.href !== "/" && path.startsWith(item.href)),

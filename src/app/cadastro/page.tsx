@@ -12,6 +12,7 @@ import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField, type FormStageFieldProps } from "@/components/forms/FormStageField";
 import { postLoginRoute } from "@/core/auth/postLoginRoute";
 import { useAuth } from "@/contexts/AuthContext";
+import { splitPersonFullName } from "@/domains/people/personName";
 import type { SignupFormValues } from "@/domains/users/schemas/signup.schema";
 import { signupSchema } from "@/domains/users/schemas/signup.schema";
 import { apiFetch } from "@/lib/api";
@@ -27,8 +28,7 @@ type SignupStage = {
 };
 
 const SIGNUP_INITIAL_VALUES: SignupFormValues = {
-  firstName: "",
-  lastName: "",
+  fullName: "",
   email: "",
   phone: "",
   birthDate: "",
@@ -52,23 +52,16 @@ function normalizeUsername(value: string): string {
 const STAGES: SignupStage[] = [
   {
     title: "Seus dados",
-    description: "Comece com seu nome e sobrenome.",
+    description: "Comece com seu nome completo.",
     fields: [
       {
-        name: "firstName",
-        label: "Nome",
+        name: "fullName",
+        label: "Nome completo",
         type: "text",
-        placeholder: "Seu primeiro nome",
-        autoComplete: "given-name",
-        infoMessage: "Digite seu primeiro nome.",
-      },
-      {
-        name: "lastName",
-        label: "Sobrenome",
-        type: "text",
-        placeholder: "Seu sobrenome",
-        autoComplete: "family-name",
-        infoMessage: "Digite seu sobrenome.",
+        placeholder: "Ex.: Maria José da Silva",
+        autoComplete: "name",
+        infoMessage: "Informe nome e sobrenome, como no documento.",
+        className: "sm:col-span-2",
       },
     ],
   },
@@ -263,11 +256,12 @@ export default function CadastroPage() {
     setError(null);
     try {
       const sealed = await sealPassword(values.password);
+      const { firstName, lastName } = splitPersonFullName(values.fullName);
       const response = await apiFetch<{ message: string }>("/auth/signup", {
         method: "POST",
         body: JSON.stringify({
-          firstName: values.firstName,
-          lastName: values.lastName,
+          firstName,
+          lastName,
           email: values.email,
           phone: values.phone,
           birthDate: values.birthDate,

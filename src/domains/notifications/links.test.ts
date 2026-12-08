@@ -4,6 +4,26 @@ import { resolveNotificationLink } from "./links";
 import type { NotificationItem } from "./types";
 
 describe("resolveNotificationLink", () => {
+  it("opens document file notifications on shared document page", () => {
+    const item: NotificationItem = {
+      id: 9,
+      type: "document_file",
+      title: "Novo memorando",
+      body: "Leia com atenção.",
+      targetUrl: "/documentos/15",
+      payload: { documentId: 15 },
+      actorUserId: 1,
+      createdAt: "2026-12-08T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/documentos/15",
+      external: false,
+    });
+  });
+
   it("opens published presentation notifications in the unified agenda", () => {
     const item: NotificationItem = {
       id: 1,

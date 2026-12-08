@@ -16,6 +16,8 @@ export function DocumentRowActions({
   onView,
   onEdit,
   onDelete,
+  onPublish,
+  onNotify,
   onError,
 }: {
   record: DocumentRecord;
@@ -24,6 +26,8 @@ export function DocumentRowActions({
   onView: (record: DocumentRecord) => void;
   onEdit: (record: DocumentRecord) => void;
   onDelete: (record: DocumentRecord) => void;
+  onPublish: (record: DocumentRecord) => void;
+  onNotify: (record: DocumentRecord) => void;
   onError: (message: string) => void;
 }) {
   const download = async () => {
@@ -40,6 +44,7 @@ export function DocumentRowActions({
   };
 
   const draft = record.status === "draft";
+  const published = !draft;
   const actions: TableRowAction[] = [];
 
   if (record.hasFile) {
@@ -56,7 +61,21 @@ export function DocumentRowActions({
       onSelect: () => void download(),
     });
   }
+  if (canUpdate && published && record.hasFile) {
+    actions.push({
+      id: "notify",
+      label: `Enviar nova notificação ${record.title}`,
+      icon: "notifications",
+      onSelect: () => onNotify(record),
+    });
+  }
   if (canUpdate && draft) {
+    actions.push({
+      id: "publish",
+      label: `Publicar ${record.title}`,
+      icon: "publish",
+      onSelect: () => onPublish(record),
+    });
     actions.push({
       id: "edit",
       label: `Editar ${record.title}`,

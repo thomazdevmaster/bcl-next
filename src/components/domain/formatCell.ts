@@ -1,6 +1,7 @@
 import { roleLabels } from "@/core/auth/roles";
 import { formatPhoneNumber } from "@/domains/people/formatting";
 import { registrationStatusLabel } from "@/domains/people/registrationStatus";
+import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import { formatCpf } from "@/domains/people/types";
 import type { CrudColumn, CrudOption } from "@/domains/crudConfig";
 import { getValue } from "@/domains/crudConfig";
@@ -133,6 +134,10 @@ export function formatCell(
   if (column.format === "registrationStatus") return registrationStatusLabel(value);
   if (column.format === "phone") return value ? formatPhoneNumber(String(value)) : "—";
   if (column.format === "cpf") return value ? formatCpf(String(value)) : "—";
+  if (column.format === "personFullName") {
+    const name = fullNameFormValueFromItem(row);
+    return name || "—";
+  }
   if (column.format === "roles") return formatRoles(value, roleChoices);
   if (
     ["personId", "assignedPersonId", "guardianId"].includes(column.path) &&

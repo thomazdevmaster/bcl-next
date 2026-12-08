@@ -7,8 +7,12 @@ import { getAuthenticatedNavGroups, getManagementNav, titleForPath } from "./men
 describe("menu sem o módulo de estudo", () => {
   it("mostra o playground e não oferece /study para quem pode treinar", () => {
     const groups = getAuthenticatedNavGroups(["aluno"]);
-    const hrefs = groups.flatMap((group) => group.items.map((item) => item.href));
+    const hrefs = groups.flatMap((group) => [
+      ...group.items.map((item) => item.href),
+      ...(group.leadingItems ?? []).map((item) => item.href),
+    ]);
 
+    expect(hrefs).toContain("/minhas-pendencias");
     expect(hrefs).toContain("/score_playground");
     expect(hrefs).not.toContain("/study");
     expect(getManagementNav(["musico"]).some((item) => item.href === "/study")).toBe(false);
@@ -74,6 +78,22 @@ describe("Associados navigation", () => {
         group.items.map((item) => item.href),
       ),
     ).toContain("/jogos");
+  });
+
+  it("keepsMyAreaItemsOutOfGestaoSidebar", () => {
+    const groups = getAuthenticatedNavGroups(["maestro"]);
+    const management = groups.find((group) => group.id === "management");
+    const gestaoHrefs = [
+      ...(management?.leadingItems ?? []).map((item) => item.href),
+      ...(management?.trailingItems ?? []).map((item) => item.href),
+      ...(management?.subsections?.flatMap((section) =>
+        section.items.map((item) => item.href),
+      ) ?? []),
+    ];
+    expect(gestaoHrefs).not.toContain("/minhas-pendencias");
+    expect(gestaoHrefs).not.toContain("/score_playground");
+    const myArea = groups.find((group) => group.id === "logged");
+    expect(myArea?.items.map((item) => item.href)).toContain("/minhas-pendencias");
   });
 
   it("showsSecretariaDocumentsWhenRoleHasDocumentsRead", () => {

@@ -13,6 +13,10 @@ import {
 } from "@/domains/people/structuredAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
 import {
+  appendPersonNamePartsToPayload,
+  fullNameFormValueFromItem,
+} from "@/domains/people/personName";
+import {
   EXPERIENCE_LABEL,
   GUARDIAN_RELATIONSHIP_LABEL,
   formatCpf,
@@ -94,7 +98,8 @@ export interface CrudColumn {
     | "status"
     | "registrationStatus"
     | "phone"
-    | "cpf";
+    | "cpf"
+    | "personFullName";
 }
 
 /** Quem criou o registro ou fez a última alteração. */
@@ -308,8 +313,7 @@ const people: DomainCrudConfig = {
   resource: "people",
   singular: "pessoa",
   defaults: {
-    firstName: "",
-    lastName: "",
+    fullName: "",
     birthDate: "",
     cpf: "",
     rg: "",
@@ -340,16 +344,13 @@ const people: DomainCrudConfig = {
   },
   fields: [
     {
-      name: "firstName",
-      label: "Nome",
+      name: "fullName",
+      label: "Nome completo",
       required: true,
+      wide: true,
       section: "Dados pessoais",
-    },
-    {
-      name: "lastName",
-      label: "Sobrenome",
-      required: true,
-      section: "Dados pessoais",
+      placeholder: "Ex.: Maria José da Silva",
+      helpText: "Informe nome e sobrenome, como no documento.",
     },
     {
       name: "birthDate",
@@ -555,8 +556,7 @@ const people: DomainCrudConfig = {
     },
   ],
   columns: [
-    { path: "firstName", label: "Nome" },
-    { path: "lastName", label: "Sobrenome" },
+    { path: "fullName", label: "Nome completo", format: "personFullName" },
     { path: "phone", label: "Telefone", format: "phone" },
     { path: "isStudent", label: "Aluno", format: "boolean" },
     { path: "isMusician", label: "Músico", format: "boolean" },
@@ -568,8 +568,7 @@ const people: DomainCrudConfig = {
     },
     actorColumn,
   ],
-  itemLabel: (item) =>
-    `${String(item.firstName ?? "")} ${String(item.lastName ?? "")}`.trim(),
+  itemLabel: (item) => fullNameFormValueFromItem(item),
   toForm: (item) => {
     const flat = flattenEntity(item);
     const cpf = String(item.cpf ?? "");
@@ -599,6 +598,7 @@ const people: DomainCrudConfig = {
     flat.username = "";
     flat.isBoardMember = Boolean(item.isBoardMember);
     flat.phone = formatPhoneNumber(String(flat.phone ?? ""));
+    flat.fullName = fullNameFormValueFromItem(flat);
     return normalizeStructuredAddressFormValues(flat);
   },
   toPayload: (values) => {
@@ -648,6 +648,7 @@ const people: DomainCrudConfig = {
       delete payload.createUser;
       delete payload.username;
     }
+    appendPersonNamePartsToPayload(payload, values);
     applyStructuredAddressToPayload(payload, values);
     return payload;
   },
@@ -1385,8 +1386,7 @@ const associates: DomainCrudConfig = {
   resource: "associates",
   singular: "associado",
   defaults: {
-    firstName: "",
-    lastName: "",
+    fullName: "",
     birthDate: "",
     registeredAt: todayIso(),
     cpf: "",
@@ -1405,16 +1405,13 @@ const associates: DomainCrudConfig = {
   },
   fields: [
     {
-      name: "firstName",
-      label: "Nome",
+      name: "fullName",
+      label: "Nome completo",
       required: true,
+      wide: true,
       section: "Dados pessoais",
-    },
-    {
-      name: "lastName",
-      label: "Sobrenome",
-      required: true,
-      section: "Dados pessoais",
+      placeholder: "Ex.: Maria José da Silva",
+      helpText: "Informe nome e sobrenome, como no documento.",
     },
     {
       name: "birthDate",
@@ -1539,13 +1536,7 @@ const associates: DomainCrudConfig = {
     },
     actorColumn,
   ],
-  itemLabel: (item) => {
-    const fullName = String(item.fullName ?? "").trim();
-    if (fullName) return fullName;
-    const composed =
-      `${String(item.firstName ?? "")} ${String(item.lastName ?? "")}`.trim();
-    return composed || "Associado";
-  },
+  itemLabel: (item) => fullNameFormValueFromItem(item) || "Associado",
   toForm: (item) => {
     const category =
       item.category && typeof item.category === "object"
@@ -1553,6 +1544,7 @@ const associates: DomainCrudConfig = {
         : null;
     return normalizeStructuredAddressFormValues({
       ...item,
+      fullName: fullNameFormValueFromItem(item as Record<string, unknown>),
       phone: formatPhoneNumber(String(item.phone ?? "")),
       cpf: formatCpf(String(item.cpf ?? "")),
       rg: formatRg(String(item.rg ?? "")),
@@ -1575,8 +1567,6 @@ const associates: DomainCrudConfig = {
   toPayload: (values, current) => {
     const payload = withAudit(
       {
-        firstName: values.firstName,
-        lastName: values.lastName,
         birthDate: String(values.birthDate ?? "").trim() || null,
         registeredAt: values.registeredAt || todayIso(),
         cpf: String(values.cpf ?? "").replace(/\D/g, "") || null,
@@ -1593,6 +1583,7 @@ const associates: DomainCrudConfig = {
       },
       current,
     );
+    appendPersonNamePartsToPayload(payload, values);
     applyStructuredAddressToPayload(payload, values);
     // Inscrição na criação: sempre gerada pela API (ano + sequência).
     return payload;
@@ -1619,8 +1610,7 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
       shortTitle: "Pessoais",
       icon: "person",
       fields: [
-        "firstName",
-        "lastName",
+        "fullName",
         "birthDate",
         "registeredAt",
         "cpf",
@@ -1669,8 +1659,7 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
       shortTitle: "Pessoais",
       icon: "person",
       fields: [
-        "firstName",
-        "lastName",
+        "fullName",
         "birthDate",
         "registeredAt",
         "cpf",

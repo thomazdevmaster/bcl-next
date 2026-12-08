@@ -52,8 +52,7 @@ import { ApiError } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
 
 const emptyValues: AssociateSelfServiceValues = {
-  firstName: "",
-  lastName: "",
+  fullName: "",
   birthDate: "",
   cpf: "",
   rg: "",
@@ -74,8 +73,7 @@ function toFormValues(associate: Associate): AssociateSelfServiceValues {
   const photoUrl = associate.photoUrl ?? "";
   const merged = normalizeStructuredAddressFormValues({
     ...associate,
-    firstName: associate.firstName,
-    lastName: associate.lastName,
+    fullName: associateFullName(associate),
     birthDate: associate.birthDate ?? "",
     cpf: associate.cpf ?? "",
     rg: associate.rg ?? "",
@@ -328,15 +326,12 @@ export default function AssociadoAtualizarPage() {
 
           <FormStageBlock title="Identificação" surface="plain">
             <FormStageField<AssociateSelfServiceValues>
-              name="firstName"
-              label="Nome"
+              name="fullName"
+              label="Nome completo"
               type="text"
-              required
-            />
-            <FormStageField<AssociateSelfServiceValues>
-              name="lastName"
-              label="Sobrenome"
-              type="text"
+              autoComplete="name"
+              className="sm:col-span-2"
+              infoMessage="Informe nome e sobrenome, como no documento."
               required
             />
             <FormStageField<AssociateSelfServiceValues>

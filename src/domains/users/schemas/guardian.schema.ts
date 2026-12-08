@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { personFullNameSchema } from "@/domains/people/personName";
+
 const guardianPhoneIsValid = (value: string) => {
   const digits = value.replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 11;
@@ -15,8 +17,7 @@ export const guardianSchema = z
     guardianId: z.string(),
     guardianRelationship: z.string(),
     guardian: z.object({
-      firstName: z.string().trim(),
-      lastName: z.string().trim(),
+      fullName: z.string().trim(),
       birthDate: z.string(),
       phone: z.string(),
       email: z.string().trim(),
@@ -41,11 +42,15 @@ export const guardianSchema = z
     }
     if (guardianId !== "__new_guardian__") return;
 
-    if (!guardian.firstName) {
-      context.addIssue({ code: "custom", path: ["guardian", "firstName"], message: "Informe o nome." });
-    }
-    if (!guardian.lastName) {
-      context.addIssue({ code: "custom", path: ["guardian", "lastName"], message: "Informe o sobrenome." });
+    const fullNameResult = personFullNameSchema.safeParse(guardian.fullName);
+    if (!fullNameResult.success) {
+      context.addIssue({
+        code: "custom",
+        path: ["guardian", "fullName"],
+        message:
+          fullNameResult.error.issues[0]?.message ??
+          "Informe o nome completo do responsável.",
+      });
     }
     if (!guardian.birthDate) {
       context.addIssue({ code: "custom", path: ["guardian", "birthDate"], message: "Informe a data de nascimento." });

@@ -108,7 +108,11 @@ export interface Person extends Auditable {
   user: PersonAccount | null;
 }
 
-export function personFullName(person: Pick<Person, 'firstName' | 'lastName'>): string {
+export function personFullName(
+  person: Pick<Person, "firstName" | "lastName"> & { fullName?: string | null },
+): string {
+  const wired = String(person.fullName ?? "").trim();
+  if (wired) return wired;
   return `${person.firstName} ${person.lastName}`.trim();
 }
 

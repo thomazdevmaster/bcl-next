@@ -49,6 +49,7 @@ import {
 } from "@/domains/crudConfig";
 import type { Person } from "@/domains/people/types";
 import { isPersonUnderage } from "@/domains/people/types";
+import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { gestaoDeepLinkParam } from "@/lib/deepLink/gestaoDeepLinkParams";
 import { useGestaoDeepLink } from "@/lib/deepLink/useGestaoDeepLink";
@@ -192,7 +193,7 @@ export function UserManagementWorkspace({
   const guardianFields = [
     ...getCrudConfig("people")
       .fields.filter((field) =>
-        ["firstName", "lastName", "birthDate", "phone", "email"].includes(
+        ["fullName", "birthDate", "phone", "email"].includes(
           field.name,
         ),
       )
@@ -989,7 +990,7 @@ export function UserManagementWorkspace({
         const stored = {
           ...selected,
           ...updatedAccount,
-          name: `${String(savedPerson.firstName ?? "")} ${String(savedPerson.lastName ?? "")}`.trim(),
+          name: fullNameFormValueFromItem(savedPerson),
           email: savedPerson.email,
         };
         setItems((current) =>
@@ -1018,8 +1019,7 @@ export function UserManagementWorkspace({
         if (isCreatingGuardian) {
           const guardianValues = {
             ...config.defaults,
-            firstName: values["guardian.firstName"],
-            lastName: values["guardian.lastName"],
+            fullName: values["guardian.fullName"],
             birthDate: values["guardian.birthDate"],
             phone: values["guardian.phone"],
             email: values["guardian.email"],
@@ -1389,13 +1389,9 @@ export function UserManagementWorkspace({
         const parsed = personDetailsSchema.safeParse(personDetailsFrom(values));
         const issues = parsed.success ? [] : parsed.error.issues;
         const missingNames = new Set(
-          [
-            "firstName",
-            "lastName",
-            "birthDate",
-            "phone",
-            "photoSource",
-          ].filter((name) => String(values[name] ?? "").trim() === ""),
+          ["fullName", "birthDate", "phone", "photoSource"].filter(
+            (name) => String(values[name] ?? "").trim() === "",
+          ),
         );
         const hasInvalidValue = issues.some(
           (issue) => !missingNames.has(String(issue.path[0] ?? "")),
@@ -2154,8 +2150,7 @@ function personDetailsFrom(values: Record<string, unknown>) {
     values["document.number"] ?? document?.number ?? "",
   );
   return {
-    firstName: String(values.firstName ?? ""),
-    lastName: String(values.lastName ?? ""),
+    fullName: fullNameFormValueFromItem(values),
     birthDate: String(values.birthDate ?? ""),
     registeredAt: String(values.registeredAt ?? ""),
     cpf: String(
@@ -2185,8 +2180,7 @@ function guardianDetailsFrom(values: Record<string, unknown>) {
     guardianId: String(values.guardianId ?? ""),
     guardianRelationship: String(values.guardianRelationship ?? ""),
     guardian: {
-      firstName: String(values["guardian.firstName"] ?? ""),
-      lastName: String(values["guardian.lastName"] ?? ""),
+      fullName: String(values["guardian.fullName"] ?? ""),
       birthDate: String(values["guardian.birthDate"] ?? ""),
       phone: String(values["guardian.phone"] ?? ""),
       email: String(values["guardian.email"] ?? ""),

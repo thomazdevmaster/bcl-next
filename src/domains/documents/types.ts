@@ -14,6 +14,8 @@ export type DocumentStatus =
   | "draft"
   | "awaiting_publication"
   | "published"
+  | "awaiting_awareness"
+  | "awaiting_attendance"
   | "awaiting_signature"
   | "signed"
   | "homologated"
@@ -37,12 +39,72 @@ export interface DocumentRecord {
   updatedAt: string;
   createdBy?: string;
   updatedBy?: string;
+  requiresAwareness?: boolean;
+  requiresAttendance?: boolean;
+  sendNotification?: boolean;
+  notificationTitle?: string | null;
+  notificationBody?: string | null;
+  awarenessDeadline?: string | null;
+  publishedAt?: string | null;
+  notificationId?: number | null;
+  recipientCount?: number | null;
+  aware?: boolean;
+  awarenessIgnored?: boolean;
+  pendingAwareness?: boolean;
+  attendanceConfirmed?: boolean;
+  pendingAttendance?: boolean;
+  awarenessTotal?: number;
+  awarenessConfirmed?: number;
+  awarenessPending?: number;
+  awarenessIgnored?: number;
+  attendanceTotal?: number;
+  attendanceConfirmed?: number;
+  attendancePending?: number;
+}
+
+export interface DocumentRecipientNotificationRef {
+  notificationId: number;
+  title: string;
+  sentAt?: string | null;
+  awarenessDeadline?: string | null;
+  aware?: boolean;
+  awareAt?: string | null;
+  awarenessIgnored?: boolean;
+  awarenessIgnoreJustification?: string | null;
+  awarenessIgnoredAt?: string | null;
+}
+
+export interface DocumentRecipientStatus {
+  userId: number;
+  displayName?: string | null;
+  username?: string | null;
+  notifications?: DocumentRecipientNotificationRef[];
+  requiresAwareness?: boolean;
+  aware?: boolean;
+  awareAt?: string | null;
+  awarenessIgnored?: boolean;
+  awarenessIgnoreJustification?: string | null;
+  awarenessIgnoredAt?: string | null;
+  requiresAttendance?: boolean;
+  attendanceConfirmed?: boolean;
+  attendanceConfirmedAt?: string | null;
+}
+
+export interface DocumentRecipientsResponse {
+  recipients: DocumentRecipientStatus[];
+  awarenessPending?: number;
+  awarenessConfirmed?: number;
+  awarenessIgnored?: number;
+  attendancePending?: number;
+  attendanceConfirmed?: number;
 }
 
 export const DOCUMENT_STATUS_LABEL: Record<DocumentStatus, string> = {
   draft: "Rascunho",
   awaiting_publication: "Aguardando publicação",
   published: "Publicado",
+  awaiting_awareness: "Aguardando ciência",
+  awaiting_attendance: "Aguardando presença",
   awaiting_signature: "Aguardando assinatura",
   signed: "Assinado",
   homologated: "Homologado",

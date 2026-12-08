@@ -6,8 +6,7 @@ import { associatesCrudFormSchema } from "./crud-form.schema";
 
 const validBase = {
   resource: "associates" as const,
-  firstName: "Ana",
-  lastName: "Silva",
+  fullName: "Ana Silva",
   birthDate: "",
   registeredAt: "2020-01-15",
   cpf: "",

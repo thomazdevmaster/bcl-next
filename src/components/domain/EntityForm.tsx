@@ -433,7 +433,12 @@ export function simpleFieldPresentation(
         : field.type === "number"
           ? "decimal"
           : undefined,
-    autoComplete: field.type === "password" ? "new-password" : undefined,
+    autoComplete:
+      field.name === "fullName"
+        ? "name"
+        : field.type === "password"
+          ? "new-password"
+          : undefined,
     step: field.type === "number" ? "0.01" : undefined,
   } as const;
 }

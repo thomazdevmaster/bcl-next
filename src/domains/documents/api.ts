@@ -5,7 +5,12 @@ import { failureMessage } from "@/lib/userMessages";
 import type { DocumentCategory } from "./types";
 import type { DocumentCategoryFormValues } from "./schemas/category.schema";
 import type { DocumentFormValues } from "./schemas/document.schema";
-import type { DocumentRecord, DocumentStatus } from "./types";
+import type { DocumentPublishPayload } from "./schemas/documentPublish.schema";
+import type {
+  DocumentRecipientsResponse,
+  DocumentRecord,
+  DocumentStatus,
+} from "./types";
 
 export type DocumentListFilters = {
   categoryId?: number | null;
@@ -64,6 +69,97 @@ export function listDocuments(
   filters: DocumentListFilters = {},
 ): Promise<DocumentRecord[]> {
   return apiFetch<DocumentRecord[]>(`/documents${filtersQuery(filters)}`);
+}
+
+export function getDocument(id: number): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}`);
+}
+
+export function listDocumentRecipients(
+  id: number,
+): Promise<DocumentRecipientsResponse> {
+  return apiFetch<DocumentRecipientsResponse>(`/documents/${id}/recipients`);
+}
+
+export function confirmDocumentAwareness(
+  id: number,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}/awareness`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export function ignoreDocumentRecipientAwareness(
+  documentId: number,
+  userId: number,
+  justification: string,
+): Promise<DocumentRecipientsResponse> {
+  return apiFetch<DocumentRecipientsResponse>(
+    `/documents/${documentId}/recipients/${userId}/ignore-awareness`,
+    {
+      method: "POST",
+      body: JSON.stringify({ justification }),
+    },
+  );
+}
+
+export type ResendDocumentRecipientNotificationPayload = {
+  awarenessDeadline?: string;
+};
+
+export function resendDocumentRecipientNotification(
+  documentId: number,
+  userId: number,
+  payload: ResendDocumentRecipientNotificationPayload = {},
+): Promise<DocumentRecipientsResponse> {
+  return apiFetch<DocumentRecipientsResponse>(
+    `/documents/${documentId}/recipients/${userId}/resend-notification`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function confirmDocumentAttendance(
+  id: number,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}/attendance`, {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
+export function publishDocument(
+  id: number,
+  payload: DocumentPublishPayload,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}/publish`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function notifyDocument(
+  id: number,
+  payload: Omit<DocumentPublishPayload, "sendNotification">,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}/notify`, {
+    method: "POST",
+    body: JSON.stringify({ ...payload, sendNotification: true }),
+  });
+}
+
+export type DocumentAudienceRequest = DocumentPublishPayload["audience"];
+
+export function previewDocumentAudience(
+  audience: DocumentAudienceRequest,
+): Promise<{ recipientCount: number }> {
+  return apiFetch<{ recipientCount: number }>("/documents/audience-preview", {
+    method: "POST",
+    body: JSON.stringify({ audience }),
+  });
 }
 
 export function saveDocument(
