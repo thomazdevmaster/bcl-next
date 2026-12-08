@@ -12,22 +12,34 @@ type Props = {
   open: boolean;
   busy: boolean;
   error: string | null;
+  firstName?: string | null;
   onAllow: () => void;
   onDismiss: () => void;
 };
+
+export function pushPermissionGreeting(firstName?: string | null): string {
+  const trimmed = firstName?.trim();
+  if (trimmed) {
+    return `Olá, ${trimmed}!`;
+  }
+  return "Olá!";
+}
 
 export function PushPermissionPromptDialog({
   open,
   busy,
   error,
+  firstName,
   onAllow,
   onDismiss,
 }: Props) {
   const titleId = useId();
   const descriptionId = useId();
+  const settingsNoteId = useId();
   const allowRef = useRef<HTMLButtonElement>(null);
   const permission = getNotificationPermission();
   const denied = permission === "denied";
+  const greeting = pushPermissionGreeting(firstName);
 
   useEffect(() => {
     if (!open) return;
@@ -50,16 +62,29 @@ export function PushPermissionPromptDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={descriptionId}
+        aria-describedby={`${descriptionId} ${settingsNoteId}`}
         className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5 shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id={titleId} className="text-lg font-semibold">
-          Notificações no celular
+          {greeting}
         </h2>
         <p id={descriptionId} className="mt-2 text-sm leading-6 text-[var(--muted)]">
-          Receba avisos da banda na barra do sistema, como em apps de notícias —
-          inclusive com o navegador fechado no Android.
+          Para aproveitar melhor o portal, ative as notificações no seu aparelho.
+          Assim você recebe avisos da banda na hora — inclusive na barra do sistema
+          no celular, mesmo com o navegador fechado no Android.
+        </p>
+
+        <p
+          id={settingsNoteId}
+          className="mt-3 text-sm leading-6 text-[var(--muted)]"
+        >
+          Se preferir decidir depois, toque em &quot;Agora não&quot;. Você pode
+          ativar ou desativar quando quiser em{" "}
+          <Link href="/configuracoes" className="font-medium text-[var(--primary)]">
+            Configurações
+          </Link>
+          .
         </p>
 
         {needsIosHomeScreenInstall() ? (
@@ -70,11 +95,11 @@ export function PushPermissionPromptDialog({
           <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
             Você bloqueou as notificações deste site. Para ativar, abra as
             configurações do navegador (ícone do cadeado ou menu do site) e
-            permita notificações. Também pode gerenciar em{" "}
+            permita notificações. Depois, use{" "}
             <Link href="/configuracoes" className="font-medium text-[var(--primary)]">
               Configurações
-            </Link>
-            .
+            </Link>{" "}
+            para atualizar a inscrição.
           </p>
         ) : null}
 
@@ -93,7 +118,7 @@ export function PushPermissionPromptDialog({
               disabled={busy}
               onClick={onAllow}
             >
-              {busy ? "Ativando…" : "Permitir notificações"}
+              {busy ? "Ativando…" : "Ativar notificações"}
             </button>
           ) : null}
           <button
