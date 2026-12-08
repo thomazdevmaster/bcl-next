@@ -29,6 +29,7 @@ export function usePushPermissionOnLogin(enabled: boolean) {
       setOpen(false);
       return;
     }
+    void evaluate();
     const onLoggedIn = () => {
       void evaluate();
     };

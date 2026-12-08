@@ -781,6 +781,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         open={pushPrompt.open}
         busy={pushPrompt.busy}
         error={pushPrompt.error}
+        firstName={auth.displayName}
         onAllow={() => {
           void pushPrompt.onAllow();
         }}
