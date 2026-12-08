@@ -63,7 +63,7 @@ export function PushPermissionPromptDialog({
         </p>
 
         {needsIosHomeScreenInstall() ? (
-          <motionsafeNote />
+          <IosHomeScreenInstallNote />
         ) : null}
 
         {denied ? (
@@ -110,7 +110,7 @@ export function PushPermissionPromptDialog({
   );
 }
 
-function motionsafeNote() {
+function IosHomeScreenInstallNote() {
   return (
     <div className="mt-3 rounded-lg border border-[var(--border)] bg-[var(--accent)]/40 p-3 text-sm leading-6">
       <p className="font-medium">No iPhone</p>
