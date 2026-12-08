@@ -24,6 +24,8 @@ import {
 } from "@/core/auth/activeRoles";
 import { PUBLIC_ROLES, type AccessRoles } from "@/core/auth/roles";
 import { GoogleSignInOverlay } from "@/components/auth/GoogleSignInOverlay";
+import { emitAuthLoggedIn } from "@/core/auth/authEvents";
+import { resetPushClientCache } from "@/core/push/client";
 import type { AppUser } from "@/domains/users/types";
 
 const AUTH_USER_KEY = "app.auth.user";
@@ -152,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(session.token, keepLoggedIn);
       setUser(session.user);
       persist(session.user, keepLoggedIn);
+      emitAuthLoggedIn();
       return session.user;
     },
     [],
@@ -172,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAccessToken(session.token, keepLoggedIn);
         setUser(session.user);
         persist(session.user, keepLoggedIn);
+        emitAuthLoggedIn();
         return session.user;
       } catch (caught) {
         setGoogleSignInPending(false);
@@ -183,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     setAccessToken(null, false);
+    resetPushClientCache();
     setUser(null);
     setActiveRolesState(PUBLIC_ROLES);
     persist(null, false);

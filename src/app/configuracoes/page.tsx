@@ -1,6 +1,7 @@
 "use client";
 
 import { NotificationPreferencesSection } from "@/components/notifications/NotificationPreferencesSection";
+import { NotificationPushDeviceSection } from "@/components/notifications/NotificationPushDeviceSection";
 import { useTheme } from "@/contexts/ThemeContext";
 
 export default function ConfiguracoesPage() {
@@ -90,6 +91,7 @@ export default function ConfiguracoesPage() {
           </div>
         </section>
       </div>
+      <NotificationPushDeviceSection />
       <NotificationPreferencesSection />
     </div>
   );

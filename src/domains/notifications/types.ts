@@ -69,6 +69,16 @@ export type NotificationPreferences = {
   type: NotificationType;
   portalEnabled: boolean;
   emailEnabled: boolean;
+  pushEnabled: boolean;
+};
+
+export type PushSubscriptionStatus = {
+  subscribed: boolean;
+  pushConfigured: boolean;
+};
+
+export type VapidPublicKeyResponse = {
+  publicKey: string;
 };
 
 export type NotificationRecipient = {

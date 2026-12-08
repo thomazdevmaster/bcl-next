@@ -1,0 +1,18 @@
+{
+  "name": "Banda Carmelitana Luminarense",
+  "short_name": "BCL",
+  "description": "Portal da Banda Carmelitana Luminarense",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/imgs/avatar-default.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

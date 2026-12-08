@@ -8,6 +8,8 @@ import type {
   NotificationPreferences,
   NotificationReadReceipt,
   NotificationRecipient,
+  PushSubscriptionStatus,
+  VapidPublicKeyResponse,
 } from "./types";
 
 const UNREAD_COUNT_CHANGED_EVENT = "bcl:notifications:count-changed";
@@ -38,6 +40,7 @@ export function getNotifications(
   if (cursor) query.set("cursor", String(cursor));
   return notificationApiFetch<NotificationPage>(
     `/notifications?${query.toString()}`,
+    { cache: "no-store" },
   );
 }
 
@@ -158,4 +161,35 @@ export function retryNotificationEmail(outboxId: number): Promise<void> {
     `/notifications/email-outbox/${outboxId}/retry`,
     { method: "POST" },
   );
+}
+
+export function getPushVapidPublicKey(): Promise<VapidPublicKeyResponse> {
+  return notificationApiFetch<VapidPublicKeyResponse>(
+    "/notifications/push/vapid-public-key",
+  );
+}
+
+export function getPushSubscriptionStatus(): Promise<PushSubscriptionStatus> {
+  return notificationApiFetch<PushSubscriptionStatus>(
+    "/notifications/push-subscriptions/status",
+  );
+}
+
+export function upsertPushSubscription(payload: {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+  userAgent?: string | null;
+}): Promise<void> {
+  return notificationApiFetch<void>("/notifications/push-subscriptions", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deletePushSubscription(endpoint?: string): Promise<void> {
+  const body = endpoint ? JSON.stringify({ endpoint }) : "{}";
+  return notificationApiFetch<void>("/notifications/push-subscriptions", {
+    method: "DELETE",
+    body,
+  });
 }

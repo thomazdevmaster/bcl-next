@@ -251,6 +251,7 @@ export function NotificationInbox({
   };
 
   const visibleItems = items
+    .filter((item) => !item.archived)
     .filter((item) => {
       if (filter === "unread") return !item.readAt;
       if (filter === "read") return Boolean(item.readAt);

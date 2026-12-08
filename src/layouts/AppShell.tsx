@@ -10,6 +10,8 @@ import { UserAvatar } from "@/components/auth/UserAvatar";
 import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
 import { NotificationInbox } from "@/components/notifications/NotificationInbox";
+import { PushPermissionPromptDialog } from "@/components/notifications/PushPermissionPromptDialog";
+import { usePushPermissionOnLogin } from "@/components/notifications/usePushPermissionOnLogin";
 import { useMyPendenciesCount } from "@/components/pendencies/useMyPendenciesCount";
 import { useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -114,6 +116,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     newAlert: newNotificationAlert,
     dismissNewAlert: dismissNewNotificationAlert,
   } = useUnreadNotifications(auth.isHydrated && auth.isLoggedIn, auth.user?.id);
+  const pushPrompt = usePushPermissionOnLogin(
+    auth.isHydrated && auth.isLoggedIn,
+  );
 
   const openNotificationsInbox = () => {
     dismissNewNotificationAlert();
@@ -771,6 +776,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onUnreadCountRefresh={refreshUnreadCount}
         countError={unreadCountError}
         returnFocusRef={notificationReturnFocusRef}
+      />
+      <PushPermissionPromptDialog
+        open={pushPrompt.open}
+        busy={pushPrompt.busy}
+        error={pushPrompt.error}
+        onAllow={() => {
+          void pushPrompt.onAllow();
+        }}
+        onDismiss={pushPrompt.onDismiss}
       />
     </div>
   );
