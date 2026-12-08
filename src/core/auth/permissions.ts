@@ -19,6 +19,7 @@ export const RESOURCES = [
   "homepage",
   "blogpage",
   "documents",
+  "polls",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];
@@ -52,6 +53,7 @@ export type CrudResource = Exclude<
   | "games_catalog"
   | "notifications"
   | "documents"
+  | "polls"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";
@@ -122,6 +124,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     presentations: ["read"],
     media: ["read"],
     documents: FULL_CRUD,
+    polls: FULL_CRUD,
   },
   maestro: {
     portal: ["read"],
@@ -156,6 +159,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     homepage: ["read", "update"],
     blogpage: ["read", "update"],
     documents: FULL_CRUD,
+    polls: FULL_CRUD,
   },
 };
 

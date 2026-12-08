@@ -4,6 +4,26 @@ import { resolveNotificationLink } from "./links";
 import type { NotificationItem } from "./types";
 
 describe("resolveNotificationLink", () => {
+  it("opens poll notifications on vote page", () => {
+    const item: NotificationItem = {
+      id: 10,
+      type: "poll_published",
+      title: "Nova enquete",
+      body: "Participe da votação.",
+      targetUrl: "/enquetes/3",
+      payload: { pollId: 3 },
+      actorUserId: 1,
+      createdAt: "2026-12-08T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/enquetes/3",
+      external: false,
+    });
+  });
+
   it("opens document file notifications on shared document page", () => {
     const item: NotificationItem = {
       id: 9,

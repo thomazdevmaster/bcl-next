@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+
+import { pollDraftSchema } from "./pollDraft.schema";
+
+describe("pollDraftSchema", () => {
+  it("exige duas alternativas em múltipla escolha", () => {
+    const result = pollDraftSchema.safeParse({
+      title: "",
+      question: "Pergunta?",
+      secretBallot: true,
+      answerKind: "choice",
+      selectionMode: "single",
+      options: [{ label: "Só uma" }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("aceita resposta textual sem opções extras", () => {
+    const result = pollDraftSchema.safeParse({
+      title: "",
+      question: "Como você avalia?",
+      secretBallot: false,
+      answerKind: "text",
+      options: [],
+    });
+    expect(result.success).toBe(true);
+  });
+});
