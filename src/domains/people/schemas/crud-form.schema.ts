@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { hasValidPhoneNumber } from "@/domains/people/formatting";
+import { personFullNameSchema } from "@/domains/people/personName";
 import { structuredAddressZodShape } from "@/domains/people/structuredAddress";
 import {
   type ProfileFieldKey,
@@ -39,8 +40,7 @@ export const peopleCrudFormSchema = z
     resource: z.literal("people"),
     id: z.union([z.string(), z.number()]).optional(),
     userId: z.union([z.string(), z.number()]).nullable().optional(),
-    firstName: z.string().trim().min(1, "Informe o nome."),
-    lastName: z.string().trim().min(1, "Informe o sobrenome."),
+    fullName: personFullNameSchema,
     birthDate: z
       .string()
       .refine(

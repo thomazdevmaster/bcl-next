@@ -108,8 +108,7 @@ describe("AssociadoAtualizarPage", () => {
       expect(updateAssociateByToken).toHaveBeenCalledWith(
         navigateParams.token,
         expect.objectContaining({
-          firstName: "Paulo",
-          lastName: "Souza",
+          fullName: "Paulo Souza",
           wantsUser: false,
         }),
       ),

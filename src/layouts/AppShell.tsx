@@ -3,24 +3,82 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { RegistrationUpdateButton } from "@/components/auth/RegistrationUpdateButton";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
 import { NotificationInbox } from "@/components/notifications/NotificationInbox";
+import { useMyPendenciesCount } from "@/components/pendencies/useMyPendenciesCount";
 import { useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
 import { useTheme } from "@/contexts/ThemeContext";
 import { roleLabels } from "@/core/auth/roles";
 import {
   type AuthenticatedNavGroup,
+  type NavItem,
   getAuthenticatedNavGroups,
   titleForPath,
 } from "@/core/navigation/menus";
 import { UNREAD_COUNT_CHANGED_EVENT } from "@/domains/notifications/api";
+import { PENDENCIES_CHANGED_EVENT } from "@/domains/pendencies/types";
 
 import { useAuth } from "../contexts/AuthContext";
+
+function applyNavBadges(
+  groups: AuthenticatedNavGroup[],
+  pendingCount: number,
+): AuthenticatedNavGroup[] {
+  const decorate = (items: NavItem[]) =>
+    items.map((item) =>
+      item.href === "/minhas-pendencias"
+        ? { ...item, badgeCount: pendingCount > 0 ? pendingCount : null }
+        : item,
+    );
+  return groups.map((group) => ({
+    ...group,
+    items: decorate(group.items),
+    leadingItems: group.leadingItems
+      ? decorate(group.leadingItems)
+      : group.leadingItems,
+    trailingItems: group.trailingItems
+      ? decorate(group.trailingItems)
+      : group.trailingItems,
+    subsections: group.subsections?.map((section) => ({
+      ...section,
+      items: decorate(section.items),
+    })),
+  }));
+}
+
+function formatSidebarCount(count: number): string {
+  return count > 99 ? "99+" : String(count);
+}
+
+/** Contador sobre o ícone, no mesmo estilo do sino de notificações. */
+function SidebarNavIcon({
+  icon,
+  count = 0,
+  className = "text-2xl",
+}: {
+  icon: string;
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <span
+      className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center"
+      aria-hidden
+    >
+      <span className={`material-icons ${className} leading-none`}>{icon}</span>
+      {count > 0 ? (
+        <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--sidebar-bg)] bg-[var(--destructive)] px-1 text-[10px] font-bold leading-none text-white">
+          {formatSidebarCount(count)}
+        </span>
+      ) : null}
+    </span>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [desktop, setDesktop] = useState(false);
@@ -37,7 +95,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const auth = useAuth();
   const { theme, setTheme } = useTheme();
-  const navGroups = getAuthenticatedNavGroups(auth.roles, auth.permissions);
+  const {
+    count: pendenciesCount,
+    refreshCount: refreshPendenciesCount,
+  } = useMyPendenciesCount(auth.isHydrated && auth.isLoggedIn);
+  const navGroups = useMemo(
+    () =>
+      applyNavBadges(
+        getAuthenticatedNavGroups(auth.roles, auth.permissions),
+        pendenciesCount,
+      ),
+    [auth.roles, auth.permissions, pendenciesCount],
+  );
   const {
     count: unreadCount,
     countError: unreadCountError,
@@ -70,6 +139,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         handleUnreadCountChange,
       );
   }, [refreshUnreadCount]);
+
+  useEffect(() => {
+    const handlePendenciesChange = () => {
+      void refreshPendenciesCount();
+    };
+    window.addEventListener(PENDENCIES_CHANGED_EVENT, handlePendenciesChange);
+    return () =>
+      window.removeEventListener(PENDENCIES_CHANGED_EVENT, handlePendenciesChange);
+  }, [refreshPendenciesCount]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 960px)");
@@ -154,32 +232,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setNotificationsOpen((open) => !open);
   };
 
-  const NavLink = ({
-    href,
-    label,
-    icon,
-  }: {
-    href: string;
-    label: string;
-    icon: string;
-  }) => (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 px-4 py-3 no-underline hover:no-underline transition-colors ${
-        isActiveRoute(href)
-          ? "bg-white/10 text-[var(--color-brand)] font-semibold"
-          : "text-[var(--sidebar-fg)]"
-      } ${sidenavCollapsed ? "justify-center px-0" : ""}`}
-      title={label}
-      aria-label={label}
-      aria-current={isActiveRoute(href) ? "page" : undefined}
-    >
-      <span className="material-icons text-2xl w-6 flex-shrink-0" aria-hidden>
-        {icon}
-      </span>
-      {!sidenavCollapsed && <span className="text-sm">{label}</span>}
-    </Link>
-  );
+  const NavLink = ({ href, label, icon, badgeCount }: NavItem) => {
+    const badge =
+      badgeCount != null && badgeCount > 0 ? badgeCount : 0;
+    const ariaLabel =
+      badge > 0 ? `${label}, ${badge} pendências` : label;
+    return (
+      <Link
+        href={href}
+        className={`relative flex items-center gap-3 px-4 py-3 no-underline hover:no-underline transition-colors ${
+          isActiveRoute(href)
+            ? "bg-white/10 text-[var(--color-brand)] font-semibold"
+            : "text-[var(--sidebar-fg)]"
+        } ${sidenavCollapsed ? "justify-center px-0" : ""}`}
+        title={label}
+        aria-label={ariaLabel}
+        aria-current={isActiveRoute(href) ? "page" : undefined}
+      >
+        <SidebarNavIcon icon={icon} count={badge} />
+        {!sidenavCollapsed ? <span className="text-sm">{label}</span> : null}
+      </Link>
+    );
+  };
 
   const NavGroupHeading = ({
     group,
@@ -210,6 +284,71 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       />
     );
   };
+
+  const renderNavItems = (
+    group: AuthenticatedNavGroup,
+    items: NavItem[],
+    onNavigate: (() => void) | undefined,
+    mobile: boolean,
+    keyPrefix: string,
+    subsectionIndent = false,
+  ) =>
+    items.map((item) =>
+      mobile ? (
+        <Link
+          key={`${keyPrefix}-${item.href}`}
+          href={item.href}
+          className={`flex min-h-12 items-center gap-3 text-sm no-underline hover:no-underline ${
+            subsectionIndent ? "py-2 pl-7 pr-4" : "px-4"
+          } ${
+            isActiveRoute(item.href)
+              ? "bg-white/10 font-semibold text-[var(--color-brand)]"
+              : "text-[var(--sidebar-fg)]"
+          }`}
+          aria-label={
+            item.badgeCount != null && item.badgeCount > 0
+              ? `${item.label}, ${item.badgeCount} pendências`
+              : item.label
+          }
+          aria-current={isActiveRoute(item.href) ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          <SidebarNavIcon
+            icon={item.icon}
+            count={item.badgeCount ?? 0}
+            className="text-[24px]"
+          />
+          <span>{item.label}</span>
+        </Link>
+      ) : subsectionIndent ? (
+        <Link
+          key={`${keyPrefix}-${item.href}`}
+          href={item.href}
+          className={`flex items-center gap-3 py-3 pr-4 pl-7 no-underline hover:no-underline transition-colors ${
+            sidenavCollapsed ? "justify-center px-0" : ""
+          } ${
+            isActiveRoute(item.href)
+              ? "bg-white/10 text-[var(--color-brand)] font-semibold"
+              : "text-[var(--sidebar-fg)]"
+          }`}
+          title={item.label}
+          aria-label={item.label}
+          aria-current={isActiveRoute(item.href) ? "page" : undefined}
+        >
+          <span
+            className="material-icons text-2xl w-6 flex-shrink-0"
+            aria-hidden
+          >
+            {item.icon}
+          </span>
+          {!sidenavCollapsed ? (
+            <span className="text-sm">{item.label}</span>
+          ) : null}
+        </Link>
+      ) : (
+        <NavLink key={`${keyPrefix}-${item.href}`} {...item} />
+      ),
+    );
 
   const renderNavGroups = (onNavigate?: () => void, mobile = false) =>
     navGroups.map((group, groupIndex) => (
@@ -245,29 +384,52 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
           </div>
         ) : null}
-        {group.items.map((item) =>
-          mobile ? (
-            <Link
-              key={`${group.id}-${item.href}`}
-              href={item.href}
-              className={`flex min-h-12 items-center gap-3 px-4 text-sm no-underline hover:no-underline ${
-                isActiveRoute(item.href)
-                  ? "bg-white/10 font-semibold text-[var(--color-brand)]"
-                  : "text-[var(--sidebar-fg)]"
-              }`}
-              aria-label={item.label}
-              aria-current={isActiveRoute(item.href) ? "page" : undefined}
-              onClick={onNavigate}
-            >
-              <span className="material-icons" aria-hidden>
-                {item.icon}
-              </span>
-              {item.label}
-            </Link>
-          ) : (
-            <NavLink key={`${group.id}-${item.href}`} {...item} />
-          ),
+        {renderNavItems(
+          group,
+          group.leadingItems ?? group.items,
+          onNavigate,
+          mobile,
+          `${group.id}-leading`,
         )}
+        {group.subsections?.map((subsection) => (
+          <div
+            key={`${group.id}-${subsection.id}`}
+            role="group"
+            aria-labelledby={`nav-sub-${subsection.id}`}
+          >
+            {mobile || !sidenavCollapsed ? (
+              <p
+                id={`nav-sub-${subsection.id}`}
+                className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+              >
+                {subsection.label}
+              </p>
+            ) : (
+              <div
+                className="mx-2 my-1 h-px bg-white/15"
+                role="presentation"
+                aria-hidden
+              />
+            )}
+            {renderNavItems(
+              group,
+              subsection.items,
+              onNavigate,
+              mobile,
+              `${group.id}-${subsection.id}`,
+              true,
+            )}
+          </div>
+        ))}
+        {group.trailingItems
+          ? renderNavItems(
+              group,
+              group.trailingItems,
+              onNavigate,
+              mobile,
+              `${group.id}-trailing`,
+            )
+          : null}
       </div>
     ));
 

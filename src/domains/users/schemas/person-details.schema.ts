@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { personFullNameSchema } from "@/domains/people/personName";
 import { isValidCpf } from "@/domains/people/types";
 
 const dateIsNotFuture = (value: string) => {
@@ -9,8 +10,7 @@ const dateIsNotFuture = (value: string) => {
 
 export const personDetailsSchema = z
   .object({
-    firstName: z.string().trim().min(1, "Informe o nome."),
-    lastName: z.string().trim().min(1, "Informe o sobrenome."),
+    fullName: personFullNameSchema,
     birthDate: z
       .string()
       .min(1, "Informe a data de nascimento.")

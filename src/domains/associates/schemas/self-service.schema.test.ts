@@ -5,8 +5,7 @@ import { STRUCTURED_ADDRESS_EMPTY } from "@/domains/people/structuredAddress";
 import { associateSelfServiceSchema } from "./self-service.schema";
 
 const validSelfService = {
-  firstName: "Carlos",
-  lastName: "Mendes",
+  fullName: "Carlos Mendes",
   birthDate: "1985-06-10",
   cpf: "529.982.247-25",
   rg: "MG1234567",
@@ -48,7 +47,7 @@ describe("associateSelfServiceSchema", () => {
     expect(
       associateSelfServiceSchema.safeParse({
         ...validSelfService,
-        firstName: "   ",
+        fullName: "   ",
       }).success,
     ).toBe(false);
   });

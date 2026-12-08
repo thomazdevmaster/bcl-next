@@ -15,6 +15,11 @@ export function listRoles(): Promise<RoleRecord[]> {
   return apiFetch<RoleRecord[]>("/roles");
 }
 
+/** Papéis atribuíveis a contas (mais permissivo que `listRoles`, só exige aprovar usuários). */
+export function listRoleOptions(): Promise<Array<{ code: string; name: string }>> {
+  return apiFetch<Array<{ code: string; name: string }>>("/users/role-options");
+}
+
 export function listRoleAccounts(): Promise<RoleAccount[]> {
   return apiFetch<RoleAccount[]>("/users");
 }

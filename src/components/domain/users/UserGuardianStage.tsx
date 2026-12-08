@@ -62,8 +62,7 @@ export function UserGuardianStage({
       guardianId: stringValue(values, "guardianId"),
       guardianRelationship: stringValue(values, "guardianRelationship"),
       guardian: {
-        firstName: stringValue(values, "guardian.firstName"),
-        lastName: stringValue(values, "guardian.lastName"),
+        fullName: stringValue(values, "guardian.fullName"),
         birthDate: stringValue(values, "guardian.birthDate"),
         phone: stringValue(values, "guardian.phone"),
         email: stringValue(values, "guardian.email"),
@@ -122,8 +121,7 @@ export function UserGuardianStage({
                 onChange("guardianId", value);
                 if (value !== NEW_GUARDIAN_VALUE) {
                   for (const field of [
-                    "firstName",
-                    "lastName",
+                    "fullName",
                     "birthDate",
                     "phone",
                     "email",
@@ -158,20 +156,14 @@ export function UserGuardianStage({
           <FormStageBlock title="Cadastrar novo responsável" surface="plain">
             <div className="grid gap-4 sm:grid-cols-2">
               <FormStageField<GuardianFormValues>
-                name="guardian.firstName"
-                label="Nome"
-                autoComplete="given-name"
+                name="guardian.fullName"
+                label="Nome completo"
+                autoComplete="name"
+                className="sm:col-span-2"
                 disabled={readOnly}
                 required
-                onEdit={syncFlatValue("guardian.firstName")}
-              />
-              <FormStageField<GuardianFormValues>
-                name="guardian.lastName"
-                label="Sobrenome"
-                autoComplete="family-name"
-                disabled={readOnly}
-                required
-                onEdit={syncFlatValue("guardian.lastName")}
+                infoMessage="Informe nome e sobrenome do responsável."
+                onEdit={syncFlatValue("guardian.fullName")}
               />
               <FormStageField<GuardianFormValues>
                 name="guardian.birthDate"

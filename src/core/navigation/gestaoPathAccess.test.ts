@@ -36,6 +36,16 @@ describe("gestaoPathAccess associates", () => {
     ).toBe(true);
   });
 
+  it("allowsDocumentosSecretariaWithDocumentsRead", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/documentos", ["secretario"])
+        .allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/documentos", ["aluno"]).allowed,
+    ).toBe(false);
+  });
+
   it("deniesSocioOnAssociadosManagement", () => {
     expect(
       resolveGestaoPathAccess("/gestao/associados", ["socio", "amigos"]).allowed,

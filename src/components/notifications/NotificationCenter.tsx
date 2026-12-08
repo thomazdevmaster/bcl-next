@@ -19,6 +19,7 @@ import {
 } from "@/domains/notifications/api";
 import Link from "next/link";
 import { resolveNotificationLink } from "@/domains/notifications/links";
+import { rememberDocumentReturnPath } from "@/lib/documentReturnPath";
 import {
   NOTIFICATION_TYPE_LABELS,
   type NotificationItem,
@@ -400,6 +401,11 @@ export function NotificationCenter() {
                 <Link
                   className="inline-flex min-h-11 items-center font-semibold text-[var(--primary)] underline"
                   href={link.href}
+                  onClick={() => {
+                    if (link.href.startsWith("/documentos/")) {
+                      rememberDocumentReturnPath();
+                    }
+                  }}
                 >
                   Abrir conteúdo relacionado
                 </Link>

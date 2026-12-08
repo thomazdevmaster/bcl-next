@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { hasValidPhoneNumber } from "@/domains/people/formatting";
+import { personFullNameSchema } from "@/domains/people/personName";
 import { structuredAddressZodShape } from "@/domains/people/structuredAddress";
 import { isValidCpf } from "@/domains/people/types";
 
@@ -30,8 +31,7 @@ const validRg = (value: string) => {
 };
 
 export const associatePersonalFieldSchema = z.object({
-  firstName: z.string().trim().min(1, "Informe o nome."),
-  lastName: z.string().trim().min(1, "Informe o sobrenome."),
+  fullName: personFullNameSchema,
   birthDate: z
     .string()
     .refine(

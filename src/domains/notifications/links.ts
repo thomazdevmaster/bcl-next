@@ -69,6 +69,13 @@ export function resolveNotificationLink(
     }
     case "repertoire_song_created":
       return internalHref("/score_playground");
+    case "document_file": {
+      const documentId = readPayloadId(payload, "documentId", "id");
+      if (documentId) {
+        return internalHref(`/documentos/${encodeURIComponent(documentId)}`);
+      }
+      break;
+    }
     case "associate_profile_updated":
     case "registration_expired": {
       const target = item.targetUrl?.trim();

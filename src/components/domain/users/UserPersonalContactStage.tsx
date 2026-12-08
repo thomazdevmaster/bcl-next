@@ -21,6 +21,7 @@ import { IconSelect } from "@/components/shared/IconSelect";
 import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { formatPhoneNumber } from "@/domains/people/formatting";
 import { MARITAL_STATUS_OPTIONS } from "@/domains/associates/types";
+import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import { formatCpf, formatRg } from "@/domains/people/types";
 import { getUfFlagSrc } from "@/domains/people/ufFlags";
 import {
@@ -45,8 +46,7 @@ export type PersonalContactFormHandlers = {
 const FIELD_TO_VALUE_NAME: Partial<
   Record<keyof PersonDetailsFormValues, string>
 > = {
-  firstName: "firstName",
-  lastName: "lastName",
+  fullName: "fullName",
   birthDate: "birthDate",
   registeredAt: "registeredAt",
   cpf: "cpf",
@@ -105,8 +105,7 @@ export function UserPersonalContactStage({
   const mergedValues = normalizeStructuredAddressFormValues(values);
   const form = useForm<PersonDetailsFormValues>({
     defaultValues: {
-      firstName: valueFrom(mergedValues, "firstName"),
-      lastName: valueFrom(mergedValues, "lastName"),
+      fullName: fullNameFormValueFromItem(mergedValues),
       birthDate: valueFrom(mergedValues, "birthDate"),
       registeredAt: valueFrom(mergedValues, "registeredAt"),
       cpf: resolveCpf(mergedValues),
@@ -149,8 +148,7 @@ export function UserPersonalContactStage({
   useEffect(() => {
     const next = normalizeStructuredAddressFormValues(values);
     form.reset({
-      firstName: valueFrom(next, "firstName"),
-      lastName: valueFrom(next, "lastName"),
+      fullName: fullNameFormValueFromItem(next),
       birthDate: valueFrom(next, "birthDate"),
       registeredAt: valueFrom(next, "registeredAt"),
       cpf: resolveCpf(next),
@@ -205,22 +203,15 @@ export function UserPersonalContactStage({
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <FormStageField<PersonDetailsFormValues>
-              name="firstName"
-              label="Nome"
-              autoComplete="given-name"
+              name="fullName"
+              label="Nome completo"
+              autoComplete="name"
+              className="sm:col-span-2"
               disabled={readOnly}
               required
+              infoMessage="Informe nome e sobrenome, como no documento."
               validateOnMount
-              onEdit={syncField("firstName")}
-            />
-            <FormStageField<PersonDetailsFormValues>
-              name="lastName"
-              label="Sobrenome"
-              autoComplete="family-name"
-              disabled={readOnly}
-              required
-              validateOnMount
-              onEdit={syncField("lastName")}
+              onEdit={syncField("fullName")}
             />
             <FormStageField<PersonDetailsFormValues>
               name="birthDate"
