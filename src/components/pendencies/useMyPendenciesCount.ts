@@ -38,5 +38,5 @@ export function useMyPendenciesCount(enabled: boolean) {
     return () => window.removeEventListener(PENDENCIES_CHANGED_EVENT, onChange);
   }, [enabled, refresh]);
 
-  return { count, countError: error, refresh };
+  return { count, countError: error, refresh, refreshCount: refresh };
 }

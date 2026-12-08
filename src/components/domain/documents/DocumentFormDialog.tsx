@@ -441,14 +441,12 @@ export function DocumentFormDialog({
           name="description"
           label="Descrição"
           type="textarea"
-          wide
           optionalMessage="Opcional."
         />
         <FormStageField<DocumentFormValues>
           name="notes"
           label="Observações"
           type="textarea"
-          wide
           optionalMessage="Opcional."
         />
       </FormStageBlock>
@@ -517,7 +515,7 @@ export function DocumentFormDialog({
                 />
                 <FormFieldValidationShell
                   label="Título"
-                  optionalMessage="Opcional: se vazio, usamos o nome do arquivo sem extensão."
+                  description="Opcional: se vazio, usamos o nome do arquivo sem extensão."
                   labelForControl={false}
                   renderControl={({ id, className, describedBy }) => (
                     <input

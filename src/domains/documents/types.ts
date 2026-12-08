@@ -54,12 +54,12 @@ export interface DocumentRecord {
   attendanceConfirmed?: boolean;
   pendingAttendance?: boolean;
   awarenessTotal?: number;
-  awarenessConfirmed?: number;
-  awarenessPending?: number;
-  awarenessIgnored?: number;
+  awarenessConfirmedCount?: number;
+  awarenessPendingCount?: number;
+  awarenessIgnoredCount?: number;
   attendanceTotal?: number;
-  attendanceConfirmed?: number;
-  attendancePending?: number;
+  attendanceConfirmedCount?: number;
+  attendancePendingCount?: number;
 }
 
 export interface DocumentRecipientNotificationRef {

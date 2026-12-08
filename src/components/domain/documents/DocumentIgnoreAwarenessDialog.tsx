@@ -98,7 +98,6 @@ export function DocumentIgnoreAwarenessDialog({
             name="justification"
             label="Justificativa"
             type="textarea"
-            wide
             infoMessage="Obrigatória. Explique por que a ciência não será exigida para este destinatário."
           />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

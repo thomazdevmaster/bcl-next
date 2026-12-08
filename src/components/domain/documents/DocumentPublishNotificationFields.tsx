@@ -233,7 +233,6 @@ export function DocumentPublishNotificationFields({
                 name="notificationBody"
                 label="Mensagem da notificação"
                 type="textarea"
-                wide
                 optionalMessage="Se vazio, usamos a descrição do documento."
               />
             </div>
