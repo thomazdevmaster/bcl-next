@@ -416,8 +416,10 @@ export function DocumentFormDialog({
               label="Categoria"
               value={field.value}
               onChange={field.onChange}
-              options={categoryOptions}
-              emptyLabel="Selecione…"
+              options={[
+                { value: "", label: "Selecione…", icon: "folder" },
+                ...categoryOptions,
+              ]}
               required
               invalid={Boolean(fieldState.error)}
               describedBy={
