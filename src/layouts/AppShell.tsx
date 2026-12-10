@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { RegistrationUpdateButton } from "@/components/auth/RegistrationUpdateButton";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
@@ -481,13 +481,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             className={`flex min-w-0 items-center gap-3 ${sidenavCollapsed ? "justify-center" : ""}`}
           >
-            <Image
-              src="/assets/logo.png"
-              alt="Banda Carmelitana"
-              className="h-12 w-12 shrink-0 rounded-full"
-              width={48}
-              height={48}
-            />
+            <BrandLogo size={48} priority emphasis />
             {!sidenavCollapsed ? (
               <div className="min-w-0">
                 <p className="truncate font-semibold leading-tight text-[var(--sidebar-fg)]">
@@ -699,10 +693,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 flex flex-col min-w-0">
         {!desktop && (
-          <header className="sticky top-0 z-50 flex items-center gap-2 px-4 h-14 bg-[var(--header-bg)] text-[var(--header-fg)]">
+          <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-[var(--app-bar-border)] bg-[var(--app-bar-bg)] px-4 text-[var(--app-bar-fg)]">
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--app-bar-fg)] hover:bg-[var(--app-bar-hover-bg)]"
               aria-label={moreOpen ? "Fechar menu" : "Abrir menu"}
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
@@ -731,14 +725,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onOpenInbox={openNotificationsInbox}
               />
             ) : null}
-            <div className="relative user-menu "
-            style={{
-              color: "var(--info)",
-            }}
-            >
+            <div className="relative user-menu">
               <button
                 type="button"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--app-bar-fg)] hover:bg-[var(--app-bar-hover-bg)]"
                 aria-label="Conta"
                 aria-expanded={userMenuOpen}
                 onClick={() => {
@@ -807,7 +797,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed top-0 left-0 bottom-0 w-[80%] max-w-[280px] z-[130] flex flex-col"
             style={{ backgroundColor: "var(--sidebar-bg)" }}
           >
-            <div className="flex items-center justify-between px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-[var(--header-fg)]">
+            <div className="flex items-center justify-between border-b border-[var(--sidebar-border)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-[var(--sidebar-fg)]">
               <span className="font-semibold">Menu</span>
               <button
                 type="button"

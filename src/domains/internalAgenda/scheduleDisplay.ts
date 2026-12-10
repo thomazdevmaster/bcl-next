@@ -118,13 +118,13 @@ export const internalAgendaWhenToneClass: Record<
   string
 > = {
   noDate: "text-[var(--muted)]",
-  past: "rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2 py-0.5 text-[var(--muted)] line-through decoration-[var(--muted)]",
+  past: "rounded-lg border border-[var(--border)] bg-[var(--card-secondary)] px-2 py-0.5 text-[var(--muted)] line-through decoration-[var(--muted)]",
   currentMonthDraft:
-    "rounded-lg border border-amber-500/50 bg-amber-500/10 px-2 py-0.5 font-medium text-amber-900 dark:text-amber-100",
+    "rounded-lg border px-2 py-0.5 font-medium border-[var(--agenda-when-draft-strong-border)] bg-[var(--agenda-when-draft-strong-bg)] text-[var(--agenda-when-draft-strong-fg)]",
   currentMonthPublished:
-    "rounded-lg border border-[var(--primary)]/40 bg-[var(--primary)]/10 px-2 py-0.5 font-semibold text-[var(--primary)]",
+    "rounded-lg border px-2 py-0.5 font-semibold border-[var(--agenda-when-published-strong-border)] bg-[var(--agenda-when-published-strong-bg)] text-[var(--agenda-when-published-strong-fg)]",
   futureDraft:
-    "rounded-lg border border-dashed border-amber-600/40 bg-amber-500/5 px-2 py-0.5 text-amber-950 dark:text-amber-50",
+    "rounded-lg border border-dashed px-2 py-0.5 border-[var(--agenda-when-draft-border)] bg-[var(--agenda-when-draft-bg)] text-[var(--agenda-when-draft-fg)]",
   futurePublished:
-    "rounded-lg border border-emerald-600/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-900 dark:text-emerald-100",
+    "rounded-lg border px-2 py-0.5 border-[var(--agenda-when-published-border)] bg-[var(--agenda-when-published-bg)] text-[var(--agenda-when-published-fg)]",
 };

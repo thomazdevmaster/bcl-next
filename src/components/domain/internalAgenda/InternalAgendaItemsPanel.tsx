@@ -173,7 +173,7 @@ export function InternalAgendaItemsPanel() {
             disabled={creating}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)] min-[960px]:inline-flex"
           >
-            <span className="material-symbols-outlined text-lg" aria-hidden>
+            <span className="material-icons text-lg" aria-hidden>
               add
             </span>
             {creating ? "Criando…" : "Novo item"}

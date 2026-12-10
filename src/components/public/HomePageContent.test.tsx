@@ -86,4 +86,28 @@ describe("HomePageContent", () => {
     expect(screen.queryByRole("heading", { name: "Rascunho interno" })).toBeNull();
     expect(screen.getByRole("heading", { level: 3, name: "Encontro antigo" })).toBeTruthy();
   });
+
+  it("hero actions use pill buttons without text underline on secondaries", () => {
+    const document = defaultHomepage();
+    document.sections = document.sections.map((section) =>
+      section.type === "hero"
+        ? section
+        : { ...section, enabled: false },
+    );
+
+    render(
+      <HomePageContent
+        document={document}
+        events={[]}
+        posts={[]}
+        feedStatus={{ events: "success", blog: "success" }}
+        isLoggedIn={false}
+        showEditorLink={false}
+      />,
+    );
+
+    const blogLink = screen.getByRole("link", { name: /Blog e galeria/i });
+    expect(blogLink.className).toContain("btn-outline-secondary");
+    expect(blogLink.className).toContain("no-underline");
+  });
 });

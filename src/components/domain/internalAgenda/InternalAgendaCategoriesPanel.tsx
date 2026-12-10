@@ -118,7 +118,7 @@ export function InternalAgendaCategoriesPanel() {
             onClick={openCreate}
             className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-medium text-[var(--primary-foreground)]"
           >
-            <span className="material-symbols-outlined text-lg" aria-hidden>
+            <span className="material-icons text-lg" aria-hidden>
               add
             </span>
             Nova categoria

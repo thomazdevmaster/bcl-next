@@ -60,8 +60,15 @@
   --shadow-soft: 0 10px 30px rgba(11, 28, 44, 0.404);
 
   --code-bg: #eef3f7;
+  /* Faixas editoriais (home, CTA) — podem permanecer escuras no tema claro. */
   --header-bg: var(--color-ink);
   --header-fg: var(--color-white);
+  /* Barra superior do app (mobile autenticado, portal público). */
+  --app-bar-bg: var(--card);
+  --app-bar-fg: var(--foreground);
+  --app-bar-muted: var(--muted);
+  --app-bar-border: var(--border);
+  --app-bar-hover-bg: var(--accent);
   --sidebar-bg: var(--card);
   --sidebar-fg: var(--foreground);
   --sidebar-muted: var(--muted);
@@ -72,6 +79,58 @@
   --sidebar-divider: var(--border);
   --nav-bg: var(--color-white);
   --nav-border: var(--border);
+
+  /* Hero da home (tema claro: faixa clara com tipografia ink) */
+  --hero-bg: linear-gradient(
+    145deg,
+    #d4f3f6 0%,
+    var(--color-mist) 38%,
+    var(--color-white) 100%
+  );
+  --hero-fg: var(--color-ink);
+  --hero-fg-muted: var(--color-ink-soft);
+  --hero-eyebrow: var(--home-accent-text);
+  --hero-image-overlay: color-mix(in srgb, var(--color-ink) 22%, transparent);
+  --hero-image-overlay-desktop-start: color-mix(
+    in srgb,
+    var(--color-white) 92%,
+    transparent
+  );
+  --hero-image-overlay-desktop-mid: color-mix(
+    in srgb,
+    var(--color-white) 62%,
+    transparent
+  );
+  --hero-copy-panel-bg: color-mix(in srgb, var(--color-white) 88%, transparent);
+  --hero-copy-panel-border: color-mix(
+    in srgb,
+    var(--border) 55%,
+    var(--color-brand) 18%
+  );
+  --hero-mobile-sheet-bg: var(--card);
+  --brand-logo-ring: color-mix(in srgb, var(--color-brand) 50%, var(--border));
+
+  /* Agenda interna — coluna “Quando” (contraste legível no tema claro) */
+  --agenda-when-draft-fg: #7c2d12;
+  --agenda-when-draft-bg: color-mix(in srgb, #ea580c 14%, var(--card));
+  --agenda-when-draft-border: color-mix(in srgb, #ea580c 48%, var(--border));
+  --agenda-when-draft-strong-fg: #78350f;
+  --agenda-when-draft-strong-bg: color-mix(in srgb, #f59e0b 24%, var(--card));
+  --agenda-when-draft-strong-border: color-mix(in srgb, #d97706 58%, var(--border));
+  --agenda-when-published-strong-fg: var(--home-accent-text);
+  --agenda-when-published-strong-bg: color-mix(
+    in srgb,
+    var(--color-brand) 14%,
+    var(--card)
+  );
+  --agenda-when-published-strong-border: color-mix(
+    in srgb,
+    var(--color-brand) 44%,
+    var(--border)
+  );
+  --agenda-when-published-fg: #065f46;
+  --agenda-when-published-bg: color-mix(in srgb, #10b981 12%, var(--card));
+  --agenda-when-published-border: color-mix(in srgb, #059669 38%, var(--border));
 
   /* Partitura (OSMD): sempre fundo de papel, independente do tema do app */
   --score-canvas: #eef3f7;
@@ -117,6 +176,11 @@
   --code-bg: #163044;
   --header-bg: #07131e;
   --header-fg: #e8f1f6;
+  --app-bar-bg: var(--card);
+  --app-bar-fg: var(--foreground);
+  --app-bar-muted: var(--muted);
+  --app-bar-border: var(--border);
+  --app-bar-hover-bg: var(--secondary);
   --sidebar-bg: var(--card);
   --sidebar-fg: var(--foreground);
   --sidebar-muted: var(--muted);
@@ -129,8 +193,49 @@
   --nav-border: #1c354a;
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
 
-  --score-canvas: #eef3f7;
-  --score-page: #ffffff;
-  --score-ink: #0b1c2c;
-  --score-muted: #5b6b7c;
+  --hero-bg: linear-gradient(145deg, #07131e 0%, #0b1c2c 50%, #12313a 100%);
+  --hero-fg: #e8f1f6;
+  --hero-fg-muted: #b8c9d4;
+  --hero-eyebrow: var(--color-brand);
+  --hero-image-overlay: color-mix(in srgb, var(--color-ink) 64%, transparent);
+  --hero-image-overlay-desktop-start: color-mix(
+    in srgb,
+    var(--color-ink) 95%,
+    transparent
+  );
+  --hero-image-overlay-desktop-mid: color-mix(
+    in srgb,
+    var(--color-ink) 72%,
+    transparent
+  );
+  --hero-copy-panel-bg: color-mix(in srgb, var(--color-ink) 48%, transparent);
+  --hero-copy-panel-border: color-mix(in srgb, var(--border) 85%, transparent);
+  --hero-mobile-sheet-bg: transparent;
+  --brand-logo-ring: color-mix(in srgb, var(--color-brand) 35%, var(--border));
+
+  --agenda-when-draft-fg: #fde68a;
+  --agenda-when-draft-bg: color-mix(in srgb, #f59e0b 16%, var(--card));
+  --agenda-when-draft-border: color-mix(in srgb, #fbbf24 42%, var(--border));
+  --agenda-when-draft-strong-fg: #fef3c7;
+  --agenda-when-draft-strong-bg: color-mix(in srgb, #f59e0b 22%, var(--card));
+  --agenda-when-draft-strong-border: color-mix(in srgb, #fbbf24 50%, var(--border));
+  --agenda-when-published-strong-fg: var(--color-brand);
+  --agenda-when-published-strong-bg: color-mix(
+    in srgb,
+    var(--color-brand) 16%,
+    var(--card)
+  );
+  --agenda-when-published-strong-border: color-mix(
+    in srgb,
+    var(--color-brand) 40%,
+    var(--border)
+  );
+  --agenda-when-published-fg: #6ee7b7;
+  --agenda-when-published-bg: color-mix(in srgb, #10b981 14%, var(--card));
+  --agenda-when-published-border: color-mix(in srgb, #34d399 36%, var(--border));
+
+  --score-canvas: #102030;
+  --score-page: #0f2233;
+  --score-ink: #e8f1f6;
+  --score-muted: #8aa0b2;
 }

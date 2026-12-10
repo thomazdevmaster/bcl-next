@@ -1,7 +1,7 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
+import { BrandLogo } from '@/components/shared/BrandLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { PUBLIC_NAV } from '@/core/navigation/menus';
@@ -31,13 +31,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--background)] text-[var(--foreground)]">
-      <header className="sticky top-0 z-50 border-b border-[var(--sidebar-border)] bg-[var(--header-bg)] text-[var(--header-fg)] pt-[env(safe-area-inset-top)]">
+      <header className="sticky top-0 z-50 border-b border-[var(--app-bar-border)] bg-[var(--app-bar-bg)] text-[var(--app-bar-fg)] pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
           <Link
             href="/"
-            className="flex min-w-0 flex-1 items-center gap-2.5 text-[var(--header-fg)] no-underline hover:text-[var(--header-fg)] hover:no-underline hover:opacity-100 md:flex-none"
+            className="flex min-w-0 flex-1 items-center gap-2.5 text-[var(--app-bar-fg)] no-underline hover:text-[var(--app-bar-fg)] hover:no-underline hover:opacity-100 md:flex-none"
           >
-            <Image src="/assets/logo.png" alt="" width={306} height={270} className="h-10 w-10 shrink-0 object-contain" />
+            <BrandLogo size={40} priority emphasis />
             <span className="truncate text-sm font-semibold tracking-tight sm:text-base">Banda Carmelitana</span>
           </Link>
 
@@ -49,7 +49,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 className={`inline-flex min-h-11 items-center rounded-full px-3 text-sm no-underline hover:no-underline hover:opacity-100 ${
                   isActive(item.href)
                     ? 'bg-[var(--color-brand)] text-[var(--color-ink)] hover:bg-[var(--color-brand-strong)] hover:text-[var(--color-ink)]'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                    : 'text-[var(--app-bar-muted)] hover:bg-[var(--app-bar-hover-bg)] hover:text-[var(--app-bar-fg)]'
                 }`}
               >
                 {item.label}
@@ -67,7 +67,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
           <button
             type="button"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white md:hidden"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[var(--app-bar-fg)] hover:bg-[var(--app-bar-hover-bg)] md:hidden"
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -91,13 +91,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
       <nav
         id={menuId}
-        className={`fixed top-0 right-0 z-[90] flex h-[100dvh] w-[min(88vw,20rem)] flex-col bg-[var(--header-bg)] text-[var(--header-fg)] shadow-[var(--shadow-soft)] transition-transform duration-200 md:hidden ${
+        className={`fixed top-0 right-0 z-[90] flex h-[100dvh] w-[min(88vw,20rem)] flex-col bg-[var(--app-bar-bg)] text-[var(--app-bar-fg)] shadow-[var(--shadow-soft)] transition-transform duration-200 md:hidden ${
           menuOpen ? 'translate-x-0' : 'pointer-events-none translate-x-full'
         }`}
         aria-label="Menu do portal"
         aria-hidden={!menuOpen}
       >
-        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4 pt-[env(safe-area-inset-top)]">
+        <div className="flex h-16 items-center justify-between border-b border-[var(--app-bar-border)] px-4 pt-[env(safe-area-inset-top)]">
           <span className="font-semibold">Menu</span>
           <button
             type="button"
@@ -118,7 +118,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
               className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-base no-underline hover:no-underline hover:opacity-100 ${
                 isActive(item.href)
                   ? 'bg-[var(--color-brand)] font-semibold text-[var(--color-ink)] hover:bg-[var(--color-brand-strong)] hover:text-[var(--color-ink)]'
-                  : 'text-white/90 hover:bg-white/10 hover:text-white'
+                  : 'text-[var(--app-bar-muted)] hover:bg-[var(--app-bar-hover-bg)] hover:text-[var(--app-bar-fg)]'
               }`}
               onClick={() => setOpenOnPath(null)}
             >
@@ -129,7 +129,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </div>
-        <div className="border-t border-white/10 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <div className="border-t border-[var(--app-bar-border)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button type="button" className="btn-primary min-h-12 w-full text-[var(--color-ink)] hover:text-[var(--color-ink)] hover:opacity-100" onClick={() => router.push('/login')}>
             Entrar na área interna
           </button>

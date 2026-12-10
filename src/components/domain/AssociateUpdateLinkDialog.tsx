@@ -282,7 +282,7 @@ export function AssociateUpdateLinkDialog({
                     className="btn-primary inline-flex min-h-11 items-center justify-center gap-2 px-4"
                     aria-label="Abrir WhatsApp com a mensagem pronta"
                   >
-                    <span className="material-symbols-outlined text-xl" aria-hidden>
+                    <span className="material-icons text-xl" aria-hidden>
                       chat
                     </span>
                     Abrir no WhatsApp

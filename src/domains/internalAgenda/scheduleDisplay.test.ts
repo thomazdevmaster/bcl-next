@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   internalAgendaWhenDisplay,
   formatInternalAgendaWhen,
+  internalAgendaWhenToneClass,
 } from "./scheduleDisplay";
 
 describe("formatInternalAgendaWhen", () => {
@@ -34,5 +35,17 @@ describe("internalAgendaWhenDisplay", () => {
       new Date("2026-12-10T12:00:00.000Z"),
     );
     expect(display.tone).toBe("currentMonthPublished");
+  });
+
+  it("uses theme tokens for draft date contrast in the table", () => {
+    expect(internalAgendaWhenToneClass.currentMonthDraft).toContain(
+      "--agenda-when-draft-strong-fg",
+    );
+    expect(internalAgendaWhenToneClass.futureDraft).toContain(
+      "--agenda-when-draft-fg",
+    );
+    expect(internalAgendaWhenToneClass.currentMonthPublished).toContain(
+      "--agenda-when-published-strong-fg",
+    );
   });
 });
