@@ -5,8 +5,10 @@ import type { Presentation } from "@/domains/presentations/types";
 import {
   formatPresentationWhen,
   presentationDateParts,
+  presentationIsParticipantOnly,
 } from "@/lib/publicPortal";
 
+import { CancelledPresentationBadge } from "./CancelledPresentationBadge";
 import { CompactPresentationEventCard } from "./CompactPresentationEventCard";
 import { PresentationTypeBadge } from "./PresentationTypeBadge";
 
@@ -15,6 +17,8 @@ interface PresentationEventCardProps {
   compact?: boolean;
   featured?: boolean;
   layout?: "default" | "home";
+  /** Substitui o link padrão “Ver detalhes” (ex.: prévia com ?voltar= na gestão). */
+  detailsHref?: string;
 }
 
 export function PresentationEventCard({
@@ -22,6 +26,7 @@ export function PresentationEventCard({
   compact = false,
   featured = false,
   layout = "default",
+  detailsHref,
 }: PresentationEventCardProps) {
   if (compact && featured && layout === "home") {
     return <HomeFeaturedEventCard event={event} />;
@@ -31,7 +36,7 @@ export function PresentationEventCard({
     return <CompactPresentationEventCard event={event} layout={layout} />;
   }
 
-  return <FullPresentationEventCard event={event} />;
+  return <FullPresentationEventCard event={event} detailsHref={detailsHref} />;
 }
 
 function HomeFeaturedEventCard({ event }: { event: Presentation }) {
@@ -74,8 +79,9 @@ function HomeFeaturedEventCard({ event }: { event: Presentation }) {
           {event.title}
         </h3>
         <p className="mt-2 text-base text-[var(--muted)]">{event.venue}</p>
-        <div className="mt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <PresentationTypeBadge eventType={event.eventType} />
+          <CancelledPresentationBadge event={event} />
         </div>
         <span className="mt-6 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[var(--color-brand-strong)]">
           Ver na agenda
@@ -91,7 +97,15 @@ function HomeFeaturedEventCard({ event }: { event: Presentation }) {
   );
 }
 
-function FullPresentationEventCard({ event }: { event: Presentation }) {
+function FullPresentationEventCard({
+  event,
+  detailsHref: detailsHrefProp,
+}: {
+  event: Presentation;
+  detailsHref?: string;
+}) {
+  const detailsHref = detailsHrefProp ?? `/agenda/${event.id}`;
+
   return (
     <article className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)]">
       {event.coverUrl ? (
@@ -119,10 +133,19 @@ function FullPresentationEventCard({ event }: { event: Presentation }) {
           </p>
         ) : null}
         <div className="mt-4 flex flex-col items-start gap-3">
-          <PresentationTypeBadge eventType={event.eventType} />
+          <div className="flex flex-wrap items-center gap-2">
+            <PresentationTypeBadge eventType={event.eventType} />
+            <CancelledPresentationBadge event={event} />
+            {presentationIsParticipantOnly(event) ? (
+              <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                Interno
+              </span>
+            ) : null}
+          </div>
           <Link
-            href={`/agenda/${event.id}`}
+            href={detailsHref}
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
+            aria-disabled={event.id <= 0 && !detailsHrefProp ? true : undefined}
           >
             Ver detalhes
             <span className="material-icons text-base" aria-hidden>

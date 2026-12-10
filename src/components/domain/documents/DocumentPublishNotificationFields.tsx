@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
@@ -9,16 +9,10 @@ import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
 import { listAssociateCategories } from "@/domains/associates/api";
 import { listRoleOptions } from "@/domains/roles/api";
-import { previewDocumentAudience } from "@/domains/documents/api";
-import {
-  toDocumentPublishPayload,
-  type DocumentPublishFormValues,
-} from "@/domains/documents/schemas/documentPublish.schema";
+import type { DocumentPublishFormValues } from "@/domains/documents/schemas/documentPublish.schema";
 import type { Person } from "@/domains/people/types";
 import { personFullName } from "@/domains/people/types";
 import { apiFetch } from "@/lib/api";
-import { userFacingError } from "@/lib/userMessages";
-
 import {
   buildDocumentNotifyAudienceProfileOptions,
   mergeDocumentAudienceProfileSelection,
@@ -29,23 +23,23 @@ export function DocumentPublishNotificationFields({
   mode = "publish",
   documentId,
   audienceOnly = false,
-  previewAudienceFn = previewDocumentAudience,
   notificationEntityLabel = "documento",
+  audienceHeadingTitle,
+  audienceHeadingDescription,
+  showAudienceSendNotificationToggle = false,
 }: {
   mode?: "publish" | "notify";
   documentId?: number | null;
   /** Enquetes e outros avisos sem ciência/presença. */
   audienceOnly?: boolean;
-  previewAudienceFn?: (
-    audience: ReturnType<typeof toDocumentPublishPayload>["audience"],
-  ) => Promise<{ recipientCount: number }>;
   notificationEntityLabel?: string;
+  audienceHeadingTitle?: string;
+  audienceHeadingDescription?: string;
+  /** Em modo audiência, exibe opção de não enviar notificação ao convidar. */
+  showAudienceSendNotificationToggle?: boolean;
 }) {
   const isNotify = mode === "notify";
   const form = useFormContext<DocumentPublishFormValues>();
-  const [previewCount, setPreviewCount] = useState<number | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-  const [previewPending, setPreviewPending] = useState(false);
   const [accounts, setAccounts] = useState<
     { value: string; label: string; icon: string }[]
   >([]);
@@ -59,12 +53,6 @@ export function DocumentPublishNotificationFields({
   const [rolesError, setRolesError] = useState<string | null>(null);
 
   const sendNotification = form.watch("sendNotification");
-  const watchedAudience = form.watch([
-    "roleKeys",
-    "userIds",
-    "boardMembers",
-    "associateCategoryIds",
-  ]);
   const selectedRoles = form.watch("roleKeys");
   const boardMembers = form.watch("boardMembers");
   const audienceProfiles = mergeDocumentAudienceProfileSelection(
@@ -139,37 +127,6 @@ export function DocumentPublishNotificationFields({
     };
   }, [documentId]);
 
-  const refreshPreview = useCallback(async () => {
-    if (!sendNotification && !isNotify) {
-      setPreviewCount(null);
-      setPreviewError(null);
-      return;
-    }
-    const values = form.getValues();
-    const payload = toDocumentPublishPayload(values);
-    setPreviewPending(true);
-    setPreviewError(null);
-    try {
-      const result = await previewAudienceFn(payload.audience);
-      setPreviewCount(result.recipientCount);
-    } catch (caught) {
-      setPreviewCount(null);
-      setPreviewError(
-        userFacingError(caught, "Não foi possível calcular os destinatários."),
-      );
-    } finally {
-      setPreviewPending(false);
-    }
-  }, [form, isNotify, previewAudienceFn, sendNotification]);
-
-  useEffect(() => {
-    if (!sendNotification && !isNotify) return;
-    const handle = window.setTimeout(() => {
-      void refreshPreview();
-    }, 400);
-    return () => window.clearTimeout(handle);
-  }, [isNotify, sendNotification, watchedAudience, refreshPreview]);
-
   return (
     <div className="space-y-8 p-4 sm:p-6">
       {!audienceOnly ? (
@@ -204,11 +161,27 @@ export function DocumentPublishNotificationFields({
       ) : null}
 
       <FormStageBlock
-        title="Notificação"
-        description="Quem recebe o aviso no portal e o texto exibido na central de notificações."
+        title={audienceOnly ? (audienceHeadingTitle ?? "Audiência") : "Notificação"}
+        description={
+          audienceOnly
+            ? (audienceHeadingDescription ??
+              "Quem poderá votar nas perguntas deste evento.")
+            : "Quem recebe o aviso no portal e o texto exibido na central de notificações."
+        }
         surface="plain"
       >
-        {!isNotify ? (
+        {audienceOnly && showAudienceSendNotificationToggle ? (
+          <IconCheckbox
+            name="sendNotification"
+            label="Enviar notificação ao convidar"
+            icon="notifications"
+            checked={sendNotification}
+            onChange={(value) => {
+              form.setValue("sendNotification", value, { shouldTouch: true });
+            }}
+          />
+        ) : null}
+        {!audienceOnly && !isNotify ? (
           <IconCheckbox
             name="sendNotification"
             label="Enviar notificação aos destinatários"
@@ -224,34 +197,45 @@ export function DocumentPublishNotificationFields({
               }
             }}
           />
-        ) : (
+        ) : null}
+        {!audienceOnly && isNotify ? (
           <p className="text-sm text-[var(--muted)]">
             Será criada uma nova notificação no portal; destinatários anteriores
             não são avisados de novo, a menos que façam parte desta audiência.
           </p>
-        )}
-        {sendNotification || isNotify ? (
+        ) : null}
+        {sendNotification || isNotify || audienceOnly ? (
           <div className="flex flex-col gap-6">
-            <div className="flex flex-col gap-4">
-              <FormStageField<DocumentPublishFormValues>
-                name="notificationTitle"
-                label="Título da notificação"
-                type="text"
-                maxLength={120}
-                optionalMessage={`Se vazio, usamos o título do ${notificationEntityLabel}.`}
-              />
-              <FormStageField<DocumentPublishFormValues>
-                name="notificationBody"
-                label="Mensagem da notificação"
-                type="textarea"
-                optionalMessage={`Se vazio, usamos o texto principal do ${notificationEntityLabel}.`}
-              />
-            </div>
+            {!audienceOnly ? (
+              <div className="flex flex-col gap-4">
+                <FormStageField<DocumentPublishFormValues>
+                  name="notificationTitle"
+                  label="Título da notificação"
+                  type="text"
+                  maxLength={120}
+                  optionalMessage={`Se vazio, usamos o título do ${notificationEntityLabel}.`}
+                />
+                <FormStageField<DocumentPublishFormValues>
+                  name="notificationBody"
+                  label="Mensagem da notificação"
+                  type="textarea"
+                  optionalMessage={`Se vazio, usamos o texto principal do ${notificationEntityLabel}.`}
+                />
+              </div>
+            ) : null}
 
-            <div className="flex flex-col gap-5 border-t border-[var(--border)] pt-5">
-              <p className="text-sm font-semibold text-[var(--foreground)]">
-                Audiência
-              </p>
+            <div
+              className={
+                audienceOnly
+                  ? "flex flex-col gap-5"
+                  : "flex flex-col gap-5 border-t border-[var(--border)] pt-5"
+              }
+            >
+              {!audienceOnly ? (
+                <p className="text-sm font-semibold text-[var(--foreground)]">
+                  Audiência
+                </p>
+              ) : null}
               <p className="-mt-3 text-sm text-[var(--muted)]">
                 Combine papéis de conta, categorias de associado e pessoas.
                 Pelo menos um filtro é obrigatório.
@@ -381,19 +365,6 @@ export function DocumentPublishNotificationFields({
                   }
                 />
               </fieldset>
-
-              <p
-                className="rounded-xl bg-[var(--muted)]/10 px-3 py-2.5 text-sm text-[var(--muted)]"
-                aria-live="polite"
-              >
-                {previewPending
-                  ? "Calculando destinatários…"
-                  : previewError
-                    ? previewError
-                    : previewCount != null
-                      ? `${previewCount} destinatário(s) (sem contar você).`
-                      : "Ajuste a audiência para ver a estimativa."}
-              </p>
             </div>
           </div>
         ) : (

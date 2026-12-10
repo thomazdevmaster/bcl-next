@@ -4,6 +4,26 @@ import { resolveNotificationLink } from "./links";
 import type { NotificationItem } from "./types";
 
 describe("resolveNotificationLink", () => {
+  it("opens poll result notifications on vote page", () => {
+    const item: NotificationItem = {
+      id: 11,
+      type: "poll_results_available",
+      title: "Resultados",
+      body: "Confira.",
+      targetUrl: "/enquetes/8",
+      payload: { pollId: 8 },
+      actorUserId: 1,
+      createdAt: "2026-12-08T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/enquetes/8",
+      external: false,
+    });
+  });
+
   it("opens poll notifications on vote page", () => {
     const item: NotificationItem = {
       id: 10,
@@ -59,7 +79,7 @@ describe("resolveNotificationLink", () => {
     };
 
     expect(resolveNotificationLink(item)).toEqual({
-      href: "/gestao/agenda?evento=concerto%2F12&modo=editar",
+      href: "/agenda/concerto%2F12",
       external: false,
     });
   });

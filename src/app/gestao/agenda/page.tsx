@@ -1,5 +1,5 @@
-import { PresentationManagementWorkspace } from "@/components/domain/PresentationManagementWorkspace";
+import { redirect } from "next/navigation";
 
 export default function AgendaGestaoPage() {
-  return <PresentationManagementWorkspace />;
+  redirect("/gestao/secretaria/agenda-interna");
 }

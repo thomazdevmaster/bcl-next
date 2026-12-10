@@ -23,6 +23,13 @@ export type DocumentStatus =
 
 export type DocumentSource = "upload" | "generated";
 
+export type DocumentAudienceSnapshot = {
+  roleKeys: string[];
+  userIds: number[];
+  boardMembers: boolean;
+  associateCategoryIds: number[];
+};
+
 export interface DocumentRecord {
   id: number;
   title: string;
@@ -48,6 +55,8 @@ export interface DocumentRecord {
   publishedAt?: string | null;
   notificationId?: number | null;
   recipientCount?: number | null;
+  internalAgendaItemId?: number | null;
+  audience?: DocumentAudienceSnapshot;
   aware?: boolean;
   awarenessIgnored?: boolean;
   pendingAwareness?: boolean;

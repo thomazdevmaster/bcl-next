@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
@@ -245,6 +246,7 @@ export function DocumentsPanel() {
                   <th className="px-4 py-3 font-semibold">Status</th>
                   <th className="px-4 py-3 font-semibold">Arquivo</th>
                   <th className="px-4 py-3 font-semibold">Tipo</th>
+                  <th className="px-4 py-3 font-semibold">Agenda interna</th>
                   <th className="px-4 py-3 font-semibold">Atualizado</th>
                   <th className="px-4 py-3 text-center font-semibold">Ações</th>
                 </tr>
@@ -265,6 +267,18 @@ export function DocumentsPanel() {
                     </td>
                     <td className="px-4 py-3 font-medium uppercase tracking-wide text-[var(--muted)]">
                       {documentFileTypeLabel(record)}
+                    </td>
+                    <td className="px-4 py-3">
+                      {record.internalAgendaItemId ? (
+                        <Link
+                          href={`/gestao/secretaria/agenda-interna/${record.internalAgendaItemId}`}
+                          className="text-[var(--primary)] underline-offset-2 hover:underline"
+                        >
+                          Item #{record.internalAgendaItemId}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {formatDate(record.updatedAt)}

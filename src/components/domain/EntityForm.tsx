@@ -45,7 +45,7 @@ import { formatPhoneNumber } from "@/domains/people/formatting";
 import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { expandStageFieldNames } from "@/domains/people/structuredAddress";
 import { youtubeEmbedUrl, youtubeWatchUrl } from "@/domains/songs/youtube";
-import { uploadMediaFile } from "@/lib/uploadMedia";
+import { AssetUrlControl } from "@/components/forms/AssetUrlControl";
 import { userFacingError } from "@/lib/userMessages";
 import { prepareMusicXmlUpload } from "./prepareMusicXmlUpload";
 import { SongGenreField } from "./SongGenreField";
@@ -993,90 +993,6 @@ function ControlledCrudField({
         );
       }}
     />
-  );
-}
-
-function AssetUrlControl({
-  id,
-  describedBy,
-  invalid,
-  className,
-  value,
-  accept,
-  placeholder,
-  disabled,
-  onBlur,
-  onChange,
-  onUploadError,
-}: {
-  id: string;
-  describedBy?: string;
-  invalid?: boolean;
-  className: string;
-  value: string;
-  accept: string;
-  placeholder?: string;
-  disabled: boolean;
-  onBlur: () => void;
-  onChange: (value: string) => void;
-  onUploadError: (message: string) => void;
-}) {
-  const [uploading, setUploading] = useState(false);
-  const fileInputId = `${id}-file`;
-
-  return (
-    <div className="space-y-2">
-      <input
-        id={id}
-        type="text"
-        value={value}
-        readOnly={disabled}
-        placeholder={placeholder}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        className={className}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {!disabled ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            id={fileInputId}
-            type="file"
-            accept={accept}
-            className="sr-only"
-            disabled={uploading}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (!file) return;
-              setUploading(true);
-              uploadMediaFile(file)
-                .then((url) => onChange(url))
-                .catch((reason: unknown) => {
-                  onUploadError(userFacingError(reason));
-                })
-                .finally(() => setUploading(false));
-            }}
-          />
-          <button
-            type="button"
-            disabled={uploading}
-            className={`btn-outline-primary inline-flex min-h-11 items-center px-4 text-sm ${buttonMotion}`}
-            onClick={() => document.getElementById(fileInputId)?.click()}
-          >
-            {uploading ? (
-              <MusicLoader compact label="Enviando…" />
-            ) : (
-              "Enviar arquivo"
-            )}
-          </button>
-          <span className="text-sm text-[var(--muted)]">
-            ou cole o endereço no campo acima
-          </span>
-        </div>
-      ) : null}
-    </div>
   );
 }
 

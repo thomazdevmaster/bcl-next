@@ -32,6 +32,12 @@ const LINK_ICONS = ["event", "article", "info"] as const;
 const sectionClass = "mb-[42px] md:mb-16";
 const fullWidthSectionClass = `${sectionClass} min-[961px]:col-span-full`;
 
+const heroActionPrimaryClass =
+  "btn-primary inline-flex min-h-11 w-full items-center justify-center gap-2 px-[18px] text-sm font-semibold text-[var(--color-ink)] no-underline hover:no-underline min-[701px]:w-auto min-[701px]:flex-[0_1_auto] min-[701px]:text-[0.875rem]";
+
+const heroActionSecondaryClass =
+  "btn-outline-secondary inline-flex min-h-11 w-full items-center justify-center gap-2 px-4 text-sm font-semibold no-underline hover:no-underline min-[701px]:w-auto min-[701px]:flex-[0_1_auto] bg-[color-mix(in_srgb,var(--card)_82%,transparent)] backdrop-blur-[2px] min-[701px]:bg-[color-mix(in_srgb,var(--card)_70%,transparent)]";
+
 export function HomePageContent({
   document,
   events,
@@ -124,44 +130,52 @@ function HomeSectionBlock({
       <section
         id="portal-home-hero"
         data-home-section="hero"
-        className="relative mb-[42px] flex w-full min-h-0 flex-col items-stretch overflow-hidden bg-[var(--header-bg)] transition-opacity duration-300 [html.portal-intro-pending_&]:pointer-events-none [html.portal-intro-pending_&]:opacity-0 [html.portal-intro-active_&]:pointer-events-none [html.portal-intro-active_&]:opacity-0 min-[701px]:min-h-[400px] min-[701px]:flex-row min-[701px]:items-center min-[961px]:min-h-[430px]"
+        className="relative mb-[42px] w-full overflow-hidden border-b border-[var(--border)] transition-opacity duration-300 [html.portal-intro-pending_&]:pointer-events-none [html.portal-intro-pending_&]:opacity-0 [html.portal-intro-active_&]:pointer-events-none [html.portal-intro-active_&]:opacity-0 max-[700px]:flex max-[700px]:min-h-0 max-[700px]:flex-col max-[700px]:items-stretch min-[701px]:min-h-[min(430px,52vh)] min-[701px]:border-b-0"
+        style={{ background: "var(--hero-bg)" }}
       >
         <div
           data-home-image="true"
-          className="relative order-first min-h-[250px] w-full shrink-0 overflow-hidden bg-[var(--header-bg)] min-[701px]:absolute min-[701px]:inset-0 min-[701px]:min-h-0 min-[701px]:opacity-50"
+          className="relative order-first min-h-[220px] w-full shrink-0 overflow-hidden rounded-b-[var(--radius)] max-[700px]:block min-[701px]:absolute min-[701px]:inset-0 min-[701px]:min-h-0 min-[701px]:rounded-none"
         >
           <Image
             src={section.imageUrl}
             alt=""
             fill
-            className="object-cover"
+            className="object-cover min-[701px]:object-[center_28%]"
             priority
-            sizes="(max-width: 700px) 100vw, 42vw"
+            sizes="(max-width: 700px) 100vw, 58vw"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[color-mix(in_srgb,var(--header-bg)_64%,transparent)] to-transparent min-[701px]:bg-gradient-to-r min-[701px]:from-[color-mix(in_srgb,var(--header-bg)_95%,transparent)] min-[701px]:via-[color-mix(in_srgb,var(--header-bg)_72%,transparent)] min-[701px]:to-transparent" />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-[var(--hero-image-overlay)] to-transparent min-[701px]:bg-gradient-to-r min-[701px]:from-[var(--hero-image-overlay-desktop-start)] min-[701px]:via-[var(--hero-image-overlay-desktop-mid)] min-[701px]:to-[color-mix(in_srgb,var(--color-ink)_12%,transparent)]"
+          />
         </div>
-        <div
-          data-home-copy="true"
-          className="relative z-[1] flex w-full max-w-none flex-col items-start justify-center px-5 py-[22px] min-[701px]:px-7 min-[701px]:py-16 min-[961px]:px-[max(2rem,calc((100%_-_72rem)/2))]"
-        >
+        <div className="relative z-[1] mx-auto flex w-full max-w-[1320px] flex-col max-[700px]:contents min-[701px]:min-h-[min(430px,52vh)] min-[701px]:justify-center min-[701px]:px-7 min-[961px]:px-8">
+          <div
+            data-home-copy="true"
+            className="relative flex w-full max-w-none flex-col items-start justify-center rounded-t-[calc(var(--radius)+2px)] bg-[var(--hero-mobile-sheet-bg)] px-5 py-6 shadow-[0_-10px_32px_rgba(11,28,44,0.07)] max-[700px]:-mt-3 min-[701px]:max-w-[min(34rem,52%)] min-[701px]:rounded-none min-[701px]:bg-transparent min-[701px]:px-0 min-[701px]:py-14 min-[701px]:shadow-none min-[961px]:max-w-[36rem] min-[961px]:py-16"
+          >
+          <span
+            className="mb-2 block h-1 w-10 rounded-full bg-[var(--color-brand)] max-[700px]:block min-[701px]:mb-3 min-[701px]:h-0.5 min-[701px]:w-12"
+            aria-hidden
+          />
           <p
             data-home-eyebrow="true"
-            className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--header-fg)]"
+            className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-[var(--hero-eyebrow)]"
           >
             {section.eyebrow}
           </p>
-          <h1 className="mt-2 max-w-[30ch] text-[clamp(2rem,8vw,2.65rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[var(--header-fg)] min-[701px]:mt-3 min-[701px]:text-[clamp(2.25rem,4.5vw,3.5rem)] min-[701px]:font-extrabold">
+          <h1 className="mt-2 max-w-[30ch] text-[clamp(2rem,8vw,2.65rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[var(--hero-fg)] min-[701px]:mt-3 min-[701px]:text-[clamp(2.25rem,4.5vw,3.5rem)] min-[701px]:font-extrabold">
             {section.title}
           </h1>
           <p
             data-home-subtitle="true"
-            className="mt-3 max-w-[52ch] text-[0.9375rem] leading-[1.65] text-[var(--header-fg)] min-[701px]:mt-4 min-[701px]:text-base"
+            className="mt-3 max-w-[52ch] text-[0.9375rem] leading-[1.65] text-[var(--hero-fg-muted)] min-[701px]:mt-4 min-[701px]:text-base"
           >
             {section.subtitle}
           </p>
           <div
             data-home-actions="true"
-            className="mt-[17px] grid w-full gap-1 min-[701px]:mt-6 min-[701px]:flex min-[701px]:w-auto min-[701px]:flex-wrap min-[701px]:gap-x-4 min-[701px]:gap-y-2"
+            className="mt-[17px] flex w-full flex-col gap-2 min-[701px]:mt-6 min-[701px]:max-w-[40rem] min-[701px]:flex-row min-[701px]:flex-wrap min-[701px]:gap-2.5"
           >
             {section.links.map((link, index) =>
               link.label.trim() ? (
@@ -170,8 +184,8 @@ function HomeSectionBlock({
                   href={link.href}
                   className={
                     index === primaryIndex
-                      ? "btn-primary inline-flex min-h-11 items-center justify-center gap-2 px-[18px] text-sm font-semibold text-[var(--color-ink)] min-[701px]:text-[0.875rem]"
-                      : "inline-flex min-h-11 items-center justify-start gap-2 rounded-[var(--radius)] px-2 text-sm font-semibold text-[var(--header-fg)] underline decoration-1 underline-offset-4 min-[701px]:justify-center"
+                      ? heroActionPrimaryClass
+                      : heroActionSecondaryClass
                   }
                   data-home-primary={
                     index === primaryIndex ? "true" : undefined
@@ -180,21 +194,22 @@ function HomeSectionBlock({
                   <span className="material-icons text-lg" aria-hidden>
                     {LINK_ICONS[index] ?? "arrow_forward"}
                   </span>
-                  {link.label}
+                  <span>{link.label}</span>
                 </Link>
               ) : null,
             )}
             {showDonationLink ? (
               <Link
                 href="#apoie-a-banda"
-                className="inline-flex min-h-11 items-center justify-start gap-2 rounded-[var(--radius)] px-2 text-sm font-semibold text-[var(--header-fg)] underline decoration-1 underline-offset-4 min-[701px]:justify-center"
+                className={heroActionSecondaryClass}
               >
                 <span className="material-icons text-lg" aria-hidden>
                   favorite
                 </span>
-                Apoie a banda
+                <span>Apoie a banda</span>
               </Link>
             ) : null}
+          </div>
           </div>
         </div>
       </section>

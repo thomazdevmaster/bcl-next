@@ -17,6 +17,7 @@ export type DocumentListFilters = {
   status?: DocumentStatus | null;
   from?: string;
   to?: string;
+  internalAgendaItemId?: number | null;
 };
 
 function filtersQuery(filters: DocumentListFilters): string {
@@ -32,6 +33,9 @@ function filtersQuery(filters: DocumentListFilters): string {
   }
   if (filters.to?.trim()) {
     params.set("to", filters.to.trim());
+  }
+  if (filters.internalAgendaItemId) {
+    params.set("internalAgendaItemId", String(filters.internalAgendaItemId));
   }
   const query = params.toString();
   return query ? `?${query}` : "";
@@ -162,16 +166,38 @@ export function previewDocumentAudience(
   });
 }
 
+export function updateDocumentDraftPublication(
+  id: number,
+  payload: DocumentPublishPayload,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
+      notificationTitle: payload.notificationTitle,
+      notificationBody: payload.notificationBody,
+      requiresAwareness: payload.requiresAwareness,
+      requiresAttendance: payload.requiresAttendance,
+      awarenessDeadline: payload.awarenessDeadline,
+      sendNotification: false,
+      audience: payload.audience,
+    }),
+  });
+}
+
 export function saveDocument(
   values: DocumentFormValues,
   editing: DocumentRecord | null,
+  options?: { internalAgendaItemId?: number },
 ): Promise<DocumentRecord> {
-  const payload = {
+  const payload: Record<string, unknown> = {
     title: values.title,
     categoryId: Number(values.categoryId),
     description: values.description.trim() || undefined,
     notes: values.notes.trim() || undefined,
   };
+  if (options?.internalAgendaItemId) {
+    payload.internalAgendaItemId = options.internalAgendaItemId;
+  }
   return editing
     ? apiFetch<DocumentRecord>(`/documents/${editing.id}`, {
         method: "PUT",
@@ -190,7 +216,9 @@ export function deleteDocument(id: number): Promise<void> {
 export async function uploadDocument(
   file: File,
   categoryId: number,
-  meta?: Partial<Pick<DocumentFormValues, "title" | "description" | "notes">>,
+  meta?: Partial<Pick<DocumentFormValues, "title" | "description" | "notes">> & {
+    internalAgendaItemId?: number;
+  },
 ): Promise<DocumentRecord> {
   const headers = apiAuthHeaders();
   headers.delete("Content-Type");
@@ -200,6 +228,9 @@ export async function uploadDocument(
   if (meta?.title?.trim()) body.append("title", meta.title.trim());
   if (meta?.description?.trim()) body.append("description", meta.description.trim());
   if (meta?.notes?.trim()) body.append("notes", meta.notes.trim());
+  if (meta?.internalAgendaItemId) {
+    body.append("internalAgendaItemId", String(meta.internalAgendaItemId));
+  }
   let response: Response;
   try {
     response = await fetch(`${getApiUrl()}/documents/upload`, {
@@ -225,7 +256,9 @@ export type DocumentBatchUploadEntry = {
 export async function uploadDocumentsBatch(
   entries: DocumentBatchUploadEntry[],
   categoryId: number,
-  meta?: Pick<DocumentFormValues, "description" | "notes">,
+  meta?: Pick<DocumentFormValues, "description" | "notes"> & {
+    internalAgendaItemId?: number;
+  },
 ): Promise<DocumentRecord[]> {
   const headers = apiAuthHeaders();
   headers.delete("Content-Type");
@@ -240,6 +273,9 @@ export async function uploadDocumentsBatch(
   }
   if (meta?.notes?.trim()) {
     body.append("notes", meta.notes.trim());
+  }
+  if (meta?.internalAgendaItemId) {
+    body.append("internalAgendaItemId", String(meta.internalAgendaItemId));
   }
   let response: Response;
   try {

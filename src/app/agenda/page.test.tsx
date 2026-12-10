@@ -33,9 +33,12 @@ function presentation(
 }
 
 describe("AgendaPage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
-  it("showsPublicEventTypesWithoutExposingPrivateEvents", async () => {
+  it("listsEventsReturnedByTheApiIncludingParticipantOnly", async () => {
     vi.mocked(apiFetch).mockResolvedValue([
       presentation(1),
       presentation(2, { isPublic: false }),
@@ -46,8 +49,10 @@ describe("AgendaPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Evento 1" }),
     ).toBeTruthy();
-    expect(screen.getByText("Encontro")).toBeTruthy();
-    expect(screen.queryByRole("heading", { name: "Evento 2" })).toBeNull();
+    expect(
+      screen.getByRole("heading", { name: "Evento 2" }),
+    ).toBeTruthy();
+    expect(screen.getAllByText("Interno").length).toBeGreaterThan(0);
     expect(apiFetch).toHaveBeenCalledWith("/presentations");
   });
 
@@ -82,6 +87,18 @@ describe("AgendaPage", () => {
         .getAllByText(/Evento [34]/)
         .map((item) => item.textContent),
     ).toEqual(["Evento 4", "Evento 3"]);
+  });
+
+  it("showsCancelledBadgeInUpcomingList", async () => {
+    vi.mocked(apiFetch).mockResolvedValue([
+      presentation(9, {
+        status: "cancelled",
+        cancellationReason: "Teste",
+      }),
+    ]);
+    const { default: AgendaPage } = await import("./page");
+    render(<AgendaPage />);
+    expect(await screen.findByText("Cancelado")).toBeTruthy();
   });
 
   it("showsAFriendlyRetryableErrorWhenTheAgendaRequestFails", async () => {

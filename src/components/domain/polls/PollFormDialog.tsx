@@ -12,9 +12,11 @@ import { FormStageProgress } from "@/components/forms/FormStageProgress";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
 import { createPoll, updatePoll } from "@/domains/polls/api";
+import { addPollEventQuestion } from "@/domains/polls/eventApi";
 import {
   pollDraftDefaultValues,
   pollDraftSchema,
+  pollRecordToDraftForm,
   type PollDraftFormValues,
 } from "@/domains/polls/schemas/pollDraft.schema";
 import type { PollRecord } from "@/domains/polls/types";
@@ -28,28 +30,20 @@ const STAGES = [
 
 type StageId = (typeof STAGES)[number]["id"];
 
-function recordToForm(record: PollRecord): PollDraftFormValues {
-  return {
-    title: record.title?.trim() ?? "",
-    question: record.question.trim(),
-    secretBallot: record.secretBallot,
-    answerKind: record.answerKind,
-    selectionMode: record.selectionMode ?? "single",
-    options:
-      record.options && record.options.length > 0
-        ? record.options.map((item) => ({ label: item.label }))
-        : [{ label: "" }, { label: "" }],
-  };
-}
-
 export function PollFormDialog({
   open,
   editing,
+  eventId,
+  initialTitle,
   onClose,
   onSaved,
 }: {
   open: boolean;
   editing: PollRecord | null;
+  /** Quando definido, novas perguntas são vinculadas ao evento. */
+  eventId?: number;
+  /** Título interno sugerido ao criar pergunta em um evento. */
+  initialTitle?: string;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
@@ -87,18 +81,30 @@ export function PollFormDialog({
   useEffect(() => {
     if (!open) return;
     if (!editing) {
-      form.reset(pollDraftDefaultValues());
+      form.reset({
+        ...pollDraftDefaultValues(),
+        title: initialTitle?.trim() ?? "",
+      });
       setStage("config");
       setMaxStage(0);
       setError(null);
       return;
     }
-    form.reset(recordToForm(editing));
+    form.reset(pollRecordToDraftForm(editing));
     void form.trigger();
     setStage("config");
-    setMaxStage(stagesForProgress.length - 1);
     setError(null);
-  }, [open, editing, form, stagesForProgress.length]);
+  }, [open, editing, initialTitle, form]);
+
+  useEffect(() => {
+    if (!open) return;
+    const lastStageIndex = Math.max(0, stagesForProgress.length - 1);
+    setMaxStage((prev) => (editing ? lastStageIndex : Math.min(prev, lastStageIndex)));
+    if (!stagesForProgress.some((item) => item.id === stage)) {
+      const fallback = stagesForProgress[lastStageIndex];
+      if (fallback) setStage(fallback.id);
+    }
+  }, [open, editing, stage, stagesForProgress]);
 
   const validateStage = async (current: StageId) => {
     if (current === "config") {
@@ -115,7 +121,7 @@ export function PollFormDialog({
     if (!ok) return;
     const nextIndex = activeStageIndex + 1;
     if (nextIndex >= stagesForProgress.length) {
-      await submit(form.getValues());
+      await form.handleSubmit(submit)();
       return;
     }
     setMaxStage((prev) => Math.max(prev, nextIndex));
@@ -128,6 +134,8 @@ export function PollFormDialog({
     try {
       if (isEdit && editing) {
         await updatePoll(editing.id, values);
+      } else if (eventId != null) {
+        await addPollEventQuestion(eventId, values);
       } else {
         await createPoll(values);
       }
@@ -154,7 +162,9 @@ export function PollFormDialog({
     <EntityDialog
       open={open}
       onClose={onClose}
-      title={isEdit ? "Editar enquete" : "Nova enquete"}
+      title={
+        isEdit ? "Editar pergunta" : eventId != null ? "Nova pergunta" : "Nova enquete"
+      }
       description="Configure a pergunta e as alternativas antes de publicar."
       size="lg"
       placement="mobile-full"
@@ -222,7 +232,12 @@ export function PollFormDialog({
                 onChange={(value) => {
                   const kind = value === "text" ? "text" : "choice";
                   form.setValue("answerKind", kind, { shouldTouch: true });
-                  if (kind === "choice" && fields.length < 2) {
+                  if (kind === "text") {
+                    form.setValue("options", [], { shouldTouch: true });
+                    if (stage === "options") {
+                      setStage("question");
+                    }
+                  } else if (fields.length < 2) {
                     form.setValue("options", [{ label: "" }, { label: "" }]);
                   }
                 }}
@@ -304,7 +319,9 @@ export function PollFormDialog({
             onNext={() => void goNext()}
             onSubmit={() => void goNext()}
             continueLabel="Continuar"
-            submitLabel={isEdit ? "Salvar" : "Criar enquete"}
+            submitLabel={
+              isEdit ? "Salvar" : eventId != null ? "Criar pergunta" : "Criar enquete"
+            }
             pendingLabel="Salvando…"
           />
         </form>

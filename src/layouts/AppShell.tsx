@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { RegistrationUpdateButton } from "@/components/auth/RegistrationUpdateButton";
+import { BrandLogo } from "@/components/shared/BrandLogo";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
@@ -40,16 +40,6 @@ function applyNavBadges(
   return groups.map((group) => ({
     ...group,
     items: decorate(group.items),
-    leadingItems: group.leadingItems
-      ? decorate(group.leadingItems)
-      : group.leadingItems,
-    trailingItems: group.trailingItems
-      ? decorate(group.trailingItems)
-      : group.trailingItems,
-    subsections: group.subsections?.map((section) => ({
-      ...section,
-      items: decorate(section.items),
-    })),
   }));
 }
 
@@ -89,12 +79,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [desktopUserMenuOpen, setDesktopUserMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [navSectionsOpen, setNavSectionsOpen] = useState<
+    Record<string, boolean>
+  >({ secretaria: true, gestao: true });
   const desktopAccountRef = useRef<HTMLButtonElement>(null);
   const desktopNotificationsRef = useRef<HTMLButtonElement>(null);
   const mobileNotificationsRef = useRef<HTMLButtonElement>(null);
   const notificationReturnFocusRef = useRef<HTMLButtonElement | null>(null);
   const pathname = usePathname() ?? "/";
   const router = useRouter();
+  const isActiveRoute = (to: string) =>
+    pathname === to || (to !== "/" && pathname.startsWith(to));
   const auth = useAuth();
   const { theme, setTheme } = useTheme();
   const {
@@ -163,10 +158,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         window.localStorage.getItem("app.sidenavCollapsed") === "true",
       );
     };
+    const stored = window.localStorage.getItem("app.navSections");
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as Record<string, boolean>;
+        setNavSectionsOpen((current) => ({ ...current, ...parsed }));
+      } catch {
+        /* ignore */
+      }
+    }
     requestAnimationFrame(hydrateState);
     mq.addEventListener("change", onMediaChange);
     return () => mq.removeEventListener("change", onMediaChange);
   }, []);
+
+  useEffect(() => {
+    setNavSectionsOpen((current) => {
+      let next = current;
+      for (const group of navGroups) {
+        if (!group.collapsible) continue;
+        const activeInGroup = group.items.some((item) => isActiveRoute(item.href));
+        if (activeInGroup && !current[group.id]) {
+          next = { ...next, [group.id]: true };
+        }
+      }
+      return next === current ? current : next;
+    });
+  }, [pathname, navGroups]);
 
   useEffect(() => {
     if (!auth.isHydrated || !auth.isLoggedIn) return;
@@ -222,8 +240,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const showRegistrationUpdate =
     auth.user != null &&
     needsRegistrationRenewalStatus(auth.user.registrationStatus);
-  const isActiveRoute = (to: string) =>
-    pathname === to || (to !== "/" && pathname.startsWith(to));
   const toggleCollapsed = () => {
     const next = !sidenavCollapsed;
     setSidenavCollapsed(next);
@@ -237,6 +253,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setNotificationsOpen((open) => !open);
   };
 
+  const toggleNavSection = (sectionId: string) => {
+    setNavSectionsOpen((current) => {
+      const next = { ...current, [sectionId]: !current[sectionId] };
+      localStorage.setItem("app.navSections", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const isNavSectionExpanded = (group: AuthenticatedNavGroup) =>
+    sidenavCollapsed || navSectionsOpen[group.id] !== false;
+
   const NavLink = ({ href, label, icon, badgeCount }: NavItem) => {
     const badge =
       badgeCount != null && badgeCount > 0 ? badgeCount : 0;
@@ -247,8 +274,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         href={href}
         className={`relative flex items-center gap-3 px-4 py-3 no-underline hover:no-underline transition-colors ${
           isActiveRoute(href)
-            ? "bg-white/10 text-[var(--color-brand)] font-semibold"
-            : "text-[var(--sidebar-fg)]"
+            ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
+            : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
         } ${sidenavCollapsed ? "justify-center px-0" : ""}`}
         title={label}
         aria-label={ariaLabel}
@@ -274,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return (
         <p
           id={`nav-group-${group.id}`}
-          className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+          className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]"
         >
           {group.label}
         </p>
@@ -283,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isFirst) return null;
     return (
       <div
-        className="mx-2 my-1 h-px bg-white/15"
+        className="mx-2 my-1 h-px bg-[var(--sidebar-divider)]"
         role="presentation"
         aria-hidden
       />
@@ -307,8 +334,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             subsectionIndent ? "py-2 pl-7 pr-4" : "px-4"
           } ${
             isActiveRoute(item.href)
-              ? "bg-white/10 font-semibold text-[var(--color-brand)]"
-              : "text-[var(--sidebar-fg)]"
+              ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
+              : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
           }`}
           aria-label={
             item.badgeCount != null && item.badgeCount > 0
@@ -333,8 +360,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             sidenavCollapsed ? "justify-center px-0" : ""
           } ${
             isActiveRoute(item.href)
-              ? "bg-white/10 text-[var(--color-brand)] font-semibold"
-              : "text-[var(--sidebar-fg)]"
+              ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
+              : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
           }`}
           title={item.label}
           aria-label={item.label}
@@ -356,87 +383,82 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
 
   const renderNavGroups = (onNavigate?: () => void, mobile = false) =>
-    navGroups.map((group, groupIndex) => (
-      <div
-        key={group.id}
-        role="group"
-        aria-labelledby={
-          group.label.trim() && (mobile || !sidenavCollapsed)
-            ? `nav-group-${group.id}`
-            : undefined
-        }
-      >
-        <NavGroupHeading
-          group={group}
-          isFirst={groupIndex === 0}
-          mobile={mobile}
-        />
-        {desktop &&
-        sidenavCollapsed &&
-        !mobile &&
-        group.id === "public" &&
-        auth.isLoggedIn ? (
-          <div className="flex justify-center py-1">
-            <NotificationBellStack
-              buttonRef={desktopNotificationsRef}
-              count={unreadCount}
-              countError={unreadCountError}
-              expanded={notificationsOpen}
-              onClick={toggleDesktopNotifications}
-              newAlert={newNotificationAlert}
-              onDismissNewAlert={dismissNewNotificationAlert}
-              onOpenInbox={openNotificationsInbox}
-            />
-          </div>
-        ) : null}
-        {renderNavItems(
-          group,
-          group.leadingItems ?? group.items,
-          onNavigate,
-          mobile,
-          `${group.id}-leading`,
-        )}
-        {group.subsections?.map((subsection) => (
-          <div
-            key={`${group.id}-${subsection.id}`}
-            role="group"
-            aria-labelledby={`nav-sub-${subsection.id}`}
-          >
-            {mobile || !sidenavCollapsed ? (
-              <p
-                id={`nav-sub-${subsection.id}`}
-                className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+    navGroups.map((group, groupIndex) => {
+      const sectionExpanded = isNavSectionExpanded(group);
+      const items = group.items;
+      const headingId = `nav-group-${group.id}`;
+      return (
+        <div
+          key={group.id}
+          role="group"
+          aria-labelledby={
+            group.label.trim() && (mobile || !sidenavCollapsed)
+              ? headingId
+              : undefined
+          }
+        >
+          {group.collapsible ? (
+            mobile || !sidenavCollapsed ? (
+              <button
+                type="button"
+                id={headingId}
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]"
+                aria-expanded={sectionExpanded}
+                onClick={() => toggleNavSection(group.id)}
               >
-                {subsection.label}
-              </p>
+                <span>{group.label}</span>
+                <span
+                  className="material-icons text-base leading-none"
+                  aria-hidden
+                >
+                  {sectionExpanded ? "expand_less" : "expand_more"}
+                </span>
+              </button>
             ) : (
               <div
-                className="mx-2 my-1 h-px bg-white/15"
+                className="mx-2 my-1 h-px bg-[var(--sidebar-divider)]"
                 role="presentation"
                 aria-hidden
               />
-            )}
-            {renderNavItems(
-              group,
-              subsection.items,
-              onNavigate,
-              mobile,
-              `${group.id}-${subsection.id}`,
-              true,
-            )}
-          </div>
-        ))}
-        {group.trailingItems
-          ? renderNavItems(
-              group,
-              group.trailingItems,
-              onNavigate,
-              mobile,
-              `${group.id}-trailing`,
             )
-          : null}
-      </div>
-    ));
+          ) : (
+            <NavGroupHeading
+              group={group}
+              isFirst={groupIndex === 0}
+              mobile={mobile}
+            />
+          )}
+          {desktop &&
+          sidenavCollapsed &&
+          !mobile &&
+          group.id === "public" &&
+          auth.isLoggedIn ? (
+            <div className="flex justify-center py-1">
+              <NotificationBellStack
+                buttonRef={desktopNotificationsRef}
+                count={unreadCount}
+                countError={unreadCountError}
+                expanded={notificationsOpen}
+                onClick={toggleDesktopNotifications}
+                newAlert={newNotificationAlert}
+                onDismissNewAlert={dismissNewNotificationAlert}
+                onOpenInbox={openNotificationsInbox}
+              />
+            </div>
+          ) : null}
+          {sectionExpanded
+            ? renderNavItems(
+                group,
+                items,
+                onNavigate,
+                mobile,
+                group.id,
+                group.collapsible && (mobile || !sidenavCollapsed),
+              )
+            : null}
+        </div>
+      );
+    });
 
   return (
     <div
@@ -459,16 +481,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div
             className={`flex min-w-0 items-center gap-3 ${sidenavCollapsed ? "justify-center" : ""}`}
           >
-            <Image
-              src="/assets/logo.png"
-              alt="Banda Carmelitana"
-              className="h-12 w-12 shrink-0 rounded-full"
-              width={48}
-              height={48}
-            />
+            <BrandLogo size={48} priority emphasis />
             {!sidenavCollapsed ? (
               <div className="min-w-0">
-                <p className="truncate font-semibold leading-tight text-[var(--header-fg)]">
+                <p className="truncate font-semibold leading-tight text-[var(--sidebar-fg)]">
                   Banda Carmelitana
                 </p>
                 <p className="truncate text-xs text-[var(--color-brand)]">
@@ -496,7 +512,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               ref={desktopAccountRef}
               type="button"
-              className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 ${
+              className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--sidebar-hover-bg)] ${
                 sidenavCollapsed ? "justify-center" : ""
               }`}
               aria-expanded={desktopUserMenuOpen}
@@ -540,7 +556,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/profile"
                   role="menuitem"
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-white/10 hover:no-underline"
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-[var(--sidebar-hover-bg)] hover:no-underline"
                   onClick={() => setDesktopUserMenuOpen(false)}
                 >
                   <span className="material-icons text-xl" aria-hidden>
@@ -551,7 +567,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/configuracoes"
                   role="menuitem"
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-white/10 hover:no-underline"
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-[var(--sidebar-hover-bg)] hover:no-underline"
                   onClick={() => setDesktopUserMenuOpen(false)}
                 >
                   <span className="material-icons text-xl" aria-hidden>
@@ -562,7 +578,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-white/10"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
+                  onClick={() => {
+                    setDesktopUserMenuOpen(false);
+                    openNotificationsInbox();
+                  }}
+                >
+                  <span className="material-icons text-xl" aria-hidden>
+                    notifications
+                  </span>
+                  Notificações
+                  {unreadCount > 0 ? (
+                    <span className="ml-auto rounded-full bg-[var(--destructive)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
                   onClick={() => {
                     setDesktopUserMenuOpen(false);
                     void auth.logout();
@@ -609,6 +644,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-[var(--foreground)] hover:bg-[var(--accent)]"
                   onClick={() => {
                     setDesktopUserMenuOpen(false);
+                    openNotificationsInbox();
+                  }}
+                >
+                  Notificações
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-[var(--foreground)] hover:bg-[var(--accent)]"
+                  onClick={() => {
+                    setDesktopUserMenuOpen(false);
                     void auth.logout();
                     router.push("/");
                   }}
@@ -623,7 +669,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex-shrink-0 px-2 py-3 border-t border-[var(--sidebar-border)] flex items-center justify-between">
             <button
               type="button"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-white/10"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
               onClick={() => setTheme(theme === "light" ? "dark" : "light")}
               aria-label="Alternar tema"
             >
@@ -633,7 +679,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <button
               type="button"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-white/10"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
               onClick={toggleCollapsed}
               aria-label={sidenavCollapsed ? "Expandir menu" : "Recolher menu"}
             >
@@ -647,10 +693,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 flex flex-col min-w-0">
         {!desktop && (
-          <header className="sticky top-0 z-50 flex items-center gap-2 px-4 h-14 bg-[var(--header-bg)] text-[var(--header-fg)]">
+          <header className="sticky top-0 z-50 flex h-14 items-center gap-2 border-b border-[var(--app-bar-border)] bg-[var(--app-bar-bg)] px-4 text-[var(--app-bar-fg)]">
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--app-bar-fg)] hover:bg-[var(--app-bar-hover-bg)]"
               aria-label={moreOpen ? "Fechar menu" : "Abrir menu"}
               aria-expanded={moreOpen}
               onClick={() => setMoreOpen((v) => !v)}
@@ -679,14 +725,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onOpenInbox={openNotificationsInbox}
               />
             ) : null}
-            <div className="relative user-menu "
-            style={{
-              color: "var(--info)",
-            }}
-            >
+            <div className="relative user-menu">
               <button
                 type="button"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--app-bar-fg)] hover:bg-[var(--app-bar-hover-bg)]"
                 aria-label="Conta"
                 aria-expanded={userMenuOpen}
                 onClick={() => {
@@ -720,6 +762,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     type="button"
                     className="w-full flex items-center gap-3 px-4 py-3 text-sm"
                     onClick={() => {
+                      setUserMenuOpen(false);
+                      openNotificationsInbox();
+                    }}
+                  >
+                    Notificações
+                  </button>
+                  <button
+                    type="button"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm"
+                    onClick={() => {
                       void auth.logout();
                       router.push("/");
                     }}
@@ -745,7 +797,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="fixed top-0 left-0 bottom-0 w-[80%] max-w-[280px] z-[130] flex flex-col"
             style={{ backgroundColor: "var(--sidebar-bg)" }}
           >
-            <div className="flex items-center justify-between px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-[var(--header-fg)]">
+            <div className="flex items-center justify-between border-b border-[var(--sidebar-border)] px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-[var(--sidebar-fg)]">
               <span className="font-semibold">Menu</span>
               <button
                 type="button"

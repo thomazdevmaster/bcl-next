@@ -5,12 +5,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { PortalPageHeader } from "@/components/public/PortalPageHeader";
+import { AgendaUpcomingEventsGrid } from "@/components/public/AgendaUpcomingEventsGrid";
 import { PresentationEventCard } from "@/components/public/PresentationEventCard";
 import type { Presentation } from "@/domains/presentations/types";
 import { apiFetch } from "@/lib/api";
 import {
   pastPublicPresentations,
-  upcomingPublicPresentations,
+  upcomingPortalPresentations,
 } from "@/lib/publicPortal";
 
 export default function AgendaPage() {
@@ -19,8 +20,7 @@ export default function AgendaPage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchAgenda = useCallback(() => {
-    apiFetch<Presentation[]>("/presentations")
-      .then((list) => setItems(list.filter((item) => item.isPublic)))
+    apiFetch<Presentation[]>("/presentations").then((list) => setItems(list))
       .catch(() =>
         setError(
           "Não foi possível carregar a agenda. Verifique sua conexão e tente novamente.",
@@ -39,14 +39,14 @@ export default function AgendaPage() {
     fetchAgenda();
   };
 
-  const upcoming = useMemo(() => upcomingPublicPresentations(items), [items]);
+  const upcoming = useMemo(() => upcomingPortalPresentations(items), [items]);
   const past = useMemo(() => pastPublicPresentations(items), [items]);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:py-10 md:py-12">
       <PortalPageHeader
         title="Agenda"
-        description="Apresentações abertas ao público. Eventos internos da banda só aparecem após o login, conforme o perfil."
+        description="Eventos públicos e convites em que você participa. Faça login para ver apresentações internas da banda."
         actions={
           <Link
             href="/"
@@ -93,11 +93,11 @@ export default function AgendaPage() {
                 .
               </p>
             ) : (
-              <div className="mt-6 grid gap-6 lg:grid-cols-2">
+              <AgendaUpcomingEventsGrid className="mt-6">
                 {upcoming.map((item) => (
                   <PresentationEventCard key={item.id} event={item} />
                 ))}
-              </div>
+              </AgendaUpcomingEventsGrid>
             )}
           </section>
 

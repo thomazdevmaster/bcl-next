@@ -65,12 +65,24 @@ export type PollBallot = {
   };
 };
 
+export type PollResultsParticipant = {
+  userId: number;
+  displayName: string;
+  votedAt: string;
+  ballotStatus: "voted" | "abstained";
+  answer?: string;
+};
+
 export type PollResultsChoice = {
   optionId: number;
   letter: string;
   label: string;
   count: number;
-  voters?: Array<{ userId: number; displayName: string }>;
+  voters?: Array<{
+    userId: number;
+    displayName: string;
+    votedAt?: string;
+  }>;
 };
 
 export type PollResults = {
@@ -81,11 +93,14 @@ export type PollResults = {
   managementPreview?: boolean;
   recipientCount: number;
   respondedCount: number;
+  abstainedCount?: number;
+  participation?: PollResultsParticipant[];
   choices?: PollResultsChoice[];
   textResponses?: Array<{
     text: string;
     userId?: number;
     displayName?: string;
+    votedAt?: string;
   }>;
 };
 

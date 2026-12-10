@@ -1,0 +1,42 @@
+import Image from "next/image";
+
+type Props = {
+  /** Lado externo do círculo (px). */
+  size?: number;
+  className?: string;
+  priority?: boolean;
+  /** Anel mais visível no menu e na barra superior (tema claro). */
+  emphasis?: boolean;
+};
+
+/**
+ * Brasão dourado sobre fundo preto no PNG — o disco escuro garante contraste no tema claro.
+ */
+export function BrandLogo({
+  size = 40,
+  className = "",
+  priority = false,
+  emphasis = false,
+}: Props) {
+  const padding = Math.max(4, Math.round(size * 0.12));
+  const imageSize = size - padding * 2;
+  const ringClass = emphasis
+    ? "ring-2 ring-[var(--brand-logo-ring)]"
+    : "ring-1 ring-[var(--border)]";
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--color-ink)] shadow-[var(--shadow-soft)] ${ringClass} ${className}`}
+      style={{ width: size, height: size, padding }}
+      aria-hidden
+    >
+      <Image
+        src="/assets/logo.png"
+        alt=""
+        width={imageSize}
+        height={imageSize}
+        className="h-full w-full object-contain"
+        priority={priority}
+      />
+    </span>
+  );
+}

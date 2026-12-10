@@ -68,13 +68,59 @@ export function formatPublishedDate(iso?: string): string | null {
   });
 }
 
+const AGENDA_TIME_ZONE = "America/Sao_Paulo";
+
+function saoPauloDateParts(iso: string): { year: number; month: number; day: number } {
+  const formatted = new Intl.DateTimeFormat("en-CA", {
+    timeZone: AGENDA_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+  const [year, month, day] = formatted.split("-").map(Number);
+  return { year, month, day };
+}
+
+/** Fim do dia civil (em SP) seguinte ao dia do evento — cancelado some da agenda depois disso. */
+export function cancellationAgendaVisibleUntilMs(startsAtIso: string): number {
+  const { year, month, day } = saoPauloDateParts(startsAtIso);
+  const startOfDayAfterGrace = Date.UTC(year, month - 1, day + 2, 3, 0, 0, 0);
+  return startOfDayAfterGrace - 1;
+}
+
+export function presentationShowsCancelledOnAgenda(
+  item: Presentation,
+  now = Date.now(),
+): boolean {
+  if (item.status !== "cancelled") return false;
+  return now <= cancellationAgendaVisibleUntilMs(item.startsAt);
+}
+
 export function isUpcomingPublicPresentation(
   item: Presentation,
   now = Date.now(),
 ): boolean {
-  if (!item.isPublic || item.status === "cancelled" || item.status === "done")
-    return false;
+  if (!item.isPublic || item.status === "done") return false;
+  if (item.status === "cancelled") {
+    return presentationShowsCancelledOnAgenda(item, now);
+  }
   return new Date(item.startsAt).getTime() >= now;
+}
+
+/** Próximos eventos visíveis na agenda do portal (públicos ou internos para participantes). */
+export function isUpcomingPortalPresentation(
+  item: Presentation,
+  now = Date.now(),
+): boolean {
+  if (item.status === "done") return false;
+  if (item.status === "cancelled") {
+    return presentationShowsCancelledOnAgenda(item, now);
+  }
+  return new Date(item.startsAt).getTime() >= now;
+}
+
+export function presentationIsParticipantOnly(item: Presentation): boolean {
+  return !item.isPublic;
 }
 
 export function sortPresentationsByDate(items: Presentation[]): Presentation[] {
@@ -93,12 +139,34 @@ export function upcomingPublicPresentations(
   return limit ? sorted.slice(0, limit) : sorted;
 }
 
+export function upcomingPortalPresentations(
+  items: Presentation[],
+  limit?: number,
+): Presentation[] {
+  const sorted = sortPresentationsByDate(
+    items.filter((item) => isUpcomingPortalPresentation(item)),
+  );
+  return limit ? sorted.slice(0, limit) : sorted;
+}
+
 export function pastPublicPresentations(
   items: Presentation[],
   now = Date.now(),
 ): Presentation[] {
+  return pastPortalPresentations(items, now);
+}
+
+export function pastPortalPresentations(
+  items: Presentation[],
+  now = Date.now(),
+): Presentation[] {
   return sortPresentationsByDate(
-    items.filter((item) => new Date(item.startsAt).getTime() < now),
+    items.filter((item) => {
+      if (presentationShowsCancelledOnAgenda(item, now)) {
+        return false;
+      }
+      return new Date(item.startsAt).getTime() < now;
+    }),
   ).reverse();
 }
 

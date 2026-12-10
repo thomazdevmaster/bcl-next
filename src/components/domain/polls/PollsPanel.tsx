@@ -8,11 +8,16 @@ import { IconSelect } from "@/components/shared/IconSelect";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import {
+  createPollEvent,
+  listPollEvents,
+  migratePollEventBundle,
+} from "@/domains/polls/eventApi";
+import { POLL_EVENT_STATUS_LABEL } from "@/domains/polls/eventTypes";
+import {
   deletePoll,
   getPoll,
   getPollResults,
   listPolls,
-  revealPollResults,
 } from "@/domains/polls/api";
 import {
   POLL_STATUS_LABEL,
@@ -22,8 +27,13 @@ import {
 } from "@/domains/polls/types";
 import { userFacingError } from "@/lib/userMessages";
 
+import Link from "next/link";
+
 import { PollFormDialog } from "./PollFormDialog";
 import { PollPublishDialog } from "./PollPublishDialog";
+import { PollRevealDialog } from "./PollRevealDialog";
+import { PollResultsBlock } from "./PollResultsBlock";
+import type { PollEventSummary } from "@/domains/polls/eventTypes";
 
 const STATUS_FILTER_OPTIONS = [
   { value: "", label: "Todos os status", icon: "filter_list" },
@@ -54,6 +64,7 @@ export function PollsPanel() {
   const canUpdate = can(roles, "polls", "update", permissions);
   const canDelete = can(roles, "polls", "delete", permissions);
 
+  const [events, setEvents] = useState<PollEventSummary[]>([]);
   const [polls, setPolls] = useState<PollRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -64,14 +75,18 @@ export function PollsPanel() {
   const [deleting, setDeleting] = useState<PollRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const [revealing, setRevealing] = useState<PollRecord | null>(null);
-  const [revealPending, setRevealPending] = useState(false);
+  const [creatingEvent, setCreatingEvent] = useState(false);
   const [results, setResults] = useState<PollResults | null>(null);
   const [resultsPoll, setResultsPoll] = useState<PollRecord | null>(null);
 
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const rows = await listPolls(statusFilter || undefined);
+      const [eventRows, rows] = await Promise.all([
+        listPollEvents(),
+        listPolls(statusFilter || undefined, { standalone: true }),
+      ]);
+      setEvents(eventRows);
       setPolls(rows);
       setError(null);
     } catch (caught) {
@@ -124,15 +139,52 @@ export function PollsPanel() {
           />
         </div>
         {canCreate ? (
-          <button
-            type="button"
-            className="min-h-11 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
-            onClick={openCreate}
-          >
-            Nova enquete
-          </button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold"
+              disabled={creatingEvent}
+              onClick={() => {
+                void (async () => {
+                  setCreatingEvent(true);
+                  try {
+                    const created = await createPollEvent({
+                      title: "Reunião Extraordinária 08/12/2026",
+                      description:
+                        "Evento de votação da reunião extraordinária de 08/12/2026.",
+                    });
+                    await reload();
+                    window.location.assign(
+                      `/gestao/secretaria/enquetes/eventos/${created.id}`,
+                    );
+                  } catch (caught) {
+                    setError(
+                      userFacingError(caught, "Não foi possível criar o evento."),
+                    );
+                  } finally {
+                    setCreatingEvent(false);
+                  }
+                })();
+              }}
+            >
+              {creatingEvent ? "Criando…" : "Novo evento"}
+            </button>
+            <button
+              type="button"
+              className="min-h-11 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+              onClick={openCreate}
+            >
+              Enquete avulsa
+            </button>
+          </div>
         ) : null}
       </div>
+
+      {!loading && events.length > 0 ? (
+        <EventsTable events={events} />
+      ) : null}
+
+      <h2 className="text-lg font-semibold">Enquetes avulsas</h2>
 
       {loading ? <MusicLoader label="Carregando enquetes…" /> : null}
       {error ? (
@@ -152,6 +204,7 @@ export function PollsPanel() {
           <table className="min-w-full text-left text-sm">
             <thead className="bg-[var(--card)] text-[var(--muted)]">
               <tr>
+                <th className="px-3 py-3 font-medium">ID</th>
                 <th className="px-3 py-3 font-medium">Pergunta</th>
                 <th className="px-3 py-3 font-medium">Status</th>
                 <th className="px-3 py-3 font-medium">Respostas</th>
@@ -162,6 +215,9 @@ export function PollsPanel() {
             <tbody>
               {polls.map((row) => (
                 <tr key={row.id} className="border-t border-[var(--border)]">
+                  <td className="px-3 py-3 align-top font-mono text-xs text-[var(--muted)]">
+                    #{row.id}
+                  </td>
                   <td className="max-w-xs px-3 py-3 align-top">
                     <p className="font-medium text-[var(--foreground)]">
                       {row.title?.trim() || `Enquete #${row.id}`}
@@ -279,26 +335,10 @@ export function PollsPanel() {
         onClose={() => setDeleting(null)}
       />
 
-      <ConfirmationDialog
-        open={revealing != null}
-        title="Revelar resultados?"
-        description="A votação será encerrada e os participantes poderão ver os resultados."
-        confirmLabel={revealPending ? "Revelando…" : "Revelar"}
-        busy={revealPending}
-        onConfirm={async () => {
-          if (!revealing) return;
-          setRevealPending(true);
-          try {
-            await revealPollResults(revealing.id);
-            setRevealing(null);
-            await reload();
-          } catch (caught) {
-            setError(userFacingError(caught, "Não foi possível revelar."));
-          } finally {
-            setRevealPending(false);
-          }
-        }}
+      <PollRevealDialog
+        record={revealing}
         onClose={() => setRevealing(null)}
+        onRevealed={reload}
       />
 
       {results && resultsPoll ? (
@@ -309,6 +349,13 @@ export function PollsPanel() {
             setResults(null);
             setResultsPoll(null);
           }}
+        />
+      ) : null}
+
+      {canUpdate ? (
+        <MigrateBundleSection
+          onError={(message) => setError(message)}
+          onDone={reload}
         />
       ) : null}
     </div>
@@ -339,30 +386,8 @@ function EntityResultsOverlay({
           {results.respondedCount} de {results.recipientCount} responderam
           {results.managementPreview ? " (prévia da gestão)" : ""}
         </p>
-        <div className="mt-4 space-y-3">
-          {results.choices?.map((choice) => (
-            <div
-              key={choice.optionId}
-              className="rounded-xl border border-[var(--border)] p-3"
-            >
-              <p className="font-medium">
-                {choice.letter}) {choice.label}
-              </p>
-              <p className="text-sm text-[var(--muted)]">
-                {choice.count} voto{choice.count === 1 ? "" : "s"}
-              </p>
-              {choice.voters && choice.voters.length > 0 ? (
-                <ul className="mt-2 text-sm">
-                  {choice.voters.map((voter) => (
-                    <li key={voter.userId}>{voter.displayName}</li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ))}
-          {results.textResponses?.map((entry, index) => (
-            <MinimalTextResult key={`text-${index}`} entry={entry} />
-          ))}
+        <div className="mt-4">
+          <PollResultsBlock results={results} />
         </div>
         <button
           type="button"
@@ -376,17 +401,133 @@ function EntityResultsOverlay({
   );
 }
 
-function MinimalTextResult({
-  entry,
-}: {
-  entry: { text: string; displayName?: string };
-}) {
+function EventsTable({ events }: { events: PollEventSummary[] }) {
   return (
-    <div className="rounded-xl border border-[var(--border)] p-3 text-sm">
-      {entry.displayName ? (
-        <p className="font-medium">{entry.displayName}</p>
+    <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+      <table className="min-w-full text-left text-sm">
+        <thead className="bg-[var(--card)] text-[var(--muted)]">
+          <tr>
+            <th className="px-3 py-3 font-medium">Evento</th>
+            <th className="px-3 py-3 font-medium">Agenda interna</th>
+            <th className="px-3 py-3 font-medium">Status</th>
+            <th className="px-3 py-3 font-medium">Perguntas</th>
+            <th className="px-3 py-3 font-medium">Destinatários</th>
+            <th className="px-3 py-3 font-medium">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.map((row) => (
+            <tr key={row.id} className="border-t border-[var(--border)]">
+              <td className="px-3 py-3 font-medium">{row.title}</td>
+              <td className="px-3 py-3">
+                {row.internalAgendaItemId ? (
+                  <Link
+                    href={`/gestao/secretaria/agenda-interna/${row.internalAgendaItemId}`}
+                    className="text-[var(--primary)] underline-offset-2 hover:underline"
+                  >
+                    Item #{row.internalAgendaItemId}
+                  </Link>
+                ) : (
+                  "—"
+                )}
+              </td>
+              <td className="px-3 py-3">
+                {POLL_EVENT_STATUS_LABEL[row.status]}
+              </td>
+              <td className="px-3 py-3">{row.questionsCount}</td>
+              <td className="px-3 py-3">{row.recipientCount || "—"}</td>
+              <td className="px-3 py-3">
+                <Link
+                  href={`/gestao/secretaria/enquetes/eventos/${row.id}`}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border)] px-3"
+                >
+                  Abrir
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MigrateBundleSection({
+  onError,
+  onDone,
+}: {
+  onError: (message: string) => void;
+  onDone: () => void | Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [idsRaw, setIdsRaw] = useState("");
+  const [pending, setPending] = useState(false);
+
+  return (
+    <div className="rounded-xl border border-dashed border-[var(--border)] p-4 text-sm">
+      <p className="font-medium">Agrupar enquetes existentes (migração)</p>
+      <p className="mt-1 text-[var(--muted)]">
+        Informe os IDs das enquetes separados por vírgula para criar o evento da
+        reunião 08/12/2026.
+      </p>
+      <button
+        type="button"
+        className="mt-3 min-h-11 rounded-lg border border-[var(--border)] px-3"
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? "Fechar" : "Agrupar enquetes"}
+      </button>
+      {open ? (
+        <form
+          className="mt-3 space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const pollIds = idsRaw
+              .split(/[\s,]+/)
+              .map((value) => Number(value.trim()))
+              .filter((id) => Number.isFinite(id) && id > 0);
+            if (pollIds.length === 0) {
+              onError("Informe ao menos um ID de enquete.");
+              return;
+            }
+            void (async () => {
+              setPending(true);
+              try {
+                await migratePollEventBundle({
+                  title: "Reunião Extraordinária 08/12/2026",
+                  description:
+                    "Evento de votação da reunião extraordinária de 08/12/2026.",
+                  pollIds,
+                });
+                setOpen(false);
+                setIdsRaw("");
+                await onDone();
+              } catch (caught) {
+                onError(userFacingError(caught, "Falha ao agrupar."));
+              } finally {
+                setPending(false);
+              }
+            })();
+          }}
+        >
+          <label className="block">
+            <span className="text-[var(--muted)]">IDs das enquetes</span>
+            <input
+              className="mt-1 min-h-11 w-full rounded-lg border border-[var(--border)] bg-transparent px-3"
+              value={idsRaw}
+              onChange={(event) => setIdsRaw(event.target.value)}
+              placeholder="12, 13, 14…"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={pending}
+            className="min-h-11 rounded-lg bg-[var(--primary)] px-4 font-semibold text-[var(--primary-foreground)] disabled:opacity-60"
+          >
+            {pending ? "Agrupando…" : "Executar migração"}
+          </button>
+        </form>
       ) : null}
-      <p className="mt-1 whitespace-pre-wrap">{entry.text}</p>
     </div>
   );
 }
