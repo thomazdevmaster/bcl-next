@@ -33,7 +33,10 @@ function presentation(
 }
 
 describe("AgendaPage", () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it("listsEventsReturnedByTheApiIncludingParticipantOnly", async () => {
     vi.mocked(apiFetch).mockResolvedValue([
@@ -84,6 +87,18 @@ describe("AgendaPage", () => {
         .getAllByText(/Evento [34]/)
         .map((item) => item.textContent),
     ).toEqual(["Evento 4", "Evento 3"]);
+  });
+
+  it("showsCancelledBadgeInUpcomingList", async () => {
+    vi.mocked(apiFetch).mockResolvedValue([
+      presentation(9, {
+        status: "cancelled",
+        cancellationReason: "Teste",
+      }),
+    ]);
+    const { default: AgendaPage } = await import("./page");
+    render(<AgendaPage />);
+    expect(await screen.findByText("Cancelado")).toBeTruthy();
   });
 
   it("showsAFriendlyRetryableErrorWhenTheAgendaRequestFails", async () => {

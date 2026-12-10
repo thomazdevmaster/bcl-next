@@ -1,14 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { DocumentPublishNotificationFields } from "@/components/domain/documents/DocumentPublishNotificationFields";
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import { publishInternalAgendaItem } from "@/domains/internalAgenda/api";
 import {
-  internalAgendaPublishSchema,
+  createInternalAgendaPublishSchema,
   type InternalAgendaPublishFormValues,
 } from "@/domains/internalAgenda/schemas/publish.schema";
 import type { InternalAgendaPublicationSettingsValues } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
@@ -24,6 +24,7 @@ export function InternalAgendaPublishDialog({
   itemVisibility,
   publicationSettings,
   defaultAudience,
+  participantCount,
   onClose,
   onPublished,
 }: {
@@ -34,11 +35,16 @@ export function InternalAgendaPublishDialog({
   itemVisibility: "public" | "internal";
   publicationSettings: InternalAgendaPublicationSettingsValues;
   defaultAudience?: PollEventAudienceFormValues;
+  participantCount: number;
   onClose: () => void;
   onPublished: () => void | Promise<void>;
 }) {
+  const publishSchema = useMemo(
+    () => createInternalAgendaPublishSchema(participantCount),
+    [participantCount],
+  );
   const form = useForm<InternalAgendaPublishFormValues>({
-    resolver: zodResolver(internalAgendaPublishSchema),
+    resolver: zodResolver(publishSchema),
     defaultValues: {
       ...documentPublishDefaultValues,
       publishOnAgenda: publicationSettings.publishOnAgenda,

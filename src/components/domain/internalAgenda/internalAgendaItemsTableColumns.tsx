@@ -15,6 +15,8 @@ import {
 } from "@/domains/internalAgenda/scheduleDisplay";
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 
+import { InternalAgendaParticipantCountCell } from "./InternalAgendaParticipantCountCell";
+
 const columnHelper = createColumnHelper<
   typeof tableFeatures,
   InternalAgendaItemSummary
@@ -45,7 +47,7 @@ export function createInternalAgendaItemsTableColumns(): TableColumnDef<Internal
           <span className="inline-flex max-w-[14rem] items-center gap-1.5 break-words">
             {icon ? (
               <span
-                className="material-symbols-outlined shrink-0 text-base text-[var(--muted)]"
+                className="material-icons shrink-0 text-base text-[var(--muted)]"
                 aria-hidden
               >
                 {icon}
@@ -104,8 +106,27 @@ export function createInternalAgendaItemsTableColumns(): TableColumnDef<Internal
       id: "participantCount",
       header: "Participantes",
       meta: { filterVariant: "range" },
+      cell: ({ row }) => (
+        <InternalAgendaParticipantCountCell
+          itemId={row.original.id}
+          itemTitle={row.original.title}
+          count={row.original.participantCount}
+        />
+      ),
+    }),
+    columnHelper.accessor((row) => row.documentCount ?? 0, {
+      id: "documentCount",
+      header: "Documentos",
+      meta: { filterVariant: "range" },
       cell: ({ row }) =>
-        row.original.participantCount.toLocaleString("pt-BR"),
+        (row.original.documentCount ?? 0).toLocaleString("pt-BR"),
+    }),
+    columnHelper.accessor((row) => row.pollQuestionsCount ?? 0, {
+      id: "pollQuestionsCount",
+      header: "Perguntas",
+      meta: { filterVariant: "range" },
+      cell: ({ row }) =>
+        (row.original.pollQuestionsCount ?? 0).toLocaleString("pt-BR"),
     }),
   ];
 }

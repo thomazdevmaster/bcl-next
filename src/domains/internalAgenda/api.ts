@@ -184,10 +184,14 @@ export function saveInternalAgendaPublicationDraft(
 
 export function cancelInternalAgendaItem(
   id: number,
+  cancellationReason: string,
 ): Promise<InternalAgendaItemDetail> {
   return apiFetch<InternalAgendaItemDetail>(
     `/internal-agenda/items/${id}/cancel`,
-    { method: "POST", body: JSON.stringify({}) },
+    {
+      method: "POST",
+      body: JSON.stringify({ cancellationReason: cancellationReason.trim() }),
+    },
   );
 }
 

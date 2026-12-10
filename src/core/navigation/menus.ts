@@ -91,6 +91,7 @@ const MANAGEMENT_NAV_SOURCE: Array<
     (domain) =>
       domain.navGroup === "management" &&
       domain.id !== "songs" &&
+      domain.id !== "presentations" &&
       domain.navSection !== "secretaria",
   ).map((domain) => ({
     href: domain.path,
@@ -291,6 +292,9 @@ export function titleForPath(pathname: string): string {
   if (path.startsWith("/gestao/jogos")) return "Gestão de jogos";
   if (path.startsWith("/gestao/secretaria/documentos")) {
     return "Documentos e arquivos";
+  }
+  if (path.startsWith("/gestao/secretaria/agenda-interna")) {
+    return "Agenda e eventos";
   }
   return "Banda Carmelitana";
 }

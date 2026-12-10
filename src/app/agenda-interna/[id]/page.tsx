@@ -15,6 +15,7 @@ import {
   confirmInternalAgendaAwareness,
   getInternalAgendaParticipantView,
 } from "@/domains/internalAgenda/api";
+import { formatInternalAgendaAttendanceStatus } from "@/domains/internalAgenda/attendanceLabels";
 import type { InternalAgendaParticipantView } from "@/domains/internalAgenda/types";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -101,7 +102,10 @@ export default function AgendaInternaParticipantPage() {
       <section className="space-y-3 rounded-xl border border-[var(--border)] p-4">
         <h2 className="font-semibold">Sua participação</h2>
         <p className="text-sm text-[var(--muted)]">
-          Status: {view.myParticipation.attendanceStatus}
+          Status:{" "}
+          {formatInternalAgendaAttendanceStatus(
+            view.myParticipation.attendanceStatus,
+          )}
         </p>
         <div className="flex flex-col gap-2">
           <button

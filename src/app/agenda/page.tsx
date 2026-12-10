@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { PortalPageHeader } from "@/components/public/PortalPageHeader";
+import { AgendaUpcomingEventsGrid } from "@/components/public/AgendaUpcomingEventsGrid";
 import { PresentationEventCard } from "@/components/public/PresentationEventCard";
 import type { Presentation } from "@/domains/presentations/types";
 import { apiFetch } from "@/lib/api";
@@ -92,11 +93,11 @@ export default function AgendaPage() {
                 .
               </p>
             ) : (
-              <div className="mt-6 grid gap-6 lg:grid-cols-2">
+              <AgendaUpcomingEventsGrid className="mt-6">
                 {upcoming.map((item) => (
                   <PresentationEventCard key={item.id} event={item} />
                 ))}
-              </div>
+              </AgendaUpcomingEventsGrid>
             )}
           </section>
 

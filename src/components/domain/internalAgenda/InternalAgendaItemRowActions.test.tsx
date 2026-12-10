@@ -61,4 +61,41 @@ describe("InternalAgendaItemRowActions", () => {
     expect(screen.getByLabelText(/Cancelar Ensaio/i)).toBeTruthy();
     expect(screen.queryByLabelText(/Remover Ensaio/i)).toBeNull();
   });
+
+  it("view action opens read-only mode", () => {
+    render(
+      <InternalAgendaItemRowActions
+        record={{ ...baseRow, status: "published" }}
+        canUpdate
+        canDelete={false}
+        onView={noop}
+        onEdit={noop}
+        onDelete={noop}
+        onCancel={noop}
+        onPublish={noop}
+        onInvite={noop}
+      />,
+    );
+    const view = screen.getByLabelText(/Visualizar Ensaio/i);
+    expect(view.getAttribute("href")).toContain("modo=visualizar");
+    expect(view.getAttribute("href")).toContain("secao=publicacao");
+  });
+
+  it("edit action for published opens participants section", () => {
+    render(
+      <InternalAgendaItemRowActions
+        record={{ ...baseRow, status: "published" }}
+        canUpdate
+        canDelete={false}
+        onView={noop}
+        onEdit={noop}
+        onDelete={noop}
+        onCancel={noop}
+        onPublish={noop}
+        onInvite={noop}
+      />,
+    );
+    const edit = screen.getByLabelText(/Editar Ensaio/i);
+    expect(edit.getAttribute("href")).toContain("secao=participantes");
+  });
 });

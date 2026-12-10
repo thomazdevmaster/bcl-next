@@ -25,6 +25,8 @@ type Props = {
   onCancel: () => void;
   onSaveDraftClose: () => Promise<void>;
   onAdvance: () => Promise<void>;
+  /** Modo visualização: rodapé fica no workspace (Fechar). */
+  hideReturnToList?: boolean;
 };
 
 export function InternalAgendaDadosTab({
@@ -34,6 +36,7 @@ export function InternalAgendaDadosTab({
   onCancel,
   onSaveDraftClose,
   onAdvance,
+  hideReturnToList = false,
 }: Props) {
   const router = useRouter();
   const { control, setValue } = useFormContext<InternalAgendaItemFormValues>();
@@ -41,16 +44,25 @@ export function InternalAgendaDadosTab({
     control,
     name: "categoryId",
   });
+  const readOnly = !canUpdate;
 
   return (
     <div className="space-y-5">
-      <FormStageField name="title" label="Título" required />
+      <FormStageField
+        name="title"
+        label="Título"
+        required
+        readOnly={readOnly}
+        disabled={readOnly}
+      />
       <FormStageField
         name="description"
         label="Descrição"
         type="textarea"
         required={false}
         optionalMessage="Opcional."
+        readOnly={readOnly}
+        disabled={readOnly}
       />
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -71,6 +83,7 @@ export function InternalAgendaDadosTab({
             options={categoryOptions}
             emptyLabel="Selecione…"
             required
+            disabled={readOnly}
             invalid={Boolean(categoryField.fieldState.error)}
             describedBy={
               categoryField.fieldState.error
@@ -88,10 +101,12 @@ export function InternalAgendaDadosTab({
         </div>
         <FormStageVisibilityField<InternalAgendaItemFormValues>
           name="visibility"
+          disabled={readOnly}
           infoMessage="Pública aparece na agenda do site após publicação."
         />
         <FormStagePresenceField<InternalAgendaItemFormValues>
           name="presenceRequired"
+          disabled={readOnly}
           infoMessage="Padrão do tipo de evento; pode ser ajustado para este item."
         />
       </div>
@@ -103,6 +118,8 @@ export function InternalAgendaDadosTab({
           type="datetime-local"
           calendarVariant="date-time"
           required
+          readOnly={readOnly}
+          disabled={readOnly}
         />
         <FormStageField
           name="endsAt"
@@ -111,16 +128,27 @@ export function InternalAgendaDadosTab({
           calendarVariant="date-time"
           required={false}
           optionalMessage="Opcional."
+          readOnly={readOnly}
+          disabled={readOnly}
         />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormStageField name="venue" label="Local" required={false} optionalMessage="Opcional." />
+        <FormStageField
+          name="venue"
+          label="Local"
+          required={false}
+          optionalMessage="Opcional."
+          readOnly={readOnly}
+          disabled={readOnly}
+        />
         <FormStageField
           name="videoUrl"
           label="Link de videoconferência"
           required={false}
           optionalMessage="Opcional."
+          readOnly={readOnly}
+          disabled={readOnly}
         />
       </div>
 
@@ -132,6 +160,7 @@ export function InternalAgendaDadosTab({
         placeholder="URL da imagem de capa"
         optionalMessage="Opcional."
         className="sm:col-span-2"
+        disabled={readOnly}
       />
 
       {canUpdate ? (
@@ -164,7 +193,17 @@ export function InternalAgendaDadosTab({
             {saving ? "Salvando…" : "Avançar"}
           </button>
         </div>
-      ) : null}
+      ) : hideReturnToList ? null : (
+        <div className="flex justify-end border-t border-[var(--border)] pt-5">
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--accent)]"
+            onClick={() => router.push("/gestao/secretaria/agenda-interna")}
+          >
+            Voltar à lista
+          </button>
+        </div>
+      )}
     </div>
   );
 }

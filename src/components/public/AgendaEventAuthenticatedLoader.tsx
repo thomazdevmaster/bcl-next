@@ -7,7 +7,13 @@ import { AgendaEventView } from "@/components/public/AgendaEventView";
 import type { Presentation } from "@/domains/presentations/types";
 import { apiFetch } from "@/lib/api";
 
-export function AgendaEventAuthenticatedLoader({ id }: { id: string }) {
+export function AgendaEventAuthenticatedLoader({
+  id,
+  returnPath,
+}: {
+  id: string;
+  returnPath?: string | null;
+}) {
   const [event, setEvent] = useState<Presentation | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -45,5 +51,5 @@ export function AgendaEventAuthenticatedLoader({ id }: { id: string }) {
     );
   }
 
-  return <AgendaEventView event={event} />;
+  return <AgendaEventView event={event} returnPath={returnPath} />;
 }

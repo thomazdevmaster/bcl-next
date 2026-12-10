@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
+import { AgendaEventPreviewFrame } from "@/components/public/AgendaUpcomingEventsGrid";
 import { PresentationEventCard } from "@/components/public/PresentationEventCard";
 import { PresentationTypeBadge } from "@/components/public/PresentationTypeBadge";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { saveInternalAgendaPublicationDraft } from "@/domains/internalAgenda/api";
 import { eventTypeFromItemCategory } from "@/domains/internalAgenda/itemCategoryEventType";
+import { internalAgendaItemPath } from "@/domains/internalAgenda/itemRoutes";
 import { itemToPresentationPreview } from "@/domains/internalAgenda/itemPresentationPreview";
 import {
   internalAgendaPublicationSettingsSchema,
@@ -17,6 +19,7 @@ import {
   type InternalAgendaPublicationSettingsValues,
 } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
+import { agendaEventDetailPath } from "@/lib/safeReturnPath";
 import { userFacingError } from "@/lib/userMessages";
 
 type Props = {
@@ -27,6 +30,7 @@ type Props = {
   onBack: () => void;
   onSaved: (item: InternalAgendaItemDetail) => void;
   onPublish: (settings: InternalAgendaPublicationSettingsValues) => void;
+  hideViewActions?: boolean;
 };
 
 export function InternalAgendaPublicationTab({
@@ -37,6 +41,7 @@ export function InternalAgendaPublicationTab({
   onBack,
   onSaved,
   onPublish,
+  hideViewActions = false,
 }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +75,18 @@ export function InternalAgendaPublicationTab({
       }),
     [categoryEventType, isPublic, item],
   );
+
+  const previewDetailsHref = useMemo(() => {
+    const presentationId =
+      item.presentationId ?? (preview.id > 0 ? preview.id : null);
+    if (presentationId == null || presentationId <= 0) {
+      return undefined;
+    }
+    return agendaEventDetailPath(
+      presentationId,
+      internalAgendaItemPath(itemId, { secao: "publicacao" }),
+    );
+  }, [item.presentationId, itemId, preview.id]);
 
   const resetToLoaded = () => {
     form.reset(loadedRef.current);
@@ -125,6 +142,23 @@ export function InternalAgendaPublicationTab({
               .
             </p>
           ) : null}
+          {item.status === "cancelled" ? (
+            <div className="space-y-2">
+              <p className="font-medium text-[var(--destructive)]">
+                Item cancelado
+                {item.cancelledAt
+                  ? ` em ${new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(item.cancelledAt))}`
+                  : ""}
+                .
+              </p>
+              {item.cancellationReason?.trim() ? (
+                <p className="whitespace-pre-wrap text-[var(--foreground)]">
+                  <span className="font-medium">Motivo: </span>
+                  {item.cancellationReason.trim()}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         {canUpdate ? (
@@ -136,7 +170,12 @@ export function InternalAgendaPublicationTab({
               form.setValue("publishOnAgenda", checked, { shouldTouch: true })
             }
           />
-        ) : null}
+        ) : (
+          <p className="text-sm text-[var(--foreground)]">
+            Publicar na agenda:{" "}
+            <strong>{publishOnAgenda ? "Sim" : "Não"}</strong>
+          </p>
+        )}
 
         {publishOnAgenda ? (
           <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm">
@@ -164,11 +203,19 @@ export function InternalAgendaPublicationTab({
               Título, local, data e descrição vêm da aba Dados. O card abaixo
               usa o mesmo componente da agenda pública.
             </p>
-            <PresentationEventCard event={preview} />
+            <AgendaEventPreviewFrame>
+              <PresentationEventCard
+                event={preview}
+                detailsHref={previewDetailsHref}
+              />
+            </AgendaEventPreviewFrame>
             {item.presentationId ? (
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href={`/agenda/${item.presentationId}`}
+                  href={
+                    previewDetailsHref ??
+                    agendaEventDetailPath(item.presentationId!)
+                  }
                   className="text-sm font-semibold text-[var(--primary)] underline"
                 >
                   Abrir na agenda
@@ -193,6 +240,18 @@ export function InternalAgendaPublicationTab({
           <p className="text-sm text-[var(--danger)]" role="alert">
             {error}
           </p>
+        ) : null}
+
+        {!canUpdate && !hideViewActions ? (
+          <div className="flex justify-end border-t border-[var(--border)] pt-5">
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold"
+              onClick={onBack}
+            >
+              Voltar
+            </button>
+          </div>
         ) : null}
 
         {canUpdate ? (

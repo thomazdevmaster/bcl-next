@@ -39,6 +39,8 @@ export type InternalAgendaItemSummary = {
   visibility: InternalAgendaVisibility;
   startsAt?: string | null;
   participantCount: number;
+  documentCount?: number;
+  pollQuestionsCount?: number;
   categoryId?: number | null;
   categoryName?: string;
   categoryIcon?: string | null;
@@ -46,6 +48,8 @@ export type InternalAgendaItemSummary = {
   pollEventId?: number | null;
   presentationId?: number | null;
   updatedAt: string;
+  cancelledAt?: string | null;
+  cancellationReason?: string | null;
 };
 
 export type InternalAgendaPublicationDraft = {

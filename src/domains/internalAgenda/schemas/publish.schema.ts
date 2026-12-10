@@ -1,11 +1,26 @@
 import { z } from "zod";
 
-import { documentPublishSchema } from "@/domains/documents/schemas/documentPublish.schema";
+import {
+  documentPublishFieldsSchema,
+  refineDocumentPublishFormValues,
+} from "@/domains/documents/schemas/documentPublish.schema";
 
-export const internalAgendaPublishSchema = documentPublishSchema.extend({
-  publishOnAgenda: z.boolean(),
-});
+export const internalAgendaPublishFieldsSchema =
+  documentPublishFieldsSchema.extend({
+    publishOnAgenda: z.boolean(),
+  });
 
 export type InternalAgendaPublishFormValues = z.infer<
-  typeof internalAgendaPublishSchema
+  typeof internalAgendaPublishFieldsSchema
 >;
+
+export function createInternalAgendaPublishSchema(participantCount: number) {
+  return internalAgendaPublishFieldsSchema.superRefine((values, ctx) =>
+    refineDocumentPublishFormValues(values, ctx, {
+      skipAudienceRequirement: participantCount > 0,
+    }),
+  );
+}
+
+/** Rascunho sem participantes carregados no diálogo (validação estrita de audiência). */
+export const internalAgendaPublishSchema = createInternalAgendaPublishSchema(0);

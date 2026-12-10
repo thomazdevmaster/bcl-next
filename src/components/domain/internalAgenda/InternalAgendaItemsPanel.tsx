@@ -3,17 +3,19 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { InternalAgendaCancelDialog } from "./InternalAgendaCancelDialog";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { TableView } from "@/components/tables/core/TableView";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import {
-  cancelInternalAgendaItem,
   deleteInternalAgendaItem,
   createInternalAgendaItem,
   getInternalAgendaItem,
   listInternalAgendaItems,
+  listInternalAgendaParticipantStatuses,
 } from "@/domains/internalAgenda/api";
+import { mergeParticipantRecipientsIntoAudience } from "@/domains/internalAgenda/publishNotificationAudience";
 import { internalAgendaItemDisplayTitle } from "@/domains/internalAgenda/itemListLabels";
 import { resolveParticipantsAudienceDefaults } from "@/domains/internalAgenda/participantsAudienceDefaults";
 import { publicationSettingsFromDraft } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
@@ -25,12 +27,9 @@ import { userFacingError } from "@/lib/userMessages";
 import { createInternalAgendaItemsTableColumns } from "./internalAgendaItemsTableColumns";
 import { InternalAgendaInviteDialog } from "./InternalAgendaInviteDialog";
 import { InternalAgendaItemRowActions } from "./InternalAgendaItemRowActions";
-import { InternalAgendaPublishDialog } from "./InternalAgendaPublishDialog";
+import { internalAgendaItemPath } from "@/domains/internalAgenda/itemRoutes";
 
-function itemPath(id: number, secao?: string): string {
-  const base = `/gestao/secretaria/agenda-interna/${id}`;
-  return secao ? `${base}?secao=${secao}` : base;
-}
+import { InternalAgendaPublishDialog } from "./InternalAgendaPublishDialog";
 
 export function InternalAgendaItemsPanel() {
   const router = useRouter();
@@ -52,7 +51,6 @@ export function InternalAgendaItemsPanel() {
 
   const [cancelTarget, setCancelTarget] =
     useState<InternalAgendaItemSummary | null>(null);
-  const [cancelBusy, setCancelBusy] = useState(false);
 
   const [publishSummary, setPublishSummary] =
     useState<InternalAgendaItemSummary | null>(null);
@@ -85,8 +83,11 @@ export function InternalAgendaItemsPanel() {
     setError(null);
     try {
       const detail = await getInternalAgendaItem(row.id);
-      const audience = await resolveParticipantsAudienceDefaults(detail);
-      setPublishAudience(audience);
+      const baseAudience = await resolveParticipantsAudienceDefaults(detail);
+      const { recipients } = await listInternalAgendaParticipantStatuses(row.id);
+      setPublishAudience(
+        mergeParticipantRecipientsIntoAudience(baseAudience, recipients),
+      );
       setPublishDetail(detail);
       setPublishSummary(row);
     } catch (caught) {
@@ -100,7 +101,7 @@ export function InternalAgendaItemsPanel() {
     setError(null);
     try {
       const created = await createInternalAgendaItem({});
-      router.push(itemPath(created.id, "dados"));
+      router.push(internalAgendaItemPath(created.id, { secao: "dados" }));
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível criar o item."));
     } finally {
@@ -125,38 +126,24 @@ export function InternalAgendaItemsPanel() {
     }
   };
 
-  const confirmCancel = async () => {
-    if (!cancelTarget || !canUpdate) return;
-    setCancelBusy(true);
-    setError(null);
-    try {
-      const updated = await cancelInternalAgendaItem(cancelTarget.id);
-      setItems((current) =>
-        current.map((row) =>
-          row.id === updated.id
-            ? { ...row, status: updated.status }
-            : row,
-        ),
-      );
-      setCancelTarget(null);
-    } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível cancelar o evento."));
-    } finally {
-      setCancelBusy(false);
-    }
-  };
-
   const navigateView = (row: InternalAgendaItemSummary) => {
     const secao =
       row.status === "published" || row.status === "cancelled"
         ? "publicacao"
         : "dados";
-    router.push(itemPath(row.id, secao));
+    router.push(
+      internalAgendaItemPath(row.id, { secao, visualizar: true }),
+    );
   };
 
   const navigateEdit = (row: InternalAgendaItemSummary) => {
-    const secao = row.status === "draft" ? "dados" : "documentos";
-    router.push(itemPath(row.id, secao));
+    const secao =
+      row.status === "draft"
+        ? "dados"
+        : row.status === "published"
+          ? "participantes"
+          : "publicacao";
+    router.push(internalAgendaItemPath(row.id, { secao }));
   };
 
   const renderRowActions = (row: InternalAgendaItemSummary) => (
@@ -208,7 +195,7 @@ export function InternalAgendaItemsPanel() {
         loading={loading}
         error={error}
         onRefresh={() => void load()}
-        globalFilterLabel="Buscar por título, categoria, data, visibilidade ou status"
+        globalFilterLabel="Buscar por título, categoria, data, visibilidade, status ou quantidades"
         emptyMessage="Nenhum item cadastrado."
         noResultsMessage="Nenhum item corresponde à busca ou aos filtros."
         getRowLabel={(row) => internalAgendaItemDisplayTitle(row.title)}
@@ -315,19 +302,14 @@ export function InternalAgendaItemsPanel() {
         onConfirm={() => void confirmDelete()}
       />
 
-      <ConfirmationDialog
+      <InternalAgendaCancelDialog
         open={Boolean(cancelTarget)}
-        title="Cancelar evento?"
-        description={
-          cancelTarget
-            ? `O evento “${internalAgendaItemDisplayTitle(cancelTarget.title)}” ficará marcado como cancelado na agenda.`
-            : "O evento selecionado ficará marcado como cancelado na agenda."
-        }
-        confirmLabel={cancelBusy ? "Cancelando…" : "Cancelar evento"}
-        busy={cancelBusy}
-        danger
+        item={cancelTarget}
         onClose={() => setCancelTarget(null)}
-        onConfirm={() => void confirmCancel()}
+        onCancelled={async () => {
+          await load();
+          setCancelTarget(null);
+        }}
       />
 
       {publishSummary && publishDetail ? (
@@ -341,6 +323,7 @@ export function InternalAgendaItemsPanel() {
             publishDetail.publicationDraft,
           )}
           defaultAudience={publishAudience}
+          participantCount={publishDetail.participantCount}
           onClose={() => {
             setPublishSummary(null);
             setPublishDetail(null);

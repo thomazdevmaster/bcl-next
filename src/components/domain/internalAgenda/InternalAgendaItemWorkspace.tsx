@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
@@ -15,8 +15,10 @@ import {
   createInternalAgendaPollEvent,
   getInternalAgendaItem,
   listInternalAgendaCategories,
+  listInternalAgendaParticipantStatuses,
   updateInternalAgendaItem,
 } from "@/domains/internalAgenda/api";
+import { mergeParticipantRecipientsIntoAudience } from "@/domains/internalAgenda/publishNotificationAudience";
 import { listDocuments } from "@/domains/documents/api";
 import {
   itemFormToApiPayload,
@@ -46,6 +48,11 @@ import {
   type InternalAgendaParticipantsFormValues,
 } from "@/domains/internalAgenda/schemas/participants.schema";
 import { resolveParticipantsAudienceDefaults } from "@/domains/internalAgenda/participantsAudienceDefaults";
+import {
+  internalAgendaItemPath,
+  internalAgendaTabFromSecaoParam,
+  isInternalAgendaViewOnlyMode,
+} from "@/domains/internalAgenda/itemRoutes";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 import type { DocumentRecord } from "@/domains/documents/types";
 import { userFacingError } from "@/lib/userMessages";
@@ -57,9 +64,13 @@ import { InternalAgendaPublicationTab } from "./InternalAgendaPublicationTab";
 import { InternalAgendaPublishDialog } from "./InternalAgendaPublishDialog";
 import { InternalAgendaRepertoireTab } from "./InternalAgendaRepertoireTab";
 import { InternalAgendaThemeAudioTab } from "./InternalAgendaThemeAudioTab";
-import { pollEventAudienceFromSnapshot } from "@/domains/polls/schemas/pollEventAudience.schema";
+import {
+  pollEventAudienceFromSnapshot,
+  type PollEventAudienceFormValues,
+} from "@/domains/polls/schemas/pollEventAudience.schema";
 import { publicationSettingsFromDraft } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import { InternalAgendaTabFooter } from "./InternalAgendaTabFooter";
+import { InternalAgendaViewCloseBar } from "./InternalAgendaViewCloseBar";
 
 async function participantsFormValuesFromItem(
   detail: InternalAgendaItemDetail,
@@ -76,29 +87,14 @@ async function participantsFormValuesFromItem(
 
 const INTERNAL_AGENDA_LIST_HREF = "/gestao/secretaria/agenda-interna";
 
-const INTERNAL_AGENDA_ITEM_TABS = new Set<InternalAgendaItemTab>([
-  "dados",
-  "participantes",
-  "documentos",
-  "enquetes",
-  "repertorio",
-  "audio",
-  "publicacao",
-]);
-
-function internalAgendaTabFromQuery(
-  value: string | null,
-): InternalAgendaItemTab | null {
-  if (!value || !INTERNAL_AGENDA_ITEM_TABS.has(value as InternalAgendaItemTab)) {
-    return null;
-  }
-  return value as InternalAgendaItemTab;
-}
-
 export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const secaoParam = searchParams.get("secao");
   const { roles, permissions } = useAuth();
   const canUpdate = can(roles, "internal_agenda", "update", permissions);
+  const viewOnly = isInternalAgendaViewOnlyMode(searchParams);
+  const canMutate = canUpdate && !viewOnly;
   const [tab, setTab] = useState<InternalAgendaItemTab>("dados");
   const [maxReachableTabIndex, setMaxReachableTabIndex] = useState(0);
   const [dataSaving, setDataSaving] = useState(false);
@@ -116,6 +112,9 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [participantsBusy, setParticipantsBusy] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
+  const [publishDefaultAudience, setPublishDefaultAudience] = useState<
+    PollEventAudienceFormValues | undefined
+  >(undefined);
   const [publicationSettingsSnapshot, setPublicationSettingsSnapshot] =
     useState(publicationSettingsFromDraft(null));
   const [pollBusy, setPollBusy] = useState(false);
@@ -218,7 +217,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const persistData = async (
     values: InternalAgendaItemFormValues,
   ): Promise<boolean> => {
-    if (!canUpdate || item?.status !== "draft") return false;
+    if (!canMutate || item?.status !== "draft") return false;
     setDataSaving(true);
     setError(null);
     try {
@@ -243,27 +242,51 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
     }
   };
 
+  const canOpenTab = useCallback(
+    (next: InternalAgendaItemTab) => {
+      if (!item) return false;
+      if (viewOnly) {
+        return internalAgendaTabsForCategory(item.category).includes(next);
+      }
+      return canSelectInternalAgendaTab(
+        next,
+        maxReachableTabIndex,
+        item.category,
+      );
+    },
+    [item, maxReachableTabIndex, viewOnly],
+  );
+
+  const selectTab = useCallback(
+    (next: InternalAgendaItemTab) => {
+      setTab(next);
+      router.replace(
+        internalAgendaItemPath(itemId, {
+          secao: next,
+          visualizar: viewOnly,
+        }),
+        { scroll: false },
+      );
+    },
+    [itemId, router, viewOnly],
+  );
+
   const handleTabChange = (next: InternalAgendaItemTab) => {
-    if (!item) return;
-    if (!canSelectInternalAgendaTab(next, maxReachableTabIndex, item.category))
-      return;
-    setTab(next);
+    if (!canOpenTab(next)) return;
+    selectTab(next);
   };
 
   useEffect(() => {
     if (!item) return;
-    const fromQuery = internalAgendaTabFromQuery(searchParams.get("secao"));
+    const fromQuery = internalAgendaTabFromSecaoParam(secaoParam);
     if (!fromQuery) return;
-    if (
-      canSelectInternalAgendaTab(
-        fromQuery,
-        maxReachableTabIndex,
-        item.category,
-      )
-    ) {
+    if (canOpenTab(fromQuery)) {
       setTab(fromQuery);
     }
-  }, [item, maxReachableTabIndex, searchParams]);
+    // Sincroniza só quando a URL (?secao) muda — não quando maxReachable atualiza,
+    // senão Avançar volta para a aba antiga após liberar as seguintes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- canOpenTab / maxReachable de propósito fora dos deps
+  }, [item, secaoParam]);
 
   const unlockNextTab = () => {
     if (!item) return;
@@ -276,21 +299,19 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
     );
   };
 
-  const resolveTabStatuses = useCallback(() => {
-    if (!item) return null;
-    return internalAgendaItemTabStatuses({
-      dataValues: dataForm.getValues(),
+  const tryAdvanceFromTab = (
+    from: InternalAgendaItemTab,
+    dataValuesOverride?: InternalAgendaItemFormValues,
+  ) => {
+    if (!item) return;
+    const next = nextInternalAgendaTab(from, item.category);
+    if (!next) return;
+    const statuses = internalAgendaItemTabStatuses({
+      dataValues: dataValuesOverride ?? dataForm.getValues(),
       audienceValues: participantsForm.getValues(),
       item,
       documentCount: documents.length,
     });
-  }, [dataForm, documents.length, item, participantsForm]);
-
-  const tryAdvanceFromTab = (from: InternalAgendaItemTab) => {
-    if (!item) return;
-    const next = nextInternalAgendaTab(from, item.category);
-    if (!next) return;
-    const statuses = resolveTabStatuses();
     if (
       !statuses ||
       !internalAgendaCanAdvanceFromTab(from, statuses, item.category)
@@ -318,11 +339,11 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
     }
     setError(null);
     unlockNextTab();
-    setTab(next);
+    selectTab(next);
   };
 
   const createPoll = async () => {
-    if (!canUpdate || pollBusy || item?.pollEventId) return;
+    if (!canMutate || pollBusy || item?.pollEventId) return;
     setPollBusy(true);
     try {
       const updated = await createInternalAgendaPollEvent(itemId);
@@ -382,9 +403,9 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const isDraft = item.status === "draft";
   const isPublished = item.status === "published";
   const isCancelled = item.status === "cancelled";
-  const canEditCoreData = canUpdate && isDraft;
-  const canEditAttachments = canUpdate && !isCancelled;
-  const participantAudienceMode = !canUpdate || isCancelled
+  const canEditCoreData = canMutate && isDraft;
+  const canEditAttachments = canMutate && !isCancelled;
+  const participantAudienceMode = !canMutate || isCancelled
     ? "none"
     : isPublished
       ? "add-only"
@@ -397,7 +418,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
           href="/gestao/secretaria/agenda-interna"
           className="text-sm text-[var(--primary)] underline-offset-2 hover:underline"
         >
-          ← Agenda interna
+          ← Agenda e eventos
         </Link>
         <h1 className="text-3xl font-semibold tracking-tight">
           {item.title.trim() || "Novo evento"}
@@ -411,6 +432,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               : "Rascunho"}{" "}
           ·{" "}
           {item.visibility === "public" ? "Público" : "Interno"}
+          {viewOnly ? " · Visualização" : ""}
         </p>
       </header>
 
@@ -425,13 +447,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
         options={tabOptions}
         value={tab}
         onChange={handleTabChange}
-        canSelectTab={(value) =>
-          canSelectInternalAgendaTab(
-            value,
-            maxReachableTabIndex,
-            item.category,
-          )
-        }
+        canSelectTab={(value) => canOpenTab(value)}
       >
         <div
           id={activePanelId}
@@ -450,6 +466,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                 <InternalAgendaDadosTab
                   canUpdate={canEditCoreData}
                   saving={dataSaving}
+                  hideReturnToList={viewOnly}
                   categoryOptions={categoryOptions}
                   onCancel={() => dataForm.reset(itemToFormValues(item))}
                   onSaveDraftClose={async () => {
@@ -467,7 +484,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                       async (values) => {
                         const ok = await persistData(values);
                         if (!ok) return;
-                        tryAdvanceFromTab("dados");
+                        tryAdvanceFromTab("dados", values);
                       },
                       () => {
                         setError(
@@ -486,7 +503,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               <InternalAgendaParticipantsTab
                 itemId={itemId}
                 item={item}
-                canUpdate={canUpdate && !isCancelled}
+                canUpdate={canMutate && !isCancelled}
                 audienceEditMode={participantAudienceMode}
                 busy={participantsBusy}
                 onBusyChange={setParticipantsBusy}
@@ -511,7 +528,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                     ),
                   );
                 }}
-                onBack={() => setTab("dados")}
+                onBack={() => selectTab("dados")}
                 onSaveDraftClose={() => {
                   window.location.assign("/gestao/secretaria/agenda-interna");
                 }}
@@ -533,7 +550,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                   "documentos",
                   item.category,
                 );
-                if (previous) setTab(previous);
+                if (previous) selectTab(previous);
               }}
               onCancel={() => {
                 window.location.assign(INTERNAL_AGENDA_LIST_HREF);
@@ -573,7 +590,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                     "enquetes",
                     item.category,
                   );
-                  if (previous) setTab(previous);
+                  if (previous) selectTab(previous);
                 }}
                 onCancel={() => {
                   window.location.assign(INTERNAL_AGENDA_LIST_HREF);
@@ -596,7 +613,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                   "repertorio",
                   item.category,
                 );
-                if (previous) setTab(previous);
+                if (previous) selectTab(previous);
               }}
               onCancel={() => {
                 window.location.assign(INTERNAL_AGENDA_LIST_HREF);
@@ -619,7 +636,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               canUpdate={canEditCoreData}
               onBack={() => {
                 const previous = previousInternalAgendaTab("audio", item.category);
-                if (previous) setTab(previous);
+                if (previous) selectTab(previous);
               }}
               onCancel={() => {
                 window.location.assign(INTERNAL_AGENDA_LIST_HREF);
@@ -640,13 +657,14 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               itemId={itemId}
               item={item}
               canUpdate={canEditCoreData}
+              hideViewActions={viewOnly}
               listHref={INTERNAL_AGENDA_LIST_HREF}
               onBack={() => {
                 const previous = previousInternalAgendaTab(
                   "publicacao",
                   item.category,
                 );
-                if (previous) setTab(previous);
+                if (previous) selectTab(previous);
               }}
               onSaved={(updated) => {
                 setItem(updated);
@@ -657,9 +675,36 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               }}
               onPublish={(settings) => {
                 setPublicationSettingsSnapshot(settings);
-                setPublishOpen(true);
+                void (async () => {
+                  if (!item) return;
+                  try {
+                    const baseAudience =
+                      await resolveParticipantsAudienceDefaults(item);
+                    const { recipients } =
+                      await listInternalAgendaParticipantStatuses(itemId);
+                    setPublishDefaultAudience(
+                      mergeParticipantRecipientsIntoAudience(
+                        baseAudience,
+                        recipients,
+                      ),
+                    );
+                  } catch {
+                    setPublishDefaultAudience(
+                      pollEventAudienceFromSnapshot(
+                        item.participantAudience as Parameters<
+                          typeof pollEventAudienceFromSnapshot
+                        >[0],
+                      ),
+                    );
+                  }
+                  setPublishOpen(true);
+                })();
               }}
             />
+          ) : null}
+
+          {viewOnly ? (
+            <InternalAgendaViewCloseBar listHref={INTERNAL_AGENDA_LIST_HREF} />
           ) : null}
         </div>
       </ResponsiveTabs>
@@ -671,11 +716,15 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
         itemDescription={item.description}
         itemVisibility={item.visibility}
         publicationSettings={publicationSettingsSnapshot}
-        defaultAudience={pollEventAudienceFromSnapshot(
-          item.participantAudience as Parameters<
-            typeof pollEventAudienceFromSnapshot
-          >[0],
-        )}
+        defaultAudience={
+          publishDefaultAudience ??
+          pollEventAudienceFromSnapshot(
+            item.participantAudience as Parameters<
+              typeof pollEventAudienceFromSnapshot
+            >[0],
+          )
+        }
+        participantCount={item.participantCount}
         onClose={() => setPublishOpen(false)}
         onPublished={() => void load()}
       />

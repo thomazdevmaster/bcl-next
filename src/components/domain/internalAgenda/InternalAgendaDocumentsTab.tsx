@@ -242,7 +242,7 @@ export function InternalAgendaDocumentsTab({
 
       <InternalAgendaTabFooter
         canUpdate={canUpdate}
-        busy={skipBusy}
+        busy={loading || deletePending}
         onBack={onBack}
         onCancel={onCancel}
         onSaveDraftClose={onSaveDraftClose}

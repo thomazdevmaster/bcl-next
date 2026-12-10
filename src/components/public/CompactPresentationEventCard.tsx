@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { Presentation } from "@/domains/presentations/types";
 import { formatPresentationWhen } from "@/lib/publicPortal";
 
+import { CancelledPresentationBadge } from "./CancelledPresentationBadge";
+
 interface CompactPresentationEventCardProps {
   event: Presentation;
   layout: "default" | "home";
@@ -53,6 +55,9 @@ export function CompactPresentationEventCard({
         <p className="mt-1 truncate text-sm text-[var(--muted)]">
           {event.venue}
         </p>
+        <div className="mt-2">
+          <CancelledPresentationBadge event={event} />
+        </div>
       </div>
     </article>
   );

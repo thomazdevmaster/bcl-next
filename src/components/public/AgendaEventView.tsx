@@ -2,29 +2,38 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { PageThemeAudio } from "@/components/public/PageThemeAudio";
+import { CancelledPresentationBadge } from "@/components/public/CancelledPresentationBadge";
 import { PresentationTypeBadge } from "@/components/public/PresentationTypeBadge";
 import type { Presentation } from "@/domains/presentations/types";
+import { agendaEventBackLink } from "@/lib/safeReturnPath";
 import {
   formatPresentationWhen,
   presentationDateParts,
   presentationIsParticipantOnly,
 } from "@/lib/publicPortal";
 
-export function AgendaEventView({ event }: { event: Presentation }) {
+export function AgendaEventView({
+  event,
+  returnPath,
+}: {
+  event: Presentation;
+  returnPath?: string | null;
+}) {
   const when = presentationDateParts(event.startsAt);
   const internalOnly = presentationIsParticipantOnly(event);
+  const back = agendaEventBackLink(returnPath);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 pb-28 sm:py-10">
       <PageThemeAudio src={event.themeAudioUrl} />
       <Link
-        href="/agenda"
+        href={back.href}
         className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
       >
         <span className="material-icons text-base" aria-hidden>
           arrow_back
         </span>
-        Voltar à agenda
+        {back.label}
       </Link>
 
       <article className="mt-6 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)]">
@@ -60,12 +69,27 @@ export function AgendaEventView({ event }: { event: Presentation }) {
           <p className="mt-2 text-[var(--muted)]">{event.venue}</p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <PresentationTypeBadge eventType={event.eventType} />
+            <CancelledPresentationBadge event={event} />
             {internalOnly ? (
               <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
                 Interno
               </span>
             ) : null}
           </div>
+          {event.cancellationReason?.trim() &&
+          event.status === "cancelled" ? (
+            <div
+              className="mt-4 rounded-xl border border-[var(--destructive)]/30 bg-[var(--destructive)]/5 p-4 text-sm text-[var(--foreground)]"
+              role="status"
+            >
+              <p className="font-semibold text-[var(--destructive)]">
+                Evento cancelado
+              </p>
+              <p className="mt-2 whitespace-pre-wrap leading-relaxed">
+                {event.cancellationReason.trim()}
+              </p>
+            </div>
+          ) : null}
           {event.description ? (
             <p className="mt-4 leading-relaxed text-[var(--foreground)]">
               {event.description}

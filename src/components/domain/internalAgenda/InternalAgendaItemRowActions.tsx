@@ -3,13 +3,8 @@
 import { TableRowActions } from "@/components/tables/core/TableRowActions";
 import type { TableRowAction } from "@/components/tables/core/table-actions";
 import { internalAgendaItemDisplayTitle } from "@/domains/internalAgenda/itemListLabels";
+import { internalAgendaItemPath } from "@/domains/internalAgenda/itemRoutes";
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
-
-const itemHref = (id: number, secao?: string) => {
-  const base = `/gestao/secretaria/agenda-interna/${id}`;
-  if (!secao) return base;
-  return `${base}?secao=${secao}`;
-};
 
 export function InternalAgendaItemRowActions({
   record,
@@ -42,10 +37,10 @@ export function InternalAgendaItemRowActions({
       id: "view",
       label: `Visualizar ${title}`,
       icon: "visibility",
-      href: itemHref(
-        record.id,
-        published || cancelled ? "publicacao" : "dados",
-      ),
+      href: internalAgendaItemPath(record.id, {
+        secao: published || cancelled ? "publicacao" : "dados",
+        visualizar: true,
+      }),
       onSelect: () => onView(record),
     },
   ];
@@ -55,7 +50,7 @@ export function InternalAgendaItemRowActions({
       id: "edit",
       label: `Editar ${title}`,
       icon: "edit",
-      href: itemHref(record.id, "dados"),
+      href: internalAgendaItemPath(record.id, { secao: "dados" }),
       onSelect: () => onEdit(record),
     });
     actions.push({
@@ -71,7 +66,7 @@ export function InternalAgendaItemRowActions({
       id: "edit",
       label: `Editar ${title}`,
       icon: "edit",
-      href: itemHref(record.id, "documentos"),
+      href: internalAgendaItemPath(record.id, { secao: "participantes" }),
       onSelect: () => onEdit(record),
     });
     actions.push({

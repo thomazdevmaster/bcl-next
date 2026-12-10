@@ -164,7 +164,7 @@ export const DOMAINS: DomainDefinition[] = [
   },
   {
     id: "internal_agenda",
-    label: "Agenda interna",
+    label: "Agenda e eventos",
     description:
       "Convocações, reuniões e itens da secretaria com participantes, documentos e enquetes.",
     path: "/gestao/secretaria/agenda-interna",

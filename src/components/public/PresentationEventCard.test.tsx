@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Presentation } from "@/domains/presentations/types";
 
@@ -36,7 +36,9 @@ describe("PresentationEventCard", () => {
     expect(footer).toBeTruthy();
     expect(footer?.className).toContain("items-start");
     expect(footer?.className).toContain("gap-3");
-    expect(screen.getByRole("link", { name: /Ver detalhes/ })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Ver detalhes/ }).getAttribute("href"),
+    ).toBe("/agenda/1");
     expect(screen.getByText("Apresentação/concerto")).toBeTruthy();
   });
 
@@ -69,5 +71,45 @@ describe("PresentationEventCard", () => {
     expect(screen.getByRole("heading", { name: event.title })).toBeTruthy();
     expect(screen.getByText("Coreto central")).toBeTruthy();
     expect(screen.queryByText("Apresentação/concerto")).toBeNull();
+  });
+
+  it("keepsVerDetalhesLinkEvenWhenPresentationIdIsNotLinkedYet", () => {
+    render(
+      <PresentationEventCard
+        event={{ ...event, id: 0 }}
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: /Ver detalhes/ }).getAttribute("href"),
+    ).toBe("/agenda/0");
+  });
+
+  it("uses detailsHref when provided for preview flows", () => {
+    render(
+      <PresentationEventCard
+        event={event}
+        detailsHref="/agenda/1?voltar=%2Fgestao%2Fsecretaria%2Fagenda-interna%2F8"
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: /Ver detalhes/ }).getAttribute("href"),
+    ).toBe("/agenda/1?voltar=%2Fgestao%2Fsecretaria%2Fagenda-interna%2F8");
+  });
+
+  it("showsCancelledBadgeOnUpcomingAgendaCard", () => {
+    const duringGrace = Date.parse("2099-09-13T12:00:00.000Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(duringGrace);
+    render(
+      <PresentationEventCard
+        event={{
+          ...event,
+          status: "cancelled",
+          cancellationReason: "Motivo de teste",
+        }}
+      />,
+    );
+    expect(screen.getByText("Cancelado")).toBeTruthy();
+    vi.useRealTimers();
   });
 });

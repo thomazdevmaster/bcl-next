@@ -6,8 +6,10 @@ import {
   formatPresentationWhen,
   latestPublishedMediaPosts,
   orderMediaPosts,
+  isUpcomingPortalPresentation,
   pastPublicPresentations,
   presentationDateParts,
+  presentationShowsCancelledOnAgenda,
 } from "./publicPortal";
 
 const mediaPost = (
@@ -37,6 +39,39 @@ describe("formatPresentationWhen", () => {
       month: "nov",
       time: "19:00",
     });
+  });
+});
+
+describe("cancelled agenda visibility", () => {
+  const cancelled = (startsAt: string): Presentation => ({
+    id: 9,
+    createdAt: startsAt,
+    updatedAt: startsAt,
+    title: "Cancelado",
+    venue: "Sede",
+    startsAt,
+    repertoireIds: [],
+    isPublic: true,
+    status: "cancelled",
+    cancellationReason: "Chuva forte na região.",
+  });
+
+  it("keeps cancelled events on upcoming until the day after the event", () => {
+    const startsAt = "2026-12-10T22:00:00.000Z";
+    const duringGrace = Date.parse("2026-12-11T20:00:00.000Z");
+    const afterGrace = Date.parse("2026-12-13T03:00:00.000Z");
+    const event = cancelled(startsAt);
+    expect(presentationShowsCancelledOnAgenda(event, duringGrace)).toBe(true);
+    expect(isUpcomingPortalPresentation(event, duringGrace)).toBe(true);
+    expect(presentationShowsCancelledOnAgenda(event, afterGrace)).toBe(false);
+    expect(isUpcomingPortalPresentation(event, afterGrace)).toBe(false);
+  });
+
+  it("excludes grace-period cancelled events from past list", () => {
+    const event = cancelled("2020-01-01T12:00:00.000Z");
+    const now = Date.parse("2020-01-02T12:00:00.000Z");
+    expect(pastPublicPresentations([event], now)).toEqual([]);
+    expect(isUpcomingPortalPresentation(event, now)).toBe(true);
   });
 });
 

@@ -75,6 +75,7 @@ export async function fetchPublicPresentation(
   if (!/^\d+$/.test(id)) return null;
   const presentation = await fetchPublicJson<Presentation>(
     `/presentations/${id}`,
+    { cache: "no-store" },
   );
   if (!presentation || !presentation.isPublic) return null;
   return presentation;

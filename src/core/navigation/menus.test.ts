@@ -35,11 +35,9 @@ describe("Agenda management navigation", () => {
     });
   });
 
-  it("keepsEventTypeManagementInsideTheAgendaMenuItem", () => {
+  it("doesNotShowLegacyGestaoAgendaMenuItem", () => {
     const menu = getManagementNav(["maestro"]);
-    expect(menu).toContainEqual(
-      expect.objectContaining({ href: "/gestao/agenda", label: "Agenda" }),
-    );
+    expect(menu.some((item) => item.href === "/gestao/agenda")).toBe(false);
     expect(menu.some((item) => item.label === "Tipos de evento")).toBe(false);
   });
 });
@@ -66,8 +64,11 @@ describe("Associados navigation", () => {
       ),
     ).toBe(false);
     expect(getManagementNav(["maestro"]).map((item) => item.href)).toEqual(
-      expect.arrayContaining(["/gestao/jogos", "/gestao/agenda"]),
+      expect.arrayContaining(["/gestao/jogos"]),
     );
+    expect(
+      getManagementNav(["maestro"]).some((item) => item.href === "/gestao/agenda"),
+    ).toBe(false);
     expect(
       getAuthenticatedNavGroups(["aluno"], ["portal:read"]).flatMap((group) =>
         group.items.map((item) => item.href),
@@ -117,7 +118,7 @@ describe("Associados navigation", () => {
     expect(management?.subsections?.[0]?.items).toContainEqual(
       expect.objectContaining({
         href: "/gestao/secretaria/agenda-interna",
-        label: "Agenda interna",
+        label: "Agenda e eventos",
       }),
     );
   });

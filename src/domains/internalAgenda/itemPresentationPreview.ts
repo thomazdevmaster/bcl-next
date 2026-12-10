@@ -21,7 +21,14 @@ export function itemToPresentationPreview(
     repertoireIds: [],
     coverUrl: item.coverUrl ?? undefined,
     isPublic: options?.isPublic ?? item.visibility === "public",
-    status: item.status === "published" ? "scheduled" : "draft",
+    status:
+      item.status === "cancelled"
+        ? "cancelled"
+        : item.status === "published"
+          ? "scheduled"
+          : "draft",
+    cancellationReason: item.cancellationReason ?? undefined,
+    cancelledAt: item.cancelledAt ?? undefined,
     eventType: options?.eventType ?? null,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,

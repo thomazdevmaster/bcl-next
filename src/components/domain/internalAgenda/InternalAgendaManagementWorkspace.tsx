@@ -40,7 +40,7 @@ export function InternalAgendaManagementWorkspace() {
           Secretaria
         </p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          Agenda interna
+          Agenda e eventos
         </h1>
         <p className="mt-2 max-w-2xl text-[var(--muted)]">
           Convocações, reuniões e eventos internos com participantes, anexos,

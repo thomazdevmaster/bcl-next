@@ -11,6 +11,7 @@ import {
   listInternalAgendaParticipantStatuses,
   setInternalAgendaParticipants,
 } from "@/domains/internalAgenda/api";
+import { formatInternalAgendaAttendanceStatus } from "@/domains/internalAgenda/attendanceLabels";
 import {
   audienceHasSelection,
   audienceSyncKey,
@@ -32,12 +33,6 @@ import {
 import { userFacingError } from "@/lib/userMessages";
 
 import { InternalAgendaInviteDialog } from "./InternalAgendaInviteDialog";
-
-const ATTENDANCE_LABEL: Record<string, string> = {
-  pending: "Pendente",
-  confirmed: "Confirmou presença",
-  declined: "Não poderá participar",
-};
 
 export type InternalAgendaParticipantAudienceEditMode =
   | "none"
@@ -448,8 +443,9 @@ export function InternalAgendaParticipantsTab({
                       {row.displayName ?? `Usuário #${row.userId}`}
                     </td>
                     <td className="px-3 py-2 align-top">
-                      {ATTENDANCE_LABEL[row.attendanceStatus] ??
-                        row.attendanceStatus}
+                      {formatInternalAgendaAttendanceStatus(
+                        row.attendanceStatus,
+                      )}
                     </td>
                     <td className="px-3 py-2 align-top">
                       {row.awarenessAt ? "Registrada" : "—"}

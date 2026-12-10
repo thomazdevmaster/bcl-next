@@ -76,7 +76,8 @@ export function resolveNotificationLink(
       }
       break;
     }
-    case "internal_agenda_invitation": {
+    case "internal_agenda_invitation":
+    case "internal_agenda_cancelled": {
       const presentationId = readPayloadId(payload, "presentationId");
       if (presentationId) {
         return internalHref(`/agenda/${encodeURIComponent(presentationId)}`);
