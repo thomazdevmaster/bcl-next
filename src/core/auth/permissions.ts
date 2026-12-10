@@ -55,6 +55,7 @@ export type CrudResource = Exclude<
   | "notifications"
   | "documents"
   | "polls"
+  | "internal_agenda"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";

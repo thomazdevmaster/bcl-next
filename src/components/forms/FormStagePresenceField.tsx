@@ -1,9 +1,9 @@
 "use client";
 
+import { type ReactNode } from "react";
 import {
   type FieldPath,
   type FieldValues,
-  type ReactNode,
   useController,
   useFormContext,
 } from "react-hook-form";

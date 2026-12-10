@@ -128,5 +128,5 @@ export function createInternalAgendaItemsTableColumns(): TableColumnDef<Internal
       cell: ({ row }) =>
         (row.original.pollQuestionsCount ?? 0).toLocaleString("pt-BR"),
     }),
-  ];
+  ] as TableColumnDef<InternalAgendaItemSummary>[];
 }

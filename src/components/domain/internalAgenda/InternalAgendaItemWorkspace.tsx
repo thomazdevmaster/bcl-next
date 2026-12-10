@@ -364,8 +364,10 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
     const statuses = internalAgendaItemTabStatuses({
       dataValues: (watchedData ??
         dataForm.getValues()) as InternalAgendaItemFormValues,
-      audienceValues:
-        watchedAudience ?? participantsForm.getValues(),
+      audienceValues: {
+        ...participantsForm.getValues(),
+        ...(watchedAudience ?? {}),
+      } as PollEventAudienceFormValues,
       item,
       documentCount: documents.length,
     });

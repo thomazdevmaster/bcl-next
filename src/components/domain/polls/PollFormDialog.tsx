@@ -234,9 +234,6 @@ export function PollFormDialog({
                   form.setValue("answerKind", kind, { shouldTouch: true });
                   if (kind === "text") {
                     form.setValue("options", [], { shouldTouch: true });
-                    if (stage === "options") {
-                      setStage("question");
-                    }
                   } else if (fields.length < 2) {
                     form.setValue("options", [{ label: "" }, { label: "" }]);
                   }

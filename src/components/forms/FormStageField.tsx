@@ -21,10 +21,16 @@ import {
 } from "./formStageFieldState";
 import { FormFieldValidationShell } from "./validations/FormFieldValidationShell";
 
+export type FormStageFieldType =
+  | InputHTMLAttributes<HTMLInputElement>["type"]
+  | "textarea";
+
 export type FormStageFieldProps<TFieldValues extends FieldValues> = {
   name: FieldPathByValue<TFieldValues, string>;
   label: ReactNode;
-  type?: InputHTMLAttributes<HTMLInputElement>["type"];
+  type?: FormStageFieldType;
+  wide?: boolean;
+  rows?: number;
   calendarVariant?: "date" | "date-time";
   placeholder?: string;
   autoComplete?: string;
@@ -64,6 +70,8 @@ export function FormStageField<TFieldValues extends FieldValues>({
   readOnly,
   step,
   className,
+  wide = false,
+  rows = 4,
   infoMessage,
   optionalMessage,
   validatedOnOpen = false,
@@ -96,8 +104,13 @@ export function FormStageField<TFieldValues extends FieldValues>({
         ? ""
         : String(field.value);
   const hasValue = value.trim().length > 0;
+  const isTextarea = type === "textarea";
   const isPassword = type === "password";
-  const inputType = isPassword && passwordVisible ? "text" : type;
+  const inputType =
+    isTextarea ? "text" : isPassword && passwordVisible ? "text" : type;
+  const fieldClassName = [className, wide ? "md:col-span-2" : ""]
+    .filter(Boolean)
+    .join(" ");
   const untouchedGeneratedValue =
     !fieldState.isDirty && hasValue && initialValueWarning != null;
   const emptyOptionalField = !required && !hasValue;
@@ -144,7 +157,7 @@ export function FormStageField<TFieldValues extends FieldValues>({
 
   return (
     <FormFieldValidationShell
-      className={className}
+      className={fieldClassName || undefined}
       label={label}
       name={field.name}
       type={inputType}
@@ -165,29 +178,52 @@ export function FormStageField<TFieldValues extends FieldValues>({
       onBlur={handleBlur}
       inputRef={field.ref}
       renderControl={
-        type === "date" ||
-        (type === "datetime-local" && calendarVariant === "date-time")
-          ? (control) => {
-              const { statusIconTone, ...calendarControl } = control;
-              return (
-                <IconCalendar
-                  {...calendarControl}
-                  iconToneClassName={statusIconTone}
-                  value={value}
-                  onValueChange={handleChange}
-                  onBlur={handleBlur}
-                  inputRef={field.ref}
-                  label={typeof label === "string" ? label : "data"}
-                  placeholder={placeholder}
-                  max={max}
-                  disabled={disabled}
-                  readOnly={readOnly}
-                  required={required}
-                  variant={calendarVariant}
-                />
-              );
-            }
-          : undefined
+        isTextarea
+          ? (control) => (
+              <textarea
+                ref={field.ref}
+                id={control.id}
+                name={field.name}
+                rows={rows}
+                placeholder={placeholder}
+                autoComplete={autoComplete}
+                required={required}
+                disabled={disabled}
+                readOnly={readOnly}
+                minLength={minLength}
+                maxLength={maxLength}
+                spellCheck={spellCheck}
+                aria-describedby={control.describedBy}
+                aria-invalid={control.invalid || undefined}
+                value={value}
+                onChange={(event) => handleChange(event.target.value)}
+                onBlur={handleBlur}
+                className={`${control.className} min-h-28 resize-y`}
+              />
+            )
+          : type === "date" ||
+              (type === "datetime-local" && calendarVariant === "date-time")
+            ? (control) => {
+                const { statusIconTone, ...calendarControl } = control;
+                return (
+                  <IconCalendar
+                    {...calendarControl}
+                    iconToneClassName={statusIconTone}
+                    value={value}
+                    onValueChange={handleChange}
+                    onBlur={handleBlur}
+                    inputRef={field.ref}
+                    label={typeof label === "string" ? label : "data"}
+                    placeholder={placeholder}
+                    max={max}
+                    disabled={disabled}
+                    readOnly={readOnly}
+                    required={required}
+                    variant={calendarVariant}
+                  />
+                );
+              }
+            : undefined
       }
       state={state}
       message={message}

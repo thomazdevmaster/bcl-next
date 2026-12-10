@@ -19,6 +19,7 @@ import {
   type InternalAgendaPublicationSettingsValues,
 } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
+import type { EntityId } from "@/domains/shared";
 import { agendaEventDetailPath } from "@/lib/safeReturnPath";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -78,8 +79,8 @@ export function InternalAgendaPublicationTab({
 
   const previewDetailsHref = useMemo(() => {
     const presentationId =
-      item.presentationId ?? (preview.id > 0 ? preview.id : null);
-    if (presentationId == null || presentationId <= 0) {
+      item.presentationId ?? positiveEntityIdAsNumber(preview.id);
+    if (presentationId == null) {
       return undefined;
     }
     return agendaEventDetailPath(
@@ -305,4 +306,10 @@ export function InternalAgendaPublicationTab({
       </div>
     </FormProvider>
   );
+}
+
+function positiveEntityIdAsNumber(id: EntityId): number | null {
+  const parsed = typeof id === "number" ? id : Number.parseInt(String(id), 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed;
 }
