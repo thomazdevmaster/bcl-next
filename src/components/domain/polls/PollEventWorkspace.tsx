@@ -51,9 +51,36 @@ import { userFacingError } from "@/lib/userMessages";
 import { PollEventAudienceDialog } from "./PollEventAudienceDialog";
 import { PollFormDialog } from "./PollFormDialog";
 import { PollQuestionRowActions } from "./PollQuestionRowActions";
-import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
+import {
+  ResponsiveTabs,
+  type ResponsiveTabOption,
+} from "@/components/shared/ResponsiveTabs";
 
 type PollEmbedTab = "pessoas" | "perguntas" | "resultados";
+
+const POLL_EMBED_TAB_OPTIONS: ResponsiveTabOption<PollEmbedTab>[] = [
+  {
+    value: "pessoas",
+    label: "Pessoas",
+    icon: "group",
+    tabId: "poll-embed-pessoas-tab",
+    panelId: "poll-embed-pessoas-panel",
+  },
+  {
+    value: "perguntas",
+    label: "Perguntas",
+    icon: "ballot",
+    tabId: "poll-embed-perguntas-tab",
+    panelId: "poll-embed-perguntas-panel",
+  },
+  {
+    value: "resultados",
+    label: "Resultados",
+    icon: "monitoring",
+    tabId: "poll-embed-resultados-tab",
+    panelId: "poll-embed-resultados-panel",
+  },
+];
 
 function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
@@ -325,14 +352,13 @@ export function PollEventWorkspace({
       {embedded ? (
         <ResponsiveTabs
           label="Enquete do item"
+          variant="embedded"
           value={embedTab}
           onChange={setEmbedTab}
-          options={[
-            { value: "pessoas", label: "Pessoas", icon: "group" },
-            { value: "perguntas", label: "Perguntas", icon: "ballot" },
-            { value: "resultados", label: "Resultados", icon: "monitoring" },
-          ]}
-        />
+          options={POLL_EMBED_TAB_OPTIONS}
+        >
+          {null}
+        </ResponsiveTabs>
       ) : null}
 
       {canUpdate && event.status !== "completed" && !embedded ? (

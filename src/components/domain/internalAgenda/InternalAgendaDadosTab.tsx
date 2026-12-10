@@ -81,7 +81,6 @@ export function InternalAgendaDadosTab({
               }
             }}
             options={categoryOptions}
-            emptyLabel="Selecione…"
             required
             disabled={readOnly}
             invalid={Boolean(categoryField.fieldState.error)}

@@ -10,6 +10,11 @@ describe("internalAgendaCategorySchema", () => {
       icon: "campaign",
       active: true,
       presenceRequired: true,
+      usesDocuments: false,
+      usesPolls: false,
+      usesRepertoire: false,
+      usesThemeAudio: false,
+      publicByDefault: false,
     });
     expect(parsed.success).toBe(true);
   });

@@ -3,7 +3,7 @@ import { z } from "zod";
 export const internalAgendaCategorySchema = z.object({
   name: z.string().trim().min(2, "Informe o nome.").max(80),
   description: z.string().max(500),
-  icon: z.string().trim().min(1).max(60).default("event"),
+  icon: z.string().trim().min(1, "Informe o ícone.").max(60),
   active: z.boolean(),
   presenceRequired: z.boolean(),
   usesDocuments: z.boolean(),

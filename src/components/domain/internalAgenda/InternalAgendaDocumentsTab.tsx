@@ -297,9 +297,10 @@ export function InternalAgendaDocumentsTab({
             : ""
         }
         confirmLabel="Remover"
-        pending={deletePending}
+        danger
+        busy={deletePending}
         onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleting(null)}
+        onClose={() => setDeleting(null)}
       />
     </div>
   );

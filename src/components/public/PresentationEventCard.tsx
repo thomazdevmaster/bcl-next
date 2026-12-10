@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Presentation } from "@/domains/presentations/types";
+import type { EntityId } from "@/domains/shared";
 import {
   formatPresentationWhen,
   presentationDateParts,
@@ -145,7 +146,11 @@ function FullPresentationEventCard({
           <Link
             href={detailsHref}
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"
-            aria-disabled={event.id <= 0 && !detailsHrefProp ? true : undefined}
+            aria-disabled={
+              isPlaceholderPresentationId(event.id) && !detailsHrefProp
+                ? true
+                : undefined
+            }
           >
             Ver detalhes
             <span className="material-icons text-base" aria-hidden>
@@ -156,4 +161,9 @@ function FullPresentationEventCard({
       </div>
     </article>
   );
+}
+
+function isPlaceholderPresentationId(id: EntityId): boolean {
+  const parsed = typeof id === "number" ? id : Number.parseInt(String(id), 10);
+  return !Number.isFinite(parsed) || parsed <= 0;
 }
