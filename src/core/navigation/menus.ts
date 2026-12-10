@@ -1,7 +1,7 @@
 import type { Action, Resource } from "@/core/auth/permissions";
 import { can } from "@/core/auth/permissions";
 import type { AccessRoles } from "@/core/auth/roles";
-import { DOMAINS } from "@/domains/catalog";
+import { DOMAINS, type DomainDefinition } from "@/domains/catalog";
 import { canAccessGamesNav } from "@/domains/games/gameAccess";
 import {
   canAccessSongsModule,
@@ -16,30 +16,24 @@ export interface NavItem {
   badgeCount?: number | null;
 }
 
-export type AuthenticatedNavGroupId = "public" | "logged" | "management";
-
-export interface NavSubsection {
-  id: string;
-  label: string;
-  items: NavItem[];
-}
+export type AuthenticatedNavGroupId =
+  | "public"
+  | "logged"
+  | "secretaria"
+  | "gestao";
 
 export interface AuthenticatedNavGroup {
   id: AuthenticatedNavGroupId;
   label: string;
   items: NavItem[];
-  /** Renderizados no início do bloco Gestão (ex.: Painel). */
-  leadingItems?: NavItem[];
-  /** Renderizados após as subseções (ex.: demais módulos). */
-  trailingItems?: NavItem[];
-  subsections?: NavSubsection[];
+  /** Seções Secretaria e Gestão — recolhíveis no menu lateral. */
+  collapsible?: boolean;
 }
 
 export const PUBLIC_NAV: NavItem[] = [
   { href: "/", label: "Início", icon: "home" },
   { href: "/agenda", label: "Agenda", icon: "event" },
   { href: "/blog", label: "Blog", icon: "article" },
-  { href: "/associados", label: "Associados", icon: "badge" },
   { href: "/sobre", label: "Sobre", icon: "info" },
   { href: "/historia", label: "História", icon: "auto_stories" },
 ];
@@ -56,97 +50,136 @@ const POLLS_NAV: NavItem = {
   icon: "ballot",
 };
 
-const SCORE_PLAYGROUND_NAV: NavItem = {
+const STUDY_NAV: NavItem = {
   href: "/score_playground",
-  label: "Score playground",
-  icon: "piano",
+  label: "Estudar",
+  icon: "school",
 };
+
 const GAMES_NAV: NavItem = {
   href: "/jogos",
   label: "Jogos",
   icon: "sports_esports",
 };
+
 const SONGS_NAV: NavItem = {
   href: "/gestao/musicas",
   label: "Músicas",
   icon: "library_music",
 };
+
 const ROLES_NAV: NavItem = {
   href: "/gestao/papeis",
   label: "Papéis",
   icon: "admin_panel_settings",
 };
 
-const MANAGEMENT_NAV_SOURCE: Array<
-  NavItem & { resource: Resource; action?: Action }
-> = [
-  {
-    href: "/gestao",
-    label: "Painel",
-    icon: "dashboard",
-    resource: "portal",
-    action: "read",
-  },
-  ...DOMAINS.filter(
-    (domain) =>
-      domain.navGroup === "management" &&
-      domain.id !== "songs" &&
-      domain.id !== "presentations" &&
-      domain.navSection !== "secretaria",
-  ).map((domain) => ({
-    href: domain.path,
-    label: domain.label,
-    icon: domain.icon,
-    resource: domain.id,
-    // Gestão de associados é cadastro/secretaria — não basta associates:read (sócio/amigos).
-    action: (domain.id === "associates" ? "update" : "read") as Action,
-  })),
+const NOTIFICATIONS_ADMIN_NAV: NavItem = {
+  href: "/gestao/notificacao",
+  label: "Notificações",
+  icon: "campaign",
+};
+
+/** Ordem fixa pedida no menu Secretaria. */
+const SECRETARIA_NAV_RESOURCES: Resource[] = [
+  "internal_agenda",
+  "documents",
+  "polls",
+  "media",
+  "associates",
 ];
 
-function secretariaNavItems(
-  roles: AccessRoles,
-  permissions?: readonly string[] | null,
-): NavItem[] {
-  return DOMAINS.filter(
-    (domain) => domain.navGroup === "management" && domain.navSection === "secretaria",
-  )
-    .filter((domain) => can(roles, domain.id, "read", permissions))
-    .map((domain) => ({
-      href: domain.path,
-      label: domain.label,
-      icon: domain.icon,
-    }));
+/** Ordem fixa pedida no menu Gestão (sem Papéis/notificações — inseridos à parte). */
+const GESTAO_NAV_RESOURCES: Resource[] = [
+  "media",
+  "users",
+  "board",
+  "patrimony",
+  "instruments",
+  "blogpage",
+  "homepage",
+  "games_catalog",
+];
+
+const GESTAO_NAV_LABELS: Partial<Record<Resource, string>> = {
+  homepage: "Editar página inicial",
+};
+
+const MENU_RESOURCE_ACTION: Partial<Record<Resource, Action>> = {
+  associates: "update",
+};
+
+const HIDDEN_FROM_MENU: ReadonlySet<Resource> = new Set([
+  "presentations",
+  "people",
+  "portal",
+  "songs",
+]);
+
+function getDomainDefinition(id: Resource): DomainDefinition | undefined {
+  return DOMAINS.find((domain) => domain.id === id);
 }
 
-function getManagementModuleItems(
+function domainToNavItem(
+  domain: DomainDefinition,
+  labelOverride?: string,
+): NavItem {
+  return {
+    href: domain.path,
+    label: labelOverride ?? domain.label,
+    icon: domain.icon,
+  };
+}
+
+function navItemsForResources(
+  resources: Resource[],
   roles: AccessRoles,
   permissions?: readonly string[] | null,
+  labelOverrides?: Partial<Record<Resource, string>>,
 ): NavItem[] {
-  const items = MANAGEMENT_NAV_SOURCE.filter((item) =>
-    can(roles, item.resource, item.action ?? "read", permissions),
-  ).map(({ href, label, icon }) => ({ href, label, icon }));
-  if (can(roles, "notifications", "read", permissions)) {
-    items.push({
-      href: "/gestao/notificacao",
-      label: "Notificação",
-      icon: "campaign",
-    });
-  }
-  if (roles.includes("admin")) {
-    const painel = items.findIndex((item) => item.href === "/gestao");
-    items.splice(painel + 1, 0, ROLES_NAV);
+  const items: NavItem[] = [];
+  for (const resource of resources) {
+    if (HIDDEN_FROM_MENU.has(resource)) continue;
+    const domain = getDomainDefinition(resource);
+    if (!domain) continue;
+    const action = MENU_RESOURCE_ACTION[resource] ?? "read";
+    if (!can(roles, resource, action, permissions)) continue;
+    items.push(
+      domainToNavItem(domain, labelOverrides?.[resource] ?? GESTAO_NAV_LABELS[resource]),
+    );
   }
   return items;
 }
 
-/** Atalhos pessoais (pendências, estudo, jogos) — só no grupo Minha Área do menu. */
+function getSecretariaNavItems(
+  roles: AccessRoles,
+  permissions?: readonly string[] | null,
+): NavItem[] {
+  return navItemsForResources(SECRETARIA_NAV_RESOURCES, roles, permissions);
+}
+
+function getGestaoNavItems(
+  roles: AccessRoles,
+  permissions?: readonly string[] | null,
+): NavItem[] {
+  const items = navItemsForResources(GESTAO_NAV_RESOURCES, roles, permissions);
+  if (roles.includes("admin")) {
+    items.unshift(ROLES_NAV);
+  }
+  if (can(roles, "notifications", "read", permissions)) {
+    items.push(NOTIFICATIONS_ADMIN_NAV);
+  }
+  return items;
+}
+
+/** Atalhos pessoais — grupo Minha Área do menu. */
 function getMyAreaItems(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
   const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV];
   if (canAccessStudyModule(roles, permissions)) {
-    items.push(SCORE_PLAYGROUND_NAV);
+    items.push(STUDY_NAV);
   }
   if (canAccessGamesNav(roles, permissions)) {
     items.push(GAMES_NAV);
@@ -157,16 +190,31 @@ function getMyAreaItems(
   return items;
 }
 
+function dedupeNavItems(items: NavItem[]): NavItem[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    if (seen.has(item.href)) return false;
+    seen.add(item.href);
+    return true;
+  });
+}
+
+/** Lista plana para o painel `/gestao` e usos legados. */
 export function getManagementNav(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
-  const items = getManagementModuleItems(roles, permissions);
-  const secretaria = secretariaNavItems(roles, permissions);
-  if (secretaria.length > 0) {
-    const painel = items.findIndex((item) => item.href === "/gestao");
-    const insertAt = painel >= 0 ? painel + 1 : items.length;
-    items.splice(insertAt, 0, ...secretaria);
+  const items = dedupeNavItems([
+    ...getSecretariaNavItems(roles, permissions),
+    ...getGestaoNavItems(roles, permissions),
+  ]);
+  const peopleDomain = getDomainDefinition("people");
+  if (
+    peopleDomain &&
+    can(roles, "people", "read", permissions) &&
+    !items.some((item) => item.href === peopleDomain.path)
+  ) {
+    items.push(domainToNavItem(peopleDomain));
   }
   return items;
 }
@@ -185,44 +233,42 @@ export function getAuthenticatedNavGroups(
     groups.push({ id: "logged", label: "Minha Área", items: myArea });
   }
 
-  const managementAllowed = MANAGEMENT_NAV_SOURCE.filter((item) =>
-    can(roles, item.resource, item.action ?? "read", permissions),
-  ).map(({ href, label, icon }) => ({ href, label, icon }));
-  const myAreaHrefs = new Set(
-    getMyAreaItems(roles, permissions).map((item) => item.href),
-  );
-  const painel = managementAllowed.find((item) => item.href === "/gestao");
-  const trailing = managementAllowed.filter(
-    (item) => item.href !== "/gestao" && !myAreaHrefs.has(item.href),
-  );
-  if (roles.includes("admin")) {
-    trailing.unshift(ROLES_NAV);
-  }
-  if (can(roles, "notifications", "read", permissions)) {
-    trailing.push({
-      href: "/gestao/notificacao",
-      label: "Notificação",
-      icon: "campaign",
+  const secretaria = getSecretariaNavItems(roles, permissions);
+  if (secretaria.length > 0) {
+    groups.push({
+      id: "secretaria",
+      label: "Secretaria",
+      items: secretaria,
+      collapsible: true,
     });
   }
-  const secretaria = secretariaNavItems(roles, permissions);
-  const leading: NavItem[] = painel ? [painel] : [];
-  if (leading.length > 0 || trailing.length > 0 || secretaria.length > 0) {
+
+  const gestao = getGestaoNavItems(roles, permissions);
+  if (gestao.length > 0) {
     groups.push({
-      id: "management",
+      id: "gestao",
       label: "Gestão",
-      items: [],
-      leadingItems: leading,
-      trailingItems: trailing,
-      subsections:
-        secretaria.length > 0
-          ? [{ id: "secretaria", label: "Secretaria", items: secretaria }]
-          : undefined,
+      items: gestao,
+      collapsible: true,
     });
   }
 
   return groups;
 }
+
+const TITLE_NAV_SOURCES: NavItem[] = [
+  ...PUBLIC_NAV,
+  ...DOMAINS.filter((domain) => domain.navGroup === "management").map((domain) =>
+    domainToNavItem(domain),
+  ),
+  ROLES_NAV,
+  NOTIFICATIONS_ADMIN_NAV,
+  PENDENCIES_NAV,
+  POLLS_NAV,
+  STUDY_NAV,
+  GAMES_NAV,
+  SONGS_NAV,
+];
 
 export function titleForPath(pathname: string): string {
   const path = pathname.split("?")[0];
@@ -235,20 +281,23 @@ export function titleForPath(pathname: string): string {
   if (path.startsWith("/enquetes/")) {
     return "Enquete";
   }
-  const match = [...PUBLIC_NAV, ...MANAGEMENT_NAV_SOURCE].find(
+  const match = TITLE_NAV_SOURCES.find(
     (item) =>
       item.href === path || (item.href !== "/" && path.startsWith(item.href)),
   );
   if (match) return match.label;
   if (path.startsWith("/gestao/papeis")) return "Papéis";
-  if (path.startsWith("/gestao/notificacao")) return "Notificação";
+  if (path.startsWith("/gestao/notificacao")) return "Notificações";
+  if (path.startsWith("/gestao/pessoas")) return "Alunos e músicos";
   if (path === "/alterar-senha") return "Alterar senha";
   if (path === "/cadastro") return "Cadastro";
   if (path === "/esqueci-senha") return "Esqueci a senha";
   if (path === "/login") return "Entrar";
   if (path === "/profile") return "Meu perfil";
   if (path === "/configuracoes" || path === "/settings") return "Configurações";
-  if (path.startsWith("/study") || path.startsWith("/score_playground")) return "Score playground";
+  if (path.startsWith("/study") || path.startsWith("/score_playground")) {
+    return STUDY_NAV.label;
+  }
   if (path === "/jogos") return "Jogos";
   if (path.startsWith("/jogos/")) {
     const parts = path.split("/").filter(Boolean);
@@ -296,5 +345,9 @@ export function titleForPath(pathname: string): string {
   if (path.startsWith("/gestao/secretaria/agenda-interna")) {
     return "Agenda e eventos";
   }
+  if (path.startsWith("/gestao/secretaria/enquetes")) {
+    return "Enquetes";
+  }
+  if (path === "/associados") return "Associados";
   return "Banda Carmelitana";
 }

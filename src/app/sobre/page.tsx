@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Playfair_Display } from 'next/font/google';
+import { SobreAssociadosDialog } from '@/components/public/SobreAssociadosDialog';
 import { SobreBoardSection } from '@/components/public/SobreBoardSection';
 import { buildShareMetadata } from '@/lib/shareMetadata';
 import { fetchPublicBoardMembers } from '@/lib/publicApi';
@@ -433,7 +434,7 @@ export default async function SobrePage() {
               É assim que a corporação renova seus integrantes a cada geração e mantém viva uma tradição que já
               ultrapassa um século.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link href="/agenda" className="btn-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 no-underline">
                 <span className="material-icons text-lg" aria-hidden>
                   event
@@ -446,6 +447,7 @@ export default async function SobrePage() {
                 </span>
                 Acompanhar o blog
               </Link>
+              <SobreAssociadosDialog />
             </div>
           </div>
         </div>

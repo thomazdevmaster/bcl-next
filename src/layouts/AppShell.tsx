@@ -40,16 +40,6 @@ function applyNavBadges(
   return groups.map((group) => ({
     ...group,
     items: decorate(group.items),
-    leadingItems: group.leadingItems
-      ? decorate(group.leadingItems)
-      : group.leadingItems,
-    trailingItems: group.trailingItems
-      ? decorate(group.trailingItems)
-      : group.trailingItems,
-    subsections: group.subsections?.map((section) => ({
-      ...section,
-      items: decorate(section.items),
-    })),
   }));
 }
 
@@ -89,12 +79,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [desktopUserMenuOpen, setDesktopUserMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [navSectionsOpen, setNavSectionsOpen] = useState<
+    Record<string, boolean>
+  >({ secretaria: true, gestao: true });
   const desktopAccountRef = useRef<HTMLButtonElement>(null);
   const desktopNotificationsRef = useRef<HTMLButtonElement>(null);
   const mobileNotificationsRef = useRef<HTMLButtonElement>(null);
   const notificationReturnFocusRef = useRef<HTMLButtonElement | null>(null);
   const pathname = usePathname() ?? "/";
   const router = useRouter();
+  const isActiveRoute = (to: string) =>
+    pathname === to || (to !== "/" && pathname.startsWith(to));
   const auth = useAuth();
   const { theme, setTheme } = useTheme();
   const {
@@ -163,10 +158,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         window.localStorage.getItem("app.sidenavCollapsed") === "true",
       );
     };
+    const stored = window.localStorage.getItem("app.navSections");
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as Record<string, boolean>;
+        setNavSectionsOpen((current) => ({ ...current, ...parsed }));
+      } catch {
+        /* ignore */
+      }
+    }
     requestAnimationFrame(hydrateState);
     mq.addEventListener("change", onMediaChange);
     return () => mq.removeEventListener("change", onMediaChange);
   }, []);
+
+  useEffect(() => {
+    setNavSectionsOpen((current) => {
+      let next = current;
+      for (const group of navGroups) {
+        if (!group.collapsible) continue;
+        const activeInGroup = group.items.some((item) => isActiveRoute(item.href));
+        if (activeInGroup && !current[group.id]) {
+          next = { ...next, [group.id]: true };
+        }
+      }
+      return next === current ? current : next;
+    });
+  }, [pathname, navGroups]);
 
   useEffect(() => {
     if (!auth.isHydrated || !auth.isLoggedIn) return;
@@ -222,8 +240,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const showRegistrationUpdate =
     auth.user != null &&
     needsRegistrationRenewalStatus(auth.user.registrationStatus);
-  const isActiveRoute = (to: string) =>
-    pathname === to || (to !== "/" && pathname.startsWith(to));
   const toggleCollapsed = () => {
     const next = !sidenavCollapsed;
     setSidenavCollapsed(next);
@@ -236,6 +252,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setDesktopUserMenuOpen(false);
     setNotificationsOpen((open) => !open);
   };
+
+  const toggleNavSection = (sectionId: string) => {
+    setNavSectionsOpen((current) => {
+      const next = { ...current, [sectionId]: !current[sectionId] };
+      localStorage.setItem("app.navSections", JSON.stringify(next));
+      return next;
+    });
+  };
+
+  const isNavSectionExpanded = (group: AuthenticatedNavGroup) =>
+    sidenavCollapsed || navSectionsOpen[group.id] !== false;
 
   const NavLink = ({ href, label, icon, badgeCount }: NavItem) => {
     const badge =
@@ -356,87 +383,82 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
 
   const renderNavGroups = (onNavigate?: () => void, mobile = false) =>
-    navGroups.map((group, groupIndex) => (
-      <div
-        key={group.id}
-        role="group"
-        aria-labelledby={
-          group.label.trim() && (mobile || !sidenavCollapsed)
-            ? `nav-group-${group.id}`
-            : undefined
-        }
-      >
-        <NavGroupHeading
-          group={group}
-          isFirst={groupIndex === 0}
-          mobile={mobile}
-        />
-        {desktop &&
-        sidenavCollapsed &&
-        !mobile &&
-        group.id === "public" &&
-        auth.isLoggedIn ? (
-          <div className="flex justify-center py-1">
-            <NotificationBellStack
-              buttonRef={desktopNotificationsRef}
-              count={unreadCount}
-              countError={unreadCountError}
-              expanded={notificationsOpen}
-              onClick={toggleDesktopNotifications}
-              newAlert={newNotificationAlert}
-              onDismissNewAlert={dismissNewNotificationAlert}
-              onOpenInbox={openNotificationsInbox}
-            />
-          </div>
-        ) : null}
-        {renderNavItems(
-          group,
-          group.leadingItems ?? group.items,
-          onNavigate,
-          mobile,
-          `${group.id}-leading`,
-        )}
-        {group.subsections?.map((subsection) => (
-          <div
-            key={`${group.id}-${subsection.id}`}
-            role="group"
-            aria-labelledby={`nav-sub-${subsection.id}`}
-          >
-            {mobile || !sidenavCollapsed ? (
-              <p
-                id={`nav-sub-${subsection.id}`}
-                className="px-4 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+    navGroups.map((group, groupIndex) => {
+      const sectionExpanded = isNavSectionExpanded(group);
+      const items = group.items;
+      const headingId = `nav-group-${group.id}`;
+      return (
+        <div
+          key={group.id}
+          role="group"
+          aria-labelledby={
+            group.label.trim() && (mobile || !sidenavCollapsed)
+              ? headingId
+              : undefined
+          }
+        >
+          {group.collapsible ? (
+            mobile || !sidenavCollapsed ? (
+              <button
+                type="button"
+                id={headingId}
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-white/40 hover:text-white/60"
+                aria-expanded={sectionExpanded}
+                onClick={() => toggleNavSection(group.id)}
               >
-                {subsection.label}
-              </p>
+                <span>{group.label}</span>
+                <span
+                  className="material-icons text-base leading-none"
+                  aria-hidden
+                >
+                  {sectionExpanded ? "expand_less" : "expand_more"}
+                </span>
+              </button>
             ) : (
               <div
                 className="mx-2 my-1 h-px bg-white/15"
                 role="presentation"
                 aria-hidden
               />
-            )}
-            {renderNavItems(
-              group,
-              subsection.items,
-              onNavigate,
-              mobile,
-              `${group.id}-${subsection.id}`,
-              true,
-            )}
-          </div>
-        ))}
-        {group.trailingItems
-          ? renderNavItems(
-              group,
-              group.trailingItems,
-              onNavigate,
-              mobile,
-              `${group.id}-trailing`,
             )
-          : null}
-      </div>
-    ));
+          ) : (
+            <NavGroupHeading
+              group={group}
+              isFirst={groupIndex === 0}
+              mobile={mobile}
+            />
+          )}
+          {desktop &&
+          sidenavCollapsed &&
+          !mobile &&
+          group.id === "public" &&
+          auth.isLoggedIn ? (
+            <div className="flex justify-center py-1">
+              <NotificationBellStack
+                buttonRef={desktopNotificationsRef}
+                count={unreadCount}
+                countError={unreadCountError}
+                expanded={notificationsOpen}
+                onClick={toggleDesktopNotifications}
+                newAlert={newNotificationAlert}
+                onDismissNewAlert={dismissNewNotificationAlert}
+                onOpenInbox={openNotificationsInbox}
+              />
+            </div>
+          ) : null}
+          {sectionExpanded
+            ? renderNavItems(
+                group,
+                items,
+                onNavigate,
+                mobile,
+                group.id,
+                group.collapsible && (mobile || !sidenavCollapsed),
+              )
+            : null}
+        </div>
+      );
+    });
 
   return (
     <div
@@ -565,6 +587,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-white/10"
                   onClick={() => {
                     setDesktopUserMenuOpen(false);
+                    openNotificationsInbox();
+                  }}
+                >
+                  <span className="material-icons text-xl" aria-hidden>
+                    notifications
+                  </span>
+                  Notificações
+                  {unreadCount > 0 ? (
+                    <span className="ml-auto rounded-full bg-[var(--destructive)] px-2 py-0.5 text-[10px] font-bold text-white">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-white/10"
+                  onClick={() => {
+                    setDesktopUserMenuOpen(false);
                     void auth.logout();
                     router.push("/");
                   }}
@@ -603,6 +644,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   Configurações
                 </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-[var(--foreground)] hover:bg-[var(--accent)]"
+                  onClick={() => {
+                    setDesktopUserMenuOpen(false);
+                    openNotificationsInbox();
+                  }}
+                >
+                  Notificações
+                </button>
                 <button
                   type="button"
                   role="menuitem"
@@ -715,6 +767,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => router.push("/configuracoes")}
                   >
                     Configurações
+                  </button>
+                  <button
+                    type="button"
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      openNotificationsInbox();
+                    }}
+                  >
+                    Notificações
                   </button>
                   <button
                     type="button"
