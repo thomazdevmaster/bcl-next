@@ -14,6 +14,10 @@ import {
   toDocumentPublishPayload,
   type DocumentPublishFormValues,
 } from "@/domains/documents/schemas/documentPublish.schema";
+import {
+  pollEventAudienceFromSnapshot,
+  type PollEventAudienceFormValues,
+} from "@/domains/polls/schemas/pollEventAudience.schema";
 import type { DocumentRecord } from "@/domains/documents/types";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -35,11 +39,13 @@ export const documentPublishDefaultValues: DocumentPublishFormValues = {
 export function DocumentPublishDialog({
   mode = "publish",
   record,
+  defaultAudience,
   onClose,
   onPublished,
 }: {
   mode?: "publish" | "notify";
   record: DocumentRecord | null;
+  defaultAudience?: PollEventAudienceFormValues;
   onClose: () => void;
   onPublished: () => void | Promise<void>;
 }) {
@@ -55,6 +61,10 @@ export function DocumentPublishDialog({
 
   useEffect(() => {
     if (!record) return;
+    const savedAudience = record.audience
+      ? pollEventAudienceFromSnapshot(record.audience)
+      : null;
+    const effectiveAudience = savedAudience ?? defaultAudience;
     form.reset({
       ...documentPublishDefaultValues,
       sendNotification: true,
@@ -66,9 +76,13 @@ export function DocumentPublishDialog({
       requiresAwareness: record.requiresAwareness ?? false,
       requiresAttendance: record.requiresAttendance ?? false,
       awarenessDeadline: record.awarenessDeadline?.slice(0, 10) ?? "",
+      roleKeys: effectiveAudience?.roleKeys ?? [],
+      userIds: effectiveAudience?.userIds ?? [],
+      boardMembers: effectiveAudience?.boardMembers ?? false,
+      associateCategoryIds: effectiveAudience?.associateCategoryIds ?? [],
     });
     setError(null);
-  }, [record, form]);
+  }, [defaultAudience, record, form]);
 
   const submit = async (values: DocumentPublishFormValues) => {
     if (!record) return;

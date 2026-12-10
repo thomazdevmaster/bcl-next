@@ -20,6 +20,7 @@ export const RESOURCES = [
   "blogpage",
   "documents",
   "polls",
+  "internal_agenda",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];
@@ -125,6 +126,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     media: ["read"],
     documents: FULL_CRUD,
     polls: FULL_CRUD,
+    internal_agenda: FULL_CRUD,
   },
   maestro: {
     portal: ["read"],
@@ -141,6 +143,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     presentations: FULL_CRUD,
     users: FULL_CRUD,
     documents: FULL_CRUD,
+    internal_agenda: ["read"],
   },
   admin: {
     portal: ["read"],
@@ -160,6 +163,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     blogpage: ["read", "update"],
     documents: FULL_CRUD,
     polls: FULL_CRUD,
+    internal_agenda: FULL_CRUD,
   },
 };
 

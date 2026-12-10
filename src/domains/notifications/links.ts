@@ -63,7 +63,7 @@ export function resolveNotificationLink(
     case "agenda_event_published": {
       const presentationId = readPayloadId(payload, "presentationId");
       if (presentationId) {
-        return gestaoEditPath("/gestao/agenda", "evento", presentationId);
+        return internalHref(`/agenda/${encodeURIComponent(presentationId)}`);
       }
       break;
     }
@@ -76,7 +76,19 @@ export function resolveNotificationLink(
       }
       break;
     }
-    case "poll_published": {
+    case "internal_agenda_invitation": {
+      const presentationId = readPayloadId(payload, "presentationId");
+      if (presentationId) {
+        return internalHref(`/agenda/${encodeURIComponent(presentationId)}`);
+      }
+      const itemId = readPayloadId(payload, "internalAgendaItemId", "id");
+      if (itemId) {
+        return internalHref(`/agenda-interna/${encodeURIComponent(itemId)}`);
+      }
+      break;
+    }
+    case "poll_published":
+    case "poll_results_available": {
       const pollId = readPayloadId(payload, "pollId", "id");
       if (pollId) {
         return internalHref(`/enquetes/${encodeURIComponent(pollId)}`);

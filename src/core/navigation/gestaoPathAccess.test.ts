@@ -46,6 +46,18 @@ describe("gestaoPathAccess associates", () => {
     ).toBe(false);
   });
 
+  it("allowsInternalAgendaForSecretario", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", [
+        "secretario",
+      ]).allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", ["aluno"])
+        .allowed,
+    ).toBe(false);
+  });
+
   it("deniesSocioOnAssociadosManagement", () => {
     expect(
       resolveGestaoPathAccess("/gestao/associados", ["socio", "amigos"]).allowed,

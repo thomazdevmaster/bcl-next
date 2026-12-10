@@ -23,5 +23,6 @@ export interface Presentation extends Auditable {
   themeAudioUrl?: string;
   isPublic: boolean;
   status: PresentationStatus;
+  internalAgendaItemId?: number | null;
   eventType?: { id: number | null; name: string; icon?: string | null } | null;
 }

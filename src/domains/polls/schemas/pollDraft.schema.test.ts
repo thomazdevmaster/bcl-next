@@ -25,4 +25,15 @@ describe("pollDraftSchema", () => {
     });
     expect(result.success).toBe(true);
   });
+
+  it("ignora rótulos vazios em resposta textual", () => {
+    const result = pollDraftSchema.safeParse({
+      title: "",
+      question: "Comentário livre?",
+      secretBallot: true,
+      answerKind: "text",
+      options: [{ label: "" }, { label: "" }],
+    });
+    expect(result.success).toBe(true);
+  });
 });

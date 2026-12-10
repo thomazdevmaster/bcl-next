@@ -3,12 +3,21 @@ import { apiFetch } from "@/lib/api";
 
 import type { PollBallot, PollMineItem, PollRecord, PollResults } from "./types";
 import type { PollDraftFormValues } from "./schemas/pollDraft.schema";
-import { toPollDraftPayload } from "./schemas/pollDraft.schema";
+import {
+  pollRecordToDraftForm,
+  toPollDraftPayload,
+} from "./schemas/pollDraft.schema";
 import { toPollPublishPayload } from "./schemas/pollPublish.schema";
 import type { PollPublishFormValues } from "./schemas/pollPublish.schema";
 
-export function listPolls(status?: string): Promise<PollRecord[]> {
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
+export function listPolls(
+  status?: string,
+  options?: { standalone?: boolean },
+): Promise<PollRecord[]> {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (options?.standalone) params.set("standalone", "true");
+  const query = params.toString() ? `?${params.toString()}` : "";
   return apiFetch<PollRecord[]>(`/polls${query}`);
 }
 
@@ -33,6 +42,24 @@ export function updatePoll(
   });
 }
 
+export async function updatePollSecretBallot(
+  id: number,
+  secretBallot: boolean,
+): Promise<PollRecord> {
+  const current = await getPoll(id);
+  return updatePoll(id, {
+    ...pollRecordToDraftForm(current),
+    secretBallot,
+  });
+}
+
+export async function updateManyPollsSecretBallot(
+  ids: number[],
+  secretBallot: boolean,
+): Promise<void> {
+  await Promise.all(ids.map((id) => updatePollSecretBallot(id, secretBallot)));
+}
+
 export function deletePoll(id: number): Promise<void> {
   return apiFetch<void>(`/polls/${id}`, { method: "DELETE" });
 }
@@ -47,10 +74,37 @@ export function publishPoll(
   });
 }
 
-export function revealPollResults(id: number): Promise<PollRecord> {
+export function revealPollResults(
+  id: number,
+  body?: { acknowledgeIncomplete?: boolean; markMissingAsAbstained?: boolean },
+): Promise<PollRecord> {
   return apiFetch<PollRecord>(`/polls/${id}/reveal-results`, {
     method: "POST",
+    body: JSON.stringify(body ?? {}),
   });
+}
+
+export function getPollParticipation(id: number): Promise<{
+  pollId: number;
+  recipients: Array<{
+    userId: number;
+    displayName: string;
+    status: "pending" | "voted" | "abstained";
+    votedAt?: string;
+  }>;
+}> {
+  return apiFetch(`/polls/${id}/participation`);
+}
+
+export function getPollLive(id: number): Promise<{
+  pollId: number;
+  status: string;
+  recipientCount: number;
+  votedCount: number;
+  abstainedCount: number;
+  pendingCount: number;
+}> {
+  return apiFetch(`/polls/${id}/live`);
 }
 
 export function previewPollAudience(
@@ -63,7 +117,19 @@ export function previewPollAudience(
 }
 
 export function listMyPolls(): Promise<{ items: PollMineItem[] }> {
-  return apiFetch<{ items: PollMineItem[] }>("/polls/mine");
+  return listMyPollsGroupedLegacy();
+}
+
+async function listMyPollsGroupedLegacy(): Promise<{ items: PollMineItem[] }> {
+  const grouped = await apiFetch<{
+    events: Array<{ questions: PollMineItem[] }>;
+    standalone: PollMineItem[];
+  }>("/poll-events/mine");
+  const items = [
+    ...grouped.standalone,
+    ...grouped.events.flatMap((event) => event.questions),
+  ];
+  return { items };
 }
 
 export function getPollBallot(id: number): Promise<PollBallot> {

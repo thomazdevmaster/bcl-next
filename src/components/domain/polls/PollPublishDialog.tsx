@@ -6,7 +6,7 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import { DocumentPublishNotificationFields } from "@/components/domain/documents/DocumentPublishNotificationFields";
-import { publishPoll, previewPollAudience } from "@/domains/polls/api";
+import { publishPoll } from "@/domains/polls/api";
 import {
   pollPublishDefaultValues,
   pollPublishSchema,
@@ -89,7 +89,6 @@ export function PollPublishDialog({
           <DocumentPublishNotificationFields
             audienceOnly
             notificationEntityLabel="enquete"
-            previewAudienceFn={previewPollAudience}
           />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button

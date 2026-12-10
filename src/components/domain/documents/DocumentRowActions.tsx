@@ -19,10 +19,12 @@ export function DocumentRowActions({
   onPublish,
   onNotify,
   onError,
+  deleteLabel = "Excluir",
 }: {
   record: DocumentRecord;
   canUpdate: boolean;
   canDelete: boolean;
+  deleteLabel?: string;
   onView: (record: DocumentRecord) => void;
   onEdit: (record: DocumentRecord) => void;
   onDelete: (record: DocumentRecord) => void;
@@ -86,7 +88,7 @@ export function DocumentRowActions({
   if (canDelete && draft) {
     actions.push({
       id: "delete",
-      label: `Excluir ${record.title}`,
+      label: `${deleteLabel} ${record.title}`,
       icon: "delete",
       danger: true,
       onSelect: () => onDelete(record),

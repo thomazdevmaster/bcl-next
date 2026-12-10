@@ -1168,6 +1168,7 @@ const presentations: DomainCrudConfig = {
     { path: "startsAt", label: "Data", format: "datetime" },
     { path: "isPublic", label: "Pública", format: "boolean" },
     { path: "status", label: "Status", format: "status" },
+    { path: "internalAgendaItemId", label: "Agenda interna" },
     { path: "repertoireIds", label: "Repertório", format: "count" },
     actorColumn,
   ],

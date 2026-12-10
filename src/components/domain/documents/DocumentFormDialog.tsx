@@ -15,9 +15,15 @@ import {
   publishDocument,
   replaceDocumentFile,
   saveDocument,
+  updateDocumentDraftPublication,
   uploadDocument,
   uploadDocumentsBatch,
 } from "@/domains/documents/api";
+import {
+  pollEventAudienceDefaultValues,
+  pollEventAudienceFromSnapshot,
+  type PollEventAudienceFormValues,
+} from "@/domains/polls/schemas/pollEventAudience.schema";
 import {
   documentPublishSchema,
   toDocumentPublishPayload,
@@ -82,10 +88,19 @@ function buildPublishDefaults(
   editing: DocumentRecord | null,
   metadata: DocumentFormValues,
   fallbackTitle: string,
+  audience?: PollEventAudienceFormValues,
 ): DocumentPublishFormValues {
   const title = metadata.title.trim() || fallbackTitle || editing?.title || "";
   const description =
     metadata.description.trim() || editing?.description?.trim() || "";
+  const savedAudience = editing?.audience
+    ? pollEventAudienceFromSnapshot(editing.audience)
+    : null;
+  const effectiveAudience =
+    savedAudience ??
+    audience ?? {
+      ...pollEventAudienceDefaultValues,
+    };
   return {
     ...documentPublishDefaultValues,
     sendNotification: true,
@@ -95,6 +110,10 @@ function buildPublishDefaults(
     requiresAwareness: editing?.requiresAwareness ?? false,
     requiresAttendance: editing?.requiresAttendance ?? false,
     awarenessDeadline: editing?.awarenessDeadline?.slice(0, 10) ?? "",
+    roleKeys: effectiveAudience.roleKeys,
+    userIds: effectiveAudience.userIds,
+    boardMembers: effectiveAudience.boardMembers,
+    associateCategoryIds: effectiveAudience.associateCategoryIds,
   };
 }
 
@@ -120,12 +139,18 @@ export function DocumentFormDialog({
   defaultCategoryId,
   onClose,
   onSaved,
+  internalAgendaItemId,
+  attachFlow,
+  defaultPublishAudience,
 }: {
   open: boolean;
   mode: DocumentFormMode;
   editing: DocumentRecord | null;
   categoryOptions: readonly IconSelectOption<string>[];
   defaultCategoryId?: string;
+  internalAgendaItemId?: number;
+  attachFlow?: "internalAgenda";
+  defaultPublishAudience?: PollEventAudienceFormValues;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
@@ -136,12 +161,17 @@ export function DocumentFormDialog({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<DocumentFormTab>("document");
+  const [pendingRecords, setPendingRecords] = useState<DocumentRecord[]>([]);
   const composeTabsRef = useRef<HTMLDivElement>(null);
 
   const isBatch = mode === "create-batch";
   const isEdit = mode === "edit";
+  const isInternalAgendaAttach =
+    attachFlow === "internalAgenda" && !isEdit && !isBatch;
   const showComposeTabs =
-    !isBatch && (!isEdit || editing?.status === "draft");
+    isInternalAgendaAttach || (!isBatch && (!isEdit || editing?.status === "draft"));
+  const allowPublishInModal = !isEdit;
+  const notificationTabSaveOnly = isInternalAgendaAttach || isEdit;
 
   const schema = isEdit ? documentEditSchema : documentMetadataSchema;
 
@@ -164,6 +194,7 @@ export function DocumentFormDialog({
     setFileError(null);
     setSubmitError(null);
     setActiveTab("document");
+    setPendingRecords([]);
     if (isEdit && editing) {
       const metadata = {
         title: editing.title,
@@ -173,7 +204,12 @@ export function DocumentFormDialog({
       };
       form.reset(metadata);
       publishForm.reset(
-        buildPublishDefaults(editing, metadata, editing.title),
+        buildPublishDefaults(
+          editing,
+          metadata,
+          editing.title,
+          defaultPublishAudience,
+        ),
       );
       return;
     }
@@ -182,24 +218,43 @@ export function DocumentFormDialog({
       categoryId: defaultCategoryId || categoryOptions[0]?.value || "",
     };
     form.reset(metadata);
-    publishForm.reset(buildPublishDefaults(null, metadata, ""));
-  }, [open, mode, editing, isEdit, defaultCategoryId, categoryOptions, form, publishForm]);
+    publishForm.reset(
+      buildPublishDefaults(null, metadata, "", defaultPublishAudience),
+    );
+  }, [
+    open,
+    mode,
+    editing,
+    isEdit,
+    defaultCategoryId,
+    categoryOptions,
+    defaultPublishAudience,
+    form,
+    publishForm,
+  ]);
 
   const dialogTitle = useMemo(() => {
     if (isEdit) return "Editar documento";
     if (isBatch) return "Envio em lote";
+    if (isInternalAgendaAttach) return "Anexar documento";
     return "Novo documento";
-  }, [isEdit, isBatch]);
+  }, [isEdit, isBatch, isInternalAgendaAttach]);
 
   const dialogDescription = useMemo(() => {
     if (isEdit) {
+      if (editing?.status === "draft") {
+        return "Atualize metadados e notificação. A publicação é feita pela lista ou pela gestão de documentos.";
+      }
       return "Atualize os metadados e, se quiser, substitua o arquivo anexado.";
     }
     if (isBatch) {
       return "Categoria, descrição e observações valem para todos os arquivos. Ajuste nome e título de cada um abaixo.";
     }
+    if (isInternalAgendaAttach) {
+      return "Informe os metadados, selecione um ou mais arquivos e avance para configurar a notificação.";
+    }
     return "Preencha os dados, configure a notificação se quiser e escolha salvar como rascunho ou publicar.";
-  }, [isEdit, isBatch]);
+  }, [isEdit, isBatch, isInternalAgendaAttach]);
 
   const onPickFiles = (list: FileList | null) => {
     setFileError(null);
@@ -208,8 +263,12 @@ export function DocumentFormDialog({
       setBatchItems([]);
       return;
     }
-    if (isBatch) {
+    if (isBatch || isInternalAgendaAttach) {
       const picked = Array.from(list);
+      if (isInternalAgendaAttach) {
+        setFiles(picked);
+        return;
+      }
       setBatchItems(
         picked.map((file, index) => ({
           key: `${file.name}-${file.size}-${index}`,
@@ -236,7 +295,10 @@ export function DocumentFormDialog({
     setFileError(null);
     setSubmitError(null);
 
-    if (!isEdit && (isBatch ? batchItems.length === 0 : files.length === 0)) {
+    if (
+      !isEdit &&
+      (isBatch ? batchItems.length === 0 : files.length === 0)
+    ) {
       setFileError("Selecione pelo menos um arquivo.");
       return;
     }
@@ -270,7 +332,7 @@ export function DocumentFormDialog({
     setSaving(true);
     try {
       if (isEdit && editing) {
-        await saveDocument(values, editing);
+        await saveDocument(values, editing, { internalAgendaItemId });
         const replacement = files[0];
         if (replacement) {
           await replaceDocumentFile(editing.id, replacement);
@@ -287,12 +349,23 @@ export function DocumentFormDialog({
           description: values.description,
           notes: values.notes,
         });
+      } else if (isInternalAgendaAttach) {
+        const baseTitle = values.title.trim();
+        for (const file of files) {
+          await uploadDocument(file, categoryId, {
+            title: baseTitle || titleFromFilename(file.name),
+            description: values.description,
+            notes: values.notes,
+            internalAgendaItemId,
+          });
+        }
       } else {
         const file = files[0];
         await uploadDocument(file, categoryId, {
           title: values.title.trim() || titleFromFilename(file.name),
           description: values.description,
           notes: values.notes,
+          internalAgendaItemId,
         });
       }
       await onSaved();
@@ -304,6 +377,25 @@ export function DocumentFormDialog({
     } finally {
       setSaving(false);
     }
+  };
+
+  const uploadInternalAgendaDrafts = async (
+    values: DocumentFormValues,
+  ): Promise<DocumentRecord[]> => {
+    const categoryId = Number(values.categoryId);
+    const baseTitle = values.title.trim();
+    const uploaded: DocumentRecord[] = [];
+    for (const file of files) {
+      uploaded.push(
+        await uploadDocument(file, categoryId, {
+          title: baseTitle || titleFromFilename(file.name),
+          description: values.description,
+          notes: values.notes,
+          internalAgendaItemId,
+        }),
+      );
+    }
+    return uploaded;
   };
 
   const saveAndPublish = async () => {
@@ -320,7 +412,12 @@ export function DocumentFormDialog({
       return;
     }
 
-    if (!isEdit && files.length === 0) {
+  if (
+      !isInternalAgendaAttach &&
+      !isEdit &&
+      pendingRecords.length === 0 &&
+      files.length === 0
+    ) {
       setFileError("Selecione um arquivo para publicar.");
       setActiveTab("document");
       return;
@@ -339,26 +436,33 @@ export function DocumentFormDialog({
 
     setSaving(true);
     try {
-      let record = editing;
-      if (isEdit && editing) {
-        record = await saveDocument(values, editing);
-        const replacement = files[0];
-        if (replacement) {
-          record = await replaceDocumentFile(editing.id, replacement);
+      let targets: DocumentRecord[] = [...pendingRecords];
+      if (targets.length === 0) {
+        let record = editing;
+        if (isEdit && editing) {
+          record = await saveDocument(values, editing, { internalAgendaItemId });
+          const replacement = files[0];
+          if (replacement) {
+            record = await replaceDocumentFile(editing.id, replacement);
+          }
+        } else if (!isInternalAgendaAttach) {
+          const file = files[0];
+          record = await uploadDocument(file, categoryId, {
+            title: values.title.trim() || titleFromFilename(file.name),
+            description: values.description,
+            notes: values.notes,
+            internalAgendaItemId,
+          });
         }
-      } else {
-        const file = files[0];
-        record = await uploadDocument(file, categoryId, {
-          title: values.title.trim() || titleFromFilename(file.name),
-          description: values.description,
-          notes: values.notes,
-        });
-      }
-      if (!record) {
-        throw new Error("Documento não encontrado após salvar.");
+        if (!record) {
+          throw new Error("Documento não encontrado após salvar.");
+        }
+        targets = [record];
       }
       const payload = toDocumentPublishPayload(publishForm.getValues());
-      await publishDocument(record.id, payload);
+      for (const target of targets) {
+        await publishDocument(target.id, payload);
+      }
       await onSaved();
       onClose();
     } catch (caught) {
@@ -370,10 +474,99 @@ export function DocumentFormDialog({
     }
   };
 
+  const saveNotificationDraft = async () => {
+    setSubmitError(null);
+    const metadataValid = isEdit ? await form.trigger() : true;
+    const publishValid = await publishForm.trigger();
+    if (!metadataValid) {
+      setActiveTab("document");
+      return;
+    }
+    if (!publishValid) return;
+    setSaving(true);
+    try {
+      let targets: DocumentRecord[] =
+        pendingRecords.length > 0
+          ? pendingRecords
+          : editing
+            ? [editing]
+            : [];
+      if (isEdit && editing) {
+        const values = form.getValues();
+        let record = await saveDocument(values, editing, {
+          internalAgendaItemId,
+        });
+        const replacement = files[0];
+        if (replacement) {
+          record = await replaceDocumentFile(editing.id, replacement);
+        }
+        targets = [record];
+      }
+      if (targets.length === 0) {
+        setSubmitError("Nenhum documento para salvar.");
+        return;
+      }
+      const payload = toDocumentPublishPayload({
+        ...publishForm.getValues(),
+        sendNotification: false,
+      });
+      for (const target of targets) {
+        await updateDocumentDraftPublication(target.id, payload);
+      }
+      await onSaved();
+      onClose();
+    } catch (caught) {
+      setSubmitError(
+        userFacingError(caught, "Não foi possível salvar a notificação."),
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const saveComposeDraft = async () => {
+    if (
+      activeTab === "notification" &&
+      (pendingRecords.length > 0 || Boolean(editing))
+    ) {
+      await saveNotificationDraft();
+      return;
+    }
+    await form.handleSubmit(persistDraft)();
+  };
+
   const goToNotificationTab = async () => {
     setSubmitError(null);
     const metadataValid = await form.trigger();
     if (!metadataValid) {
+      return;
+    }
+    if (isInternalAgendaAttach) {
+      if (files.length === 0) {
+        setFileError("Selecione pelo menos um arquivo.");
+        return;
+      }
+      setSaving(true);
+      try {
+        const uploaded = await uploadInternalAgendaDrafts(form.getValues());
+        setPendingRecords(uploaded);
+        const metadata = form.getValues();
+        publishForm.reset(
+          buildPublishDefaults(
+            uploaded[0] ?? null,
+            metadata,
+            uploaded[0]?.title ?? "",
+            defaultPublishAudience,
+          ),
+        );
+        setActiveTab("notification");
+      } catch (caught) {
+        setSubmitError(
+          userFacingError(caught, "Não foi possível enviar os arquivos."),
+        );
+      } finally {
+        setSaving(false);
+      }
       return;
     }
     setActiveTab("notification");
@@ -477,7 +670,7 @@ export function DocumentFormDialog({
               className={`${className ?? ""} min-h-11 w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--color-brand)] file:px-4 file:py-2 file:font-semibold file:text-white`}
               aria-describedby={describedBy}
               accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.odt,application/pdf,image/*"
-              multiple={isBatch}
+              multiple={isBatch || isInternalAgendaAttach}
               onChange={(event) => onPickFiles(event.target.files)}
             />
           )}
@@ -543,6 +736,12 @@ export function DocumentFormDialog({
             {files.map((file) => (
               <li key={`${file.name}-${file.size}`} className="break-all">
                 {file.name}
+                {isInternalAgendaAttach ? (
+                  <span className="text-[var(--muted)]">
+                    {" "}
+                    · {(file.size / 1024).toFixed(0)} KB
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -564,7 +763,10 @@ export function DocumentFormDialog({
       <FormProvider {...form}>
         <form
           className="space-y-5 px-4 pb-6 pt-2 sm:px-6"
-          onSubmit={form.handleSubmit(persistDraft)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveComposeDraft();
+          }}
           noValidate
         >
           {submitError ? (
@@ -624,42 +826,42 @@ export function DocumentFormDialog({
             >
               Cancelar
             </button>
-            {showComposeTabs && activeTab === "document" ? (
+            {showComposeTabs ? (
               <>
                 <button
-                  type="submit"
+                  type="button"
                   className="btn-outline-primary min-h-12 px-4"
                   disabled={saving}
+                  onClick={() => void saveComposeDraft()}
                 >
                   {saving ? "Salvando…" : "Salvar rascunho"}
                 </button>
-                <button
-                  type="button"
-                  className="btn-primary min-h-12 px-4"
-                  disabled={saving}
-                  onClick={() => void goToNotificationTab()}
-                >
-                  Publicar
-                </button>
-              </>
-            ) : null}
-            {showComposeTabs && activeTab === "notification" ? (
-              <>
-                <button
-                  type="submit"
-                  className="btn-outline-primary min-h-12 px-4"
-                  disabled={saving}
-                >
-                  {saving ? "Salvando…" : "Salvar rascunho"}
-                </button>
-                <button
-                  type="button"
-                  className="btn-primary min-h-12 px-4"
-                  disabled={saving}
-                  onClick={() => void saveAndPublish()}
-                >
-                  {saving ? "Publicando…" : "Salvar e publicar"}
-                </button>
+                {activeTab === "document" ? (
+                  <button
+                    type="button"
+                    className="btn-primary min-h-12 px-4"
+                    disabled={saving}
+                    onClick={() => void goToNotificationTab()}
+                  >
+                    {isInternalAgendaAttach
+                      ? saving
+                        ? "Enviando…"
+                        : "Avançar"
+                      : allowPublishInModal
+                        ? "Publicar"
+                        : "Avançar"}
+                  </button>
+                ) : null}
+                {activeTab === "notification" && !notificationTabSaveOnly ? (
+                  <button
+                    type="button"
+                    className="btn-primary min-h-12 px-4"
+                    disabled={saving}
+                    onClick={() => void saveAndPublish()}
+                  >
+                    {saving ? "Publicando…" : "Salvar e publicar"}
+                  </button>
+                ) : null}
               </>
             ) : null}
             {!showComposeTabs ? (

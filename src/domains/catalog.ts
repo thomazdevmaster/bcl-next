@@ -162,6 +162,17 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
     navSection: "secretaria",
   },
+  {
+    id: "internal_agenda",
+    label: "Agenda interna",
+    description:
+      "Convocações, reuniões e itens da secretaria com participantes, documentos e enquetes.",
+    path: "/gestao/secretaria/agenda-interna",
+    icon: "groups",
+    apiResource: "internal_agenda",
+    navGroup: "management",
+    navSection: "secretaria",
+  },
 ];
 
 export function getDomain(id: Resource): DomainDefinition {

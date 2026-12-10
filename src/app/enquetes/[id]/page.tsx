@@ -2,7 +2,10 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+
+import { PollResultsBlock } from "@/components/domain/polls/PollResultsBlock";
+import { usePolling } from "@/hooks/usePolling";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 
@@ -54,43 +57,46 @@ export default function EnqueteVotePage() {
     mode: "onTouched",
   });
 
+  const refresh = useCallback(async () => {
+    if (!isLoggedIn || !Number.isFinite(pollId)) return;
+    try {
+      const data = await getPollBallot(pollId);
+      setBallot(data);
+      if (data.resultsRevealed) {
+        const resultData = await getPollResults(pollId);
+        setResults(resultData);
+      }
+      if (data.myVote?.optionIds) {
+        form.reset({
+          optionIds: data.myVote.optionIds,
+          textAnswer: data.myVote.textAnswer ?? "",
+        });
+      } else if (data.myVote?.textAnswer) {
+        form.reset({ optionIds: [], textAnswer: data.myVote.textAnswer });
+      }
+      setError(null);
+    } catch (caught) {
+      setError(userFacingError(caught, "Não foi possível abrir a enquete."));
+    } finally {
+      setLoading(false);
+    }
+  }, [isLoggedIn, pollId, form]);
+
   useEffect(() => {
     if (!isHydrated || !isLoggedIn || !Number.isFinite(pollId)) {
       setLoading(false);
       if (!isLoggedIn) setError("Faça login para votar.");
       return;
     }
-    let active = true;
     setLoading(true);
-    void getPollBallot(pollId)
-      .then(async (data) => {
-        if (!active) return;
-        setBallot(data);
-        if (data.resultsRevealed) {
-          const resultData = await getPollResults(pollId);
-          if (active) setResults(resultData);
-        }
-        if (data.myVote?.optionIds) {
-          form.reset({
-            optionIds: data.myVote.optionIds,
-            textAnswer: data.myVote.textAnswer ?? "",
-          });
-        } else if (data.myVote?.textAnswer) {
-          form.reset({ optionIds: [], textAnswer: data.myVote.textAnswer });
-        }
-        setError(null);
-      })
-      .catch((caught) => {
-        if (!active) return;
-        setError(userFacingError(caught, "Não foi possível abrir a enquete."));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [isHydrated, isLoggedIn, pollId, form]);
+    void refresh();
+  }, [isHydrated, isLoggedIn, pollId, refresh]);
+
+  const pollEnabled =
+    ballot != null &&
+    (ballot.status === "published" || ballot.resultsRevealed);
+
+  usePolling(() => void refresh(), { enabled: pollEnabled && isLoggedIn });
 
   const toggleOption = (optionId: number, checked: boolean) => {
     const current = form.getValues("optionIds");
@@ -176,7 +182,7 @@ export default function EnqueteVotePage() {
       </div>
 
       {ballot.resultsRevealed && results ? (
-        <PollResultsView results={results} />
+        <PollResultsBlock results={results} />
       ) : ballot.canVote ? (
         <FormProvider {...form}>
           <form className="space-y-4" noValidate onSubmit={(e) => void onSubmit(e)}>
@@ -231,50 +237,5 @@ export default function EnqueteVotePage() {
         </p>
       )}
     </main>
-  );
-}
-
-function PollResultsView({ results }: { results: PollResults }) {
-  return (
-    <section className="space-y-4" aria-labelledby="poll-results-heading">
-      <h2 id="poll-results-heading" className="text-lg font-semibold">
-        Resultados
-      </h2>
-      <p className="text-sm text-[var(--muted)]">
-        {results.respondedCount} de {results.recipientCount} participantes
-        responderam.
-      </p>
-      {results.choices?.map((choice) => (
-        <div
-          key={choice.optionId}
-          className="rounded-xl border border-[var(--border)] p-4"
-        >
-          <p className="font-medium">
-            {choice.letter}) {choice.label}
-          </p>
-          <p className="text-sm text-[var(--muted)]">
-            {choice.count} voto{choice.count === 1 ? "" : "s"}
-          </p>
-          {choice.voters && choice.voters.length > 0 ? (
-            <ul className="mt-2 text-sm">
-              {choice.voters.map((voter) => (
-                <li key={voter.userId}>{voter.displayName}</li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ))}
-      {results.textResponses?.map((entry, index) => (
-        <div
-          key={`text-${index}`}
-          className="rounded-xl border border-[var(--border)] p-4 text-sm"
-        >
-          {entry.displayName ? (
-            <p className="font-medium">{entry.displayName}</p>
-          ) : null}
-          <p className="mt-1 whitespace-pre-wrap">{entry.text}</p>
-        </div>
-      ))}
-    </section>
   );
 }

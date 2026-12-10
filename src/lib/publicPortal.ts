@@ -77,6 +77,19 @@ export function isUpcomingPublicPresentation(
   return new Date(item.startsAt).getTime() >= now;
 }
 
+/** Próximos eventos visíveis na agenda do portal (públicos ou internos para participantes). */
+export function isUpcomingPortalPresentation(
+  item: Presentation,
+  now = Date.now(),
+): boolean {
+  if (item.status === "cancelled" || item.status === "done") return false;
+  return new Date(item.startsAt).getTime() >= now;
+}
+
+export function presentationIsParticipantOnly(item: Presentation): boolean {
+  return !item.isPublic;
+}
+
 export function sortPresentationsByDate(items: Presentation[]): Presentation[] {
   return [...items].sort(
     (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
@@ -89,6 +102,16 @@ export function upcomingPublicPresentations(
 ): Presentation[] {
   const sorted = sortPresentationsByDate(
     items.filter((item) => isUpcomingPublicPresentation(item)),
+  );
+  return limit ? sorted.slice(0, limit) : sorted;
+}
+
+export function upcomingPortalPresentations(
+  items: Presentation[],
+  limit?: number,
+): Presentation[] {
+  const sorted = sortPresentationsByDate(
+    items.filter((item) => isUpcomingPortalPresentation(item)),
   );
   return limit ? sorted.slice(0, limit) : sorted;
 }

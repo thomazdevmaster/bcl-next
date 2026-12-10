@@ -11,8 +11,9 @@ export function PollManagementWorkspace() {
         </p>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Enquetes</h1>
         <p className="mt-2 max-w-2xl text-[var(--muted)]">
-          Crie perguntas, defina se o voto é secreto ou público, publique para
-          uma audiência e revele os resultados quando quiser.
+          Organize reuniões em eventos com audiência única, publique perguntas
+          em lote, acompanhe votos em tempo quase real e revele resultados com
+          abstenção quando necessário.
         </p>
       </header>
       <PollsPanel />

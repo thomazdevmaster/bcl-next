@@ -114,6 +114,12 @@ describe("Associados navigation", () => {
         (item) => item.href === "/gestao/secretaria/documentos",
       ),
     ).toBe(false);
+    expect(management?.subsections?.[0]?.items).toContainEqual(
+      expect.objectContaining({
+        href: "/gestao/secretaria/agenda-interna",
+        label: "Agenda interna",
+      }),
+    );
   });
 
   it("hidesAssociatesManagementFromSocioAndAmigos", () => {

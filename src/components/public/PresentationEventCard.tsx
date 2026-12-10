@@ -5,6 +5,7 @@ import type { Presentation } from "@/domains/presentations/types";
 import {
   formatPresentationWhen,
   presentationDateParts,
+  presentationIsParticipantOnly,
 } from "@/lib/publicPortal";
 
 import { CompactPresentationEventCard } from "./CompactPresentationEventCard";
@@ -119,7 +120,14 @@ function FullPresentationEventCard({ event }: { event: Presentation }) {
           </p>
         ) : null}
         <div className="mt-4 flex flex-col items-start gap-3">
-          <PresentationTypeBadge eventType={event.eventType} />
+          <div className="flex flex-wrap items-center gap-2">
+            <PresentationTypeBadge eventType={event.eventType} />
+            {presentationIsParticipantOnly(event) ? (
+              <span className="inline-flex min-h-8 items-center rounded-full border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
+                Interno
+              </span>
+            ) : null}
+          </div>
           <Link
             href={`/agenda/${event.id}`}
             className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-[var(--color-brand-strong)] no-underline hover:underline"

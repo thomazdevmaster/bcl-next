@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { useAuth } from "@/contexts/AuthContext";
-import { listMyPolls } from "@/domains/polls/api";
+import { listMyPollsGrouped } from "@/domains/polls/eventApi";
+import { POLL_EVENT_STATUS_LABEL } from "@/domains/polls/eventTypes";
 import {
   POLL_PARTICIPANT_STATUS_LABEL,
   type PollMineItem,
@@ -14,7 +15,10 @@ import { userFacingError } from "@/lib/userMessages";
 
 export default function MinhasEnquetesPage() {
   const { isHydrated, isLoggedIn } = useAuth();
-  const [items, setItems] = useState<PollMineItem[]>([]);
+  const [standalone, setStandalone] = useState<PollMineItem[]>([]);
+  const [events, setEvents] = useState<
+    Awaited<ReturnType<typeof listMyPollsGrouped>>["events"]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,10 +31,11 @@ export default function MinhasEnquetesPage() {
     }
     let active = true;
     setLoading(true);
-    void listMyPolls()
+    void listMyPollsGrouped()
       .then((response) => {
         if (!active) return;
-        setItems(response.items);
+        setStandalone(response.standalone);
+        setEvents(response.events);
         setError(null);
       })
       .catch((caught) => {
@@ -65,7 +70,7 @@ export default function MinhasEnquetesPage() {
         </p>
       ) : null}
 
-      {!loading && !error && items.length === 0 ? (
+      {!loading && !error && events.length === 0 && standalone.length === 0 ? (
         <p
           className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--muted)]"
           role="status"
@@ -74,33 +79,68 @@ export default function MinhasEnquetesPage() {
         </p>
       ) : null}
 
-      {!loading && !error && items.length > 0 ? (
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.pollId}>
+      {!loading && !error && events.length > 0 ? (
+        <ul className="space-y-4">
+          {events.map((event) => (
+            <li key={event.eventId}>
               <Link
-                href={`/enquetes/${item.pollId}`}
-                className="flex min-h-11 flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 transition hover:border-[var(--primary)]"
+                href={`/enquetes/eventos/${event.eventId}`}
+                className="block rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 hover:border-[var(--primary)]"
               >
                 <span className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
-                  {POLL_PARTICIPANT_STATUS_LABEL[item.participantStatus]}
+                  {POLL_EVENT_STATUS_LABEL[event.status]} · {event.votedCount}/
+                  {event.questionsCount} perguntas
                 </span>
-                <span className="font-semibold text-[var(--foreground)]">
-                  {item.title?.trim() || item.question}
+                <span className="mt-1 block text-lg font-semibold">
+                  {event.title}
                 </span>
-                {item.title ? (
-                  <span className="text-sm text-[var(--muted)] line-clamp-2">
-                    {item.question}
+                {event.description ? (
+                  <span className="mt-1 block text-sm text-[var(--muted)] line-clamp-2">
+                    {event.description}
                   </span>
                 ) : null}
-                <span className="text-xs text-[var(--muted)]">
-                  {item.secretBallot ? "Voto secreto" : "Voto público"}
-                </span>
               </Link>
             </li>
           ))}
         </ul>
       ) : null}
+
+      {!loading && !error && standalone.length > 0 ? (
+        <>
+          <h2 className="text-lg font-semibold">Enquetes avulsas</h2>
+          <ul className="space-y-3">
+            {standalone.map((item) => (
+              <li key={item.pollId}>
+                <PollMineLink item={item} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </main>
+  );
+}
+
+function PollMineLink({ item }: { item: PollMineItem }) {
+  return (
+    <Link
+      href={`/enquetes/${item.pollId}`}
+      className="flex min-h-11 flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 transition hover:border-[var(--primary)]"
+    >
+      <span className="text-xs font-medium uppercase tracking-wide text-[var(--muted)]">
+        {POLL_PARTICIPANT_STATUS_LABEL[item.participantStatus]}
+      </span>
+      <span className="font-semibold text-[var(--foreground)]">
+        {item.title?.trim() || item.question}
+      </span>
+      {item.title ? (
+        <span className="text-sm text-[var(--muted)] line-clamp-2">
+          {item.question}
+        </span>
+      ) : null}
+      <span className="text-xs text-[var(--muted)]">
+        {item.secretBallot ? "Voto secreto" : "Voto público"}
+      </span>
+    </Link>
   );
 }
