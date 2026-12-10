@@ -53,9 +53,25 @@ describe("gestaoPathAccess associates", () => {
       ]).allowed,
     ).toBe(true);
     expect(
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna/42", [
+        "secretario",
+      ]).allowed,
+    ).toBe(true);
+    expect(
       resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", ["aluno"])
         .allowed,
     ).toBe(false);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna/42", ["aluno"])
+        .allowed,
+    ).toBe(false);
+  });
+
+  it("allowsMaestroReadOnlyOnInternalAgenda", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", ["maestro"])
+        .allowed,
+    ).toBe(true);
   });
 
   it("deniesSocioOnAssociadosManagement", () => {

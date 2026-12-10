@@ -274,8 +274,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         href={href}
         className={`relative flex items-center gap-3 px-4 py-3 no-underline hover:no-underline transition-colors ${
           isActiveRoute(href)
-            ? "bg-white/10 text-[var(--color-brand)] font-semibold"
-            : "text-[var(--sidebar-fg)]"
+            ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
+            : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
         } ${sidenavCollapsed ? "justify-center px-0" : ""}`}
         title={label}
         aria-label={ariaLabel}
@@ -301,7 +301,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return (
         <p
           id={`nav-group-${group.id}`}
-          className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-white/40"
+          className="px-4 py-2 text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)]"
         >
           {group.label}
         </p>
@@ -310,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isFirst) return null;
     return (
       <div
-        className="mx-2 my-1 h-px bg-white/15"
+        className="mx-2 my-1 h-px bg-[var(--sidebar-divider)]"
         role="presentation"
         aria-hidden
       />
@@ -334,8 +334,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             subsectionIndent ? "py-2 pl-7 pr-4" : "px-4"
           } ${
             isActiveRoute(item.href)
-              ? "bg-white/10 font-semibold text-[var(--color-brand)]"
-              : "text-[var(--sidebar-fg)]"
+              ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
+              : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
           }`}
           aria-label={
             item.badgeCount != null && item.badgeCount > 0
@@ -360,8 +360,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             sidenavCollapsed ? "justify-center px-0" : ""
           } ${
             isActiveRoute(item.href)
-              ? "bg-white/10 text-[var(--color-brand)] font-semibold"
-              : "text-[var(--sidebar-fg)]"
+              ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
+              : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
           }`}
           title={item.label}
           aria-label={item.label}
@@ -402,7 +402,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 id={headingId}
-                className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-white/40 hover:text-white/60"
+                className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]"
                 aria-expanded={sectionExpanded}
                 onClick={() => toggleNavSection(group.id)}
               >
@@ -416,7 +416,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             ) : (
               <div
-                className="mx-2 my-1 h-px bg-white/15"
+                className="mx-2 my-1 h-px bg-[var(--sidebar-divider)]"
                 role="presentation"
                 aria-hidden
               />
@@ -490,7 +490,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             />
             {!sidenavCollapsed ? (
               <div className="min-w-0">
-                <p className="truncate font-semibold leading-tight text-[var(--header-fg)]">
+                <p className="truncate font-semibold leading-tight text-[var(--sidebar-fg)]">
                   Banda Carmelitana
                 </p>
                 <p className="truncate text-xs text-[var(--color-brand)]">
@@ -518,7 +518,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               ref={desktopAccountRef}
               type="button"
-              className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-white/10 ${
+              className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-[var(--sidebar-hover-bg)] ${
                 sidenavCollapsed ? "justify-center" : ""
               }`}
               aria-expanded={desktopUserMenuOpen}
@@ -562,7 +562,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/profile"
                   role="menuitem"
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-white/10 hover:no-underline"
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-[var(--sidebar-hover-bg)] hover:no-underline"
                   onClick={() => setDesktopUserMenuOpen(false)}
                 >
                   <span className="material-icons text-xl" aria-hidden>
@@ -573,7 +573,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   href="/configuracoes"
                   role="menuitem"
-                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-white/10 hover:no-underline"
+                  className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm text-[var(--sidebar-fg)] no-underline hover:bg-[var(--sidebar-hover-bg)] hover:no-underline"
                   onClick={() => setDesktopUserMenuOpen(false)}
                 >
                   <span className="material-icons text-xl" aria-hidden>
@@ -584,7 +584,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-white/10"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
                   onClick={() => {
                     setDesktopUserMenuOpen(false);
                     openNotificationsInbox();
@@ -603,7 +603,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   role="menuitem"
-                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-white/10"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
                   onClick={() => {
                     setDesktopUserMenuOpen(false);
                     void auth.logout();
@@ -675,7 +675,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex-shrink-0 px-2 py-3 border-t border-[var(--sidebar-border)] flex items-center justify-between">
             <button
               type="button"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-white/10"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
               onClick={() => setTheme(theme === "light" ? "dark" : "light")}
               aria-label="Alternar tema"
             >
@@ -685,7 +685,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
             <button
               type="button"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-white/10"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
               onClick={toggleCollapsed}
               aria-label={sidenavCollapsed ? "Expandir menu" : "Recolher menu"}
             >

@@ -62,9 +62,14 @@
   --code-bg: #eef3f7;
   --header-bg: var(--color-ink);
   --header-fg: var(--color-white);
-  --sidebar-bg: var(--color-ink);
-  --sidebar-fg: #d7e8ee;
-  --sidebar-border: #163044;
+  --sidebar-bg: var(--card);
+  --sidebar-fg: var(--foreground);
+  --sidebar-muted: var(--muted);
+  --sidebar-border: var(--border);
+  --sidebar-hover-bg: var(--accent);
+  --sidebar-active-bg: var(--color-brand-soft);
+  --sidebar-active-fg: var(--home-accent-text);
+  --sidebar-divider: var(--border);
   --nav-bg: var(--color-white);
   --nav-border: var(--border);
 
@@ -112,9 +117,14 @@
   --code-bg: #163044;
   --header-bg: #07131e;
   --header-fg: #e8f1f6;
-  --sidebar-bg: #0b1c2c;
-  --sidebar-fg: #d7e8ee;
-  --sidebar-border: #1c354a;
+  --sidebar-bg: var(--card);
+  --sidebar-fg: var(--foreground);
+  --sidebar-muted: var(--muted);
+  --sidebar-border: var(--border);
+  --sidebar-hover-bg: var(--secondary);
+  --sidebar-active-bg: var(--accent);
+  --sidebar-active-fg: var(--color-brand);
+  --sidebar-divider: var(--border);
   --nav-bg: #0f2233;
   --nav-border: #1c354a;
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);

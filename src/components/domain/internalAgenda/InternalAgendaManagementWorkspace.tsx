@@ -1,8 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
+import { useAuth } from "@/contexts/AuthContext";
+import { roleLabels } from "@/core/auth/roles";
+import { canAccessInternalAgendaModule } from "@/domains/internalAgenda/access";
 
 import { InternalAgendaCategoriesPanel } from "./InternalAgendaCategoriesPanel";
 import { InternalAgendaItemsPanel } from "./InternalAgendaItemsPanel";
@@ -27,11 +31,29 @@ const tabs = [
 ] as const;
 
 export function InternalAgendaManagementWorkspace() {
+  const { roles, permissions } = useAuth();
+  const canAccess = canAccessInternalAgendaModule(roles, permissions);
   const [section, setSection] = useState<Section>("items");
   const panelId =
     section === "items"
       ? "internal-agenda-items-panel"
       : "internal-agenda-categories-panel";
+
+  if (!canAccess) {
+    return (
+      <div className="mx-auto max-w-xl rounded-xl border border-[var(--border)] bg-[var(--card)] p-6">
+        <h1 className="text-xl font-semibold">Acesso restrito</h1>
+        <p className="mt-2 text-sm text-[var(--muted)]">
+          Os perfis <strong>{roleLabels(roles)}</strong> não podem acessar Agenda
+          e eventos. Convites e respostas ficam em{" "}
+          <Link href="/minhas-pendencias" className="text-[var(--primary)] underline">
+            Minhas pendências
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  }
 
   return (
     <section className="mx-auto w-full space-y-5">
