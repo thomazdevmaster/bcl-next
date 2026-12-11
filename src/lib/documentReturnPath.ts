@@ -8,17 +8,37 @@ export function rememberDocumentReturnPath(): void {
   sessionStorage.setItem(STORAGE_KEY, path);
 }
 
+function normalizeStoredReturnPath(
+  stored: string | null | undefined,
+): string | null {
+  const trimmed = stored?.trim();
+  if (
+    trimmed &&
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("/documentos/")
+  ) {
+    return trimmed;
+  }
+  return null;
+}
+
+/** Lê o destino salvo sem remover (para montar o host da modal). */
+export function peekDocumentReturnPath(): string | null {
+  if (typeof window === "undefined") return null;
+  return normalizeStoredReturnPath(sessionStorage.getItem(STORAGE_KEY));
+}
+
+/** Lê e remove o destino salvo; ignora loops em `/documentos`. */
+export function takeDocumentReturnPath(): string | null {
+  if (typeof window === "undefined") return null;
+  const stored = normalizeStoredReturnPath(
+    sessionStorage.getItem(STORAGE_KEY),
+  );
+  sessionStorage.removeItem(STORAGE_KEY);
+  return stored;
+}
+
 /** Lê e remove o destino salvo; ignora loops em `/documentos`. */
 export function consumeDocumentReturnPath(fallbackHref: string): string {
-  if (typeof window === "undefined") return fallbackHref;
-  const stored = sessionStorage.getItem(STORAGE_KEY)?.trim();
-  sessionStorage.removeItem(STORAGE_KEY);
-  if (
-    stored &&
-    stored.startsWith("/") &&
-    !stored.startsWith("/documentos/")
-  ) {
-    return stored;
-  }
-  return fallbackHref;
+  return takeDocumentReturnPath() ?? fallbackHref;
 }
