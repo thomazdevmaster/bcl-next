@@ -9,6 +9,7 @@ import {
   parsePortalBranding,
 } from "@/domains/homepage/branding";
 import { parseHomepagePayload } from "@/domains/homepage/types";
+import { portalImageSrc } from "@/lib/portalImageSrc";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/shareMetadata";
 
 export const STATIC_PWA_ICONS = {
@@ -51,6 +52,11 @@ export function buildMetadataIcons(
   };
 }
 
+/** Ícones do PWA no mesmo host do portal (requisito comum de instalação). */
+function manifestIconSrc(url: string): string {
+  return portalImageSrc(url);
+}
+
 export function buildWebManifest(
   published: PortalBrandingPublished | null | undefined,
 ): MetadataRoute.Manifest {
@@ -68,19 +74,19 @@ export function buildWebManifest(
     lang: "pt-BR",
     icons: [
       {
-        src: icons.icon192,
+        src: manifestIconSrc(icons.icon192),
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: icons.icon512,
+        src: manifestIconSrc(icons.icon512),
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: icons.maskable512,
+        src: manifestIconSrc(icons.maskable512),
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

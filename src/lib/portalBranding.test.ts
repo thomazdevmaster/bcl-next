@@ -20,7 +20,9 @@ describe("buildWebManifest", () => {
     });
     expect(manifest.short_name).toBe("Banda Carmelitana");
     expect(manifest.name).toBe(SITE_NAME);
-    expect(manifest.icons?.[0]?.src).toContain("icon-192");
+    expect(manifest.icons?.[0]?.src).toBe(
+      "/share-files/branding/icon-192.png?v=1",
+    );
 
     const tabIcons = buildMetadataIcons({
       revision: 2,

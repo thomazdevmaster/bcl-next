@@ -37,7 +37,20 @@ export async function getPortalMetadataIcons() {
 }
 
 export async function getPortalWebManifest() {
-  const published = await getPortalBrandingPublished();
+  let published: PortalBrandingPublished | null = null;
+  try {
+    const response = await fetch(`${getServerApiUrl()}/homepage`, {
+      cache: "no-store",
+    });
+    if (response.ok) {
+      published = extractPublishedFromHomepagePayload(await response.json());
+    }
+  } catch {
+    published = null;
+  }
+  if (!published) {
+    published = await getPortalBrandingPublished();
+  }
   return buildWebManifest(published);
 }
 
