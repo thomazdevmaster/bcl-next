@@ -31,6 +31,7 @@ import type { DocumentRecord } from "@/domains/documents/types";
 import { notifyPendenciesChanged } from "@/domains/pendencies/types";
 import { userFacingError } from "@/lib/userMessages";
 
+import { DocumentPdfCanvasPreview } from "./DocumentPdfCanvasPreview";
 import { DocumentRecipientsPanel } from "./DocumentRecipientsPanel";
 
 function DocumentViewerMetadata({
@@ -97,37 +98,22 @@ function DocumentFilePreview({
   kind,
   previewUrl,
   title,
+  blob,
   onOpenPreview,
 }: {
   kind: DocumentFileKind;
   previewUrl: string;
   title: string;
+  blob: Blob | null;
   onOpenPreview: () => void;
 }) {
-  if (kind === "pdf" && !supportsEmbeddedPdfPreview()) {
+  if (kind === "pdf" && blob && !supportsEmbeddedPdfPreview()) {
     return (
-      <section
-        className={`${DOCUMENT_PREVIEW_FRAME_CLASS} flex flex-col items-center justify-center gap-4 p-6 text-center`}
-        aria-label={`Prévia de ${title}`}
-      >
-        <span
-          className="material-icons text-5xl text-[var(--muted)]"
-          aria-hidden
-        >
-          picture_as_pdf
-        </span>
-        <p className="text-sm text-[var(--muted)]">
-          No celular, abra o PDF no leitor do aparelho para ler com mais
-          conforto.
-        </p>
-        <button
-          type="button"
-          className="btn-primary min-h-11 w-full max-w-xs px-4"
-          onClick={onOpenPreview}
-        >
-          Ver documento
-        </button>
-      </section>
+      <DocumentPdfCanvasPreview
+        blob={blob}
+        title={title}
+        onOpenExternal={onOpenPreview}
+      />
     );
   }
   if (kind === "pdf") {
@@ -443,6 +429,7 @@ export function DocumentViewerDialog({
             kind={kind}
             previewUrl={previewUrl}
             title={activeRecord?.title ?? "documento"}
+            blob={blob}
             onOpenPreview={openPreviewInNewTab}
           />
         ) : null}
