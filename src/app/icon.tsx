@@ -11,7 +11,7 @@ export const contentType = "image/png";
 export default async function Icon() {
   const bytes = await loadPortalFaviconPng();
   const revision = await portalFaviconRevision();
-  return new Response(bytes, {
+  return new Response(Buffer.from(bytes), {
     headers: {
       "Content-Type": "image/png",
       "Cache-Control": `public, max-age=300, stale-while-revalidate=600`,
