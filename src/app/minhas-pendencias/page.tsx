@@ -32,8 +32,16 @@ export default function MinhasPendenciasPage() {
   const documentModalId = parseDocumentIdFromModalHost(
     searchParams.get(DOCUMENT_MODAL_QUERY_PARAM),
   );
+  const [activeDocumentId, setActiveDocumentId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (documentModalId != null) {
+      setActiveDocumentId(documentModalId);
+    }
+  }, [documentModalId]);
 
   const closeDocumentModal = useCallback(() => {
+    setActiveDocumentId(null);
     const destination =
       safeAppReturnPath(searchParams.get("voltar")) ?? "/minhas-pendencias";
     router.replace(destination);
@@ -122,9 +130,9 @@ export default function MinhasPendenciasPage() {
         </ul>
       ) : null}
 
-      {documentModalId != null && isLoggedIn ? (
+      {activeDocumentId != null && isLoggedIn ? (
         <OpenDocumentViewer
-          documentId={documentModalId}
+          documentId={activeDocumentId}
           onClose={closeDocumentModal}
         />
       ) : null}
