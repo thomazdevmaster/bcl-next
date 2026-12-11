@@ -9,6 +9,8 @@ export interface MobileTableAction {
 export interface TableRowAction extends MobileTableAction {
   id: string;
   href?: string;
+  /** Texto do tooltip (title); o rótulo acessível continua em `label`. */
+  hint?: string;
   disabledTitle?: string;
 }
 
