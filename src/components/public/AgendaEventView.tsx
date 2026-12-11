@@ -38,12 +38,13 @@ export function AgendaEventView({
 
       <article className="mt-6 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-[var(--shadow-soft)]">
         {event.coverUrl ? (
-          <div className="relative h-56 w-full sm:h-72">
+          <div className="flex w-full items-center justify-center bg-[var(--accent)]">
             <Image
               src={event.coverUrl}
               alt=""
-              fill
-              className="object-cover"
+              width={1600}
+              height={900}
+              className="h-auto w-full max-h-[min(80dvh,40rem)] object-contain"
               sizes="(max-width: 768px) 100vw, 768px"
               priority
             />

@@ -1,4 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/config/environment", () => ({
+  getSiteUrl: () => new URL("https://www.bandacarmelitana.org"),
+}));
 
 import {
   ASSOCIATE_UPDATE_SHARE_IMAGE,
@@ -48,15 +52,18 @@ describe("buildShareMetadata", () => {
       siteName: SITE_NAME,
       title: "Retreta de São João",
       description: "Resumo da matéria",
-      url: "/blog/retreta",
+      url: "https://www.bandacarmelitana.org/blog/retreta",
       images: [
-        { url: "/share-files/media/capa.png", alt: "Retreta de São João" },
+        {
+          url: "https://www.bandacarmelitana.org/share-files/media/capa.png",
+          alt: "Retreta de São João",
+        },
       ],
     });
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
       title: "Retreta de São João",
-      images: ["/share-files/media/capa.png"],
+      images: ["https://www.bandacarmelitana.org/share-files/media/capa.png"],
     });
   });
 
@@ -64,7 +71,12 @@ describe("buildShareMetadata", () => {
     const metadata = buildShareMetadata({ title: "Agenda" });
     expect(metadata.description).toBe(SITE_DESCRIPTION);
     expect(metadata.openGraph).toMatchObject({
-      images: [{ url: DEFAULT_SHARE_IMAGE, alt: "Agenda" }],
+      images: [
+        {
+          url: "https://www.bandacarmelitana.org/imgs/sede.jpg",
+          alt: "Agenda",
+        },
+      ],
     });
   });
 
@@ -76,7 +88,7 @@ describe("buildShareMetadata", () => {
     expect(metadata.openGraph).toMatchObject({
       images: [
         {
-          url: ASSOCIATE_UPDATE_SHARE_IMAGE,
+          url: `https://www.bandacarmelitana.org${ASSOCIATE_UPDATE_SHARE_IMAGE}`,
           alt: "Atualizar cadastro de associado",
         },
       ],

@@ -37,4 +37,19 @@ describe("AgendaEventView", () => {
       screen.getByRole("link", { name: /Voltar à agenda/i }).getAttribute("href"),
     ).toBe("/agenda");
   });
+
+  it("exibe a capa inteira sem recorte (object-contain)", () => {
+    const { container } = render(
+      <AgendaEventView
+        event={{
+          ...event,
+          coverUrl: "https://api.bandacarmelitana.org/files/media/capa.jpg",
+        }}
+      />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toBeTruthy();
+    expect(img?.className).toContain("object-contain");
+    expect(img?.className).not.toContain("object-cover");
+  });
 });
