@@ -14,6 +14,8 @@ import {
   parseHomepagePayload,
 } from "@/domains/homepage/types";
 import type { MediaPost } from "@/domains/media/types";
+import { listPortalAgendaEvents } from "@/domains/internalAgenda/portalApi";
+import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
 import type { Presentation } from "@/domains/presentations/types";
 import { apiFetch } from "@/lib/api";
 
@@ -39,7 +41,8 @@ export default function HomePage() {
       .catch(() => {
         if (active) setHomepage(defaultHomepage());
       });
-    apiFetch<Presentation[]>("/presentations")
+    listPortalAgendaEvents()
+      .then((rows) => rows.map(portalAgendaEventToPresentation))
       .then((presentations) => {
         if (!active) return;
         setEvents(presentations);

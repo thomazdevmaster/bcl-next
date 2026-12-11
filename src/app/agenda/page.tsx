@@ -7,8 +7,9 @@ import { MusicLoader } from "@/components/MusicLoader";
 import { PortalPageHeader } from "@/components/public/PortalPageHeader";
 import { AgendaUpcomingEventsGrid } from "@/components/public/AgendaUpcomingEventsGrid";
 import { PresentationEventCard } from "@/components/public/PresentationEventCard";
+import { listPortalAgendaEvents } from "@/domains/internalAgenda/portalApi";
+import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
 import type { Presentation } from "@/domains/presentations/types";
-import { apiFetch } from "@/lib/api";
 import {
   pastPublicPresentations,
   upcomingPortalPresentations,
@@ -20,7 +21,9 @@ export default function AgendaPage() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchAgenda = useCallback(() => {
-    apiFetch<Presentation[]>("/presentations").then((list) => setItems(list))
+    listPortalAgendaEvents()
+      .then((list) => list.map(portalAgendaEventToPresentation))
+      .then((list) => setItems(list))
       .catch(() =>
         setError(
           "Não foi possível carregar a agenda. Verifique sua conexão e tente novamente.",

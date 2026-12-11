@@ -67,9 +67,6 @@ function getFilterVariant(
   resource: CrudResource,
 ): FilterVariant {
   if (isSongCatalogSelect(column, resource)) return "select";
-  if (resource === "presentations" && column.path === "eventType.name") {
-    return "select";
-  }
   if (resource === "associates" && column.path === "category.name") {
     return "select";
   }

@@ -31,7 +31,6 @@ const item: InternalAgendaItemDetail = {
     usesThemeAudio: true,
   },
   publicationDraft: { publishOnAgenda: true },
-  presentationId: 12,
 };
 
 afterEach(() => cleanup());
@@ -58,7 +57,7 @@ describe("InternalAgendaPublicationTab", () => {
     expect(frame?.querySelector(".lg\\:grid-cols-2")).toBeTruthy();
 
     const details = screen.getByRole("link", { name: /Ver detalhes/i });
-    expect(details.getAttribute("href")).toContain("/agenda/12");
+    expect(details.getAttribute("href")).toContain("/agenda/8");
     expect(details.getAttribute("href")).toContain("voltar=");
     expect(decodeURIComponent(details.getAttribute("href") ?? "")).toContain(
       "secao=publicacao",

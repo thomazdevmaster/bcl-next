@@ -40,7 +40,7 @@ function toFormValues(type: PresentationType): EventTypeFormValues {
 
 export function PresentationTypesPanel() {
   const { roles, permissions } = useAuth();
-  const canManage = can(roles, "presentations", "update", permissions);
+  const canManage = can(roles, "internal_agenda", "update", permissions);
   const { types, setTypes, loading, error, loadTypes } = usePresentationTypes();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);

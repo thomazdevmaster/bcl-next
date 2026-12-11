@@ -74,10 +74,24 @@ describe("publicApi", () => {
   });
 
   it("ignora apresentação privada ou id inválido", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ id: 9, title: "Ensaio", isPublic: false }),
-    });
+    const fetchMock = vi.fn().mockImplementation((url: string) =>
+      Promise.resolve({
+        ok: true,
+        json: async () => ({
+          id: 9,
+          itemId: 9,
+          title: "Ensaio",
+          isPublic: false,
+          visibility: "internal",
+          status: "scheduled",
+          venue: "Sede",
+          startsAt: "2030-01-01T00:00:00Z",
+          repertoireIds: [],
+          createdAt: "2030-01-01T00:00:00Z",
+          updatedAt: "2030-01-01T00:00:00Z",
+        }),
+      }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     await expect(fetchPublicPresentation("abc")).resolves.toBeNull();
     await expect(fetchPublicPresentation("9")).resolves.toBeNull();

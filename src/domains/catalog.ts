@@ -124,15 +124,6 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
   },
   {
-    id: "presentations",
-    label: "Agenda",
-    description: "Agenda de eventos da banda.",
-    path: "/gestao/agenda",
-    icon: "event",
-    apiResource: "presentations",
-    navGroup: "management",
-  },
-  {
     id: "games_catalog",
     label: "Gestão de jogos",
     description: "Categorias e jogos educativos; visibilidade por perfil.",

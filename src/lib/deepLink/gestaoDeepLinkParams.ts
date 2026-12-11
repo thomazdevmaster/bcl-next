@@ -7,8 +7,6 @@ export function gestaoDeepLinkParam(
   switch (resource) {
     case "users":
       return "conta";
-    case "presentations":
-      return "evento";
     case "songs":
       return "musica";
     case "associates":

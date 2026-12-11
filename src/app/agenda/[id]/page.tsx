@@ -1,8 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { AgendaEventAuthenticatedLoader } from "@/components/public/AgendaEventAuthenticatedLoader";
 import { AgendaEventView } from "@/components/public/AgendaEventView";
-import { fetchPublicPresentation } from "@/lib/publicApi";
+import { canonicalPortalItemId } from "@/domains/internalAgenda/portalApi";
+import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
+import {
+  fetchPublicPortalAgendaEvent,
+} from "@/lib/publicApi";
 import { safeAppReturnPath } from "@/lib/safeReturnPath";
 
 interface AgendaEventPageProps {
@@ -27,8 +31,17 @@ export default async function AgendaEventPage({
   const returnPath = voltarFromSearchParams(resolvedSearch);
   if (!/^\d+$/.test(id)) notFound();
 
-  const event = await fetchPublicPresentation(id);
-  if (event) {
+  const portalEvent = await fetchPublicPortalAgendaEvent(id);
+  if (portalEvent) {
+    const canonical = canonicalPortalItemId(id, portalEvent);
+    if (canonical) {
+      const voltar =
+        returnPath != null
+          ? `?voltar=${encodeURIComponent(returnPath)}`
+          : "";
+      redirect(`/agenda/${canonical}${voltar}`);
+    }
+    const event = portalAgendaEventToPresentation(portalEvent);
     return <AgendaEventView event={event} returnPath={returnPath} />;
   }
 

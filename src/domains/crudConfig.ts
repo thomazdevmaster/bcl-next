@@ -1074,144 +1074,6 @@ const instruments: DomainCrudConfig = {
   },
 };
 
-const presentations: DomainCrudConfig = {
-  resource: "presentations",
-  singular: "apresentação",
-  defaults: {
-    eventTypeId: "",
-    title: "",
-    venue: "",
-    startsAt: "",
-    endsAt: "",
-    description: "",
-    repertoireIds: [],
-    coverUrl: "",
-    themeAudioUrl: "",
-    isPublic: true,
-    status: "draft",
-    notifyAll: true,
-  },
-  fields: [
-    {
-      name: "eventTypeId",
-      label: "Tipo do evento",
-      type: "select",
-      required: true,
-      wide: true,
-      optionsSource: "presentation-types",
-      icon: "event",
-    },
-    { name: "title", label: "Título", required: true, wide: true },
-    { name: "venue", label: "Local", required: true, wide: true },
-    {
-      name: "startsAt",
-      label: "Início",
-      type: "datetime-local",
-      required: true,
-    },
-    { name: "endsAt", label: "Fim", type: "datetime-local" },
-    { name: "description", label: "Descrição", type: "textarea" },
-    {
-      name: "repertoireIds",
-      label: "Repertório",
-      type: "multiselect",
-      optionsSource: "songs",
-      wide: true,
-      helpText: "Busque e selecione uma ou mais músicas do repertório.",
-    },
-    {
-      name: "coverUrl",
-      label: "Capa",
-      type: "asset",
-      accept: "image/*",
-      wide: true,
-      placeholder: "https://… ou envie um arquivo",
-      helpText: "Imagem de capa do evento na agenda pública.",
-    },
-    {
-      name: "themeAudioUrl",
-      label: "Áudio de abertura",
-      type: "asset",
-      accept:
-        "audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,.mp3,.m4a,.ogg,.wav",
-      wide: true,
-      placeholder: "https://… ou envie um MP3/OGG",
-      helpText:
-        "Opcional. Tocado ao abrir o evento no portal (autoplay quando o navegador permitir).",
-    },
-    { name: "isPublic", label: "Mostrar na agenda pública", type: "checkbox" },
-    {
-      name: "notifyAll",
-      label: "Notificar todas as contas quando esta apresentação for publicada",
-      type: "checkbox",
-      section: "Publicação",
-      helpText:
-        "Só envia ao salvar como agendada e pública; o padrão é enviar.",
-    },
-    {
-      name: "status",
-      label: "Status",
-      type: "select",
-      required: true,
-      options: [
-        { value: "draft", label: "Rascunho", icon: "edit_note" },
-        { value: "scheduled", label: "Agendada", icon: "event" },
-        { value: "done", label: "Realizada", icon: "event_available" },
-        { value: "cancelled", label: "Cancelada", icon: "event_busy" },
-      ],
-    },
-  ],
-  columns: [
-    { path: "eventType.name", label: "Tipo" },
-    { path: "title", label: "Título" },
-    { path: "venue", label: "Local" },
-    { path: "startsAt", label: "Data", format: "datetime" },
-    { path: "isPublic", label: "Pública", format: "boolean" },
-    { path: "status", label: "Status", format: "status" },
-    { path: "internalAgendaItemId", label: "Agenda interna" },
-    { path: "repertoireIds", label: "Repertório", format: "count" },
-    actorColumn,
-  ],
-  itemLabel: (item) => String(item.title ?? "Apresentação"),
-  toForm: (item) => ({
-    ...item,
-    eventTypeId:
-      item.eventType && typeof item.eventType === "object"
-        ? (item.eventType as Record<string, unknown>).id == null
-          ? "__snapshot__"
-          : String((item.eventType as Record<string, unknown>).id)
-        : "",
-    startsAt: toBrasiliaLocalDateTime(item.startsAt),
-    endsAt: toBrasiliaLocalDateTime(item.endsAt),
-    repertoireIds: Array.isArray(item.repertoireIds)
-      ? item.repertoireIds.map(String)
-      : [],
-  }),
-  toPayload: (values, current) => {
-    const payload = withAudit(
-      {
-        ...values,
-        eventTypeId:
-          values.eventTypeId === "__snapshot__" || values.eventTypeId === ""
-            ? null
-            : Number(values.eventTypeId),
-        startsAt: toBrasiliaIsoDateTime(values.startsAt),
-        endsAt: values.endsAt
-          ? toBrasiliaIsoDateTime(values.endsAt)
-          : undefined,
-        repertoireIds: Array.isArray(values.repertoireIds)
-          ? values.repertoireIds.map(String)
-          : [],
-      },
-      current,
-    );
-    if (values.eventTypeId === "__snapshot__") {
-      delete payload.eventTypeId;
-    }
-    return payload;
-  },
-};
-
 const media: DomainCrudConfig = {
   resource: "media",
   singular: "mídia",
@@ -1599,7 +1461,6 @@ const CONFIGS: Record<CrudResource, DomainCrudConfig> = {
   songs,
   patrimony,
   instruments,
-  presentations,
   media,
 };
 
@@ -1778,36 +1639,6 @@ const CRUD_FORM_STAGES: Partial<Record<CrudResource, CrudFormStage[]>> = {
       shortTitle: "Características",
       icon: "tune",
       fields: ["tuning", "signalType", "tessitura", "tags", "status"],
-    },
-  ],
-  presentations: [
-    {
-      id: "event",
-      title: "Dados e datas",
-      shortTitle: "Evento",
-      icon: "event",
-      fields: [
-        "eventTypeId",
-        "title",
-        "venue",
-        "startsAt",
-        "endsAt",
-        "description",
-      ],
-    },
-    {
-      id: "publication",
-      title: "Repertório e publicação",
-      shortTitle: "Publicação",
-      icon: "campaign",
-      fields: [
-        "repertoireIds",
-        "coverUrl",
-        "themeAudioUrl",
-        "isPublic",
-        "status",
-        "notifyAll",
-      ],
     },
   ],
 };

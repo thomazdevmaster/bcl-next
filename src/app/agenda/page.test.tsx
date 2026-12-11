@@ -8,17 +8,20 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Presentation } from "@/domains/presentations/types";
-import { apiFetch } from "@/lib/api";
+import type { PortalAgendaEvent } from "@/domains/internalAgenda/portalEvent";
+import { listPortalAgendaEvents } from "@/domains/internalAgenda/portalApi";
 
-vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
+vi.mock("@/domains/internalAgenda/portalApi", () => ({
+  listPortalAgendaEvents: vi.fn(),
+}));
 
-function presentation(
+function portalEvent(
   id: number,
-  overrides: Partial<Presentation> = {},
-): Presentation {
+  overrides: Partial<PortalAgendaEvent> = {},
+): PortalAgendaEvent {
   return {
     id,
+    itemId: id,
     createdAt: "2099-01-01T00:00:00.000Z",
     updatedAt: "2099-01-01T00:00:00.000Z",
     title: `Evento ${id}`,
@@ -26,6 +29,7 @@ function presentation(
     startsAt: "2099-09-12T19:00:00.000Z",
     repertoireIds: [],
     isPublic: true,
+    visibility: "public",
     status: "scheduled",
     eventType: { id: 3, name: "Encontro", icon: "groups" },
     ...overrides,
@@ -39,9 +43,9 @@ describe("AgendaPage", () => {
   });
 
   it("listsEventsReturnedByTheApiIncludingParticipantOnly", async () => {
-    vi.mocked(apiFetch).mockResolvedValue([
-      presentation(1),
-      presentation(2, { isPublic: false }),
+    vi.mocked(listPortalAgendaEvents).mockResolvedValue([
+      portalEvent(1),
+      portalEvent(2, { isPublic: false, visibility: "internal" }),
     ]);
     const { default: AgendaPage } = await import("./page");
     render(<AgendaPage />);
@@ -53,15 +57,15 @@ describe("AgendaPage", () => {
       screen.getByRole("heading", { name: "Evento 2" }),
     ).toBeTruthy();
     expect(screen.getAllByText("Interno").length).toBeGreaterThan(0);
-    expect(apiFetch).toHaveBeenCalledWith("/presentations");
+    expect(listPortalAgendaEvents).toHaveBeenCalled();
   });
 
   it("keepsUpcomingAscendingAndPastEventsDescendingByDate", async () => {
-    vi.mocked(apiFetch).mockResolvedValue([
-      presentation(1, { startsAt: "2099-09-12T19:00:00.000Z" }),
-      presentation(2, { startsAt: "2099-10-12T19:00:00.000Z" }),
-      presentation(3, { startsAt: "2000-09-12T19:00:00.000Z" }),
-      presentation(4, { startsAt: "2001-09-12T19:00:00.000Z" }),
+    vi.mocked(listPortalAgendaEvents).mockResolvedValue([
+      portalEvent(1, { startsAt: "2099-09-12T19:00:00.000Z" }),
+      portalEvent(2, { startsAt: "2099-10-12T19:00:00.000Z" }),
+      portalEvent(3, { startsAt: "2000-09-12T19:00:00.000Z" }),
+      portalEvent(4, { startsAt: "2001-09-12T19:00:00.000Z" }),
     ]);
     const { default: AgendaPage } = await import("./page");
     render(<AgendaPage />);
@@ -90,8 +94,8 @@ describe("AgendaPage", () => {
   });
 
   it("showsCancelledBadgeInUpcomingList", async () => {
-    vi.mocked(apiFetch).mockResolvedValue([
-      presentation(9, {
+    vi.mocked(listPortalAgendaEvents).mockResolvedValue([
+      portalEvent(9, {
         status: "cancelled",
         cancellationReason: "Teste",
       }),
@@ -102,9 +106,11 @@ describe("AgendaPage", () => {
   });
 
   it("showsAFriendlyRetryableErrorWhenTheAgendaRequestFails", async () => {
-    vi.mocked(apiFetch).mockClear();
-    vi.mocked(apiFetch).mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    vi.mocked(apiFetch).mockResolvedValueOnce([presentation(7)]);
+    vi.mocked(listPortalAgendaEvents).mockClear();
+    vi.mocked(listPortalAgendaEvents).mockRejectedValueOnce(
+      new TypeError("Failed to fetch"),
+    );
+    vi.mocked(listPortalAgendaEvents).mockResolvedValueOnce([portalEvent(7)]);
     const { default: AgendaPage } = await import("./page");
     render(<AgendaPage />);
 
@@ -119,6 +125,6 @@ describe("AgendaPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Evento 7" }),
     ).toBeTruthy();
-    expect(apiFetch).toHaveBeenCalledTimes(2);
+    expect(listPortalAgendaEvents).toHaveBeenCalledTimes(2);
   });
 });

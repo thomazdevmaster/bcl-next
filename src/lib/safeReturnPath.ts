@@ -12,10 +12,10 @@ export function safeAppReturnPath(
 }
 
 export function agendaEventDetailPath(
-  presentationId: number,
+  itemId: number,
   returnPath?: string | null,
 ): string {
-  const base = `/agenda/${presentationId}`;
+  const base = `/agenda/${itemId}`;
   const safe = safeAppReturnPath(returnPath);
   if (!safe) return base;
   const params = new URLSearchParams();

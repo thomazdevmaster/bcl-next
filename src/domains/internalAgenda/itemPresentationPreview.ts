@@ -5,14 +5,13 @@ import type { InternalAgendaItemDetail } from "./types";
 export function itemToPresentationPreview(
   item: InternalAgendaItemDetail,
   options?: {
-    presentationId?: number | null;
     eventType?: Presentation["eventType"];
     isPublic?: boolean;
   },
 ): Presentation {
   const startsAt = item.startsAt?.trim() || new Date().toISOString();
   return {
-    id: options?.presentationId ?? item.presentationId ?? 0,
+    id: item.id,
     title: item.title.trim() || "Evento sem título",
     venue: item.venue?.trim() || "A definir",
     startsAt,

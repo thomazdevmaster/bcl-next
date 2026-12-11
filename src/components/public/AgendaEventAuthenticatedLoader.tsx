@@ -4,8 +4,13 @@ import { useEffect, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { AgendaEventView } from "@/components/public/AgendaEventView";
+import {
+  canonicalPortalItemId,
+  fetchPortalAgendaEventAuthenticated,
+} from "@/domains/internalAgenda/portalApi";
+import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
 import type { Presentation } from "@/domains/presentations/types";
-import { apiFetch } from "@/lib/api";
+import { useRouter } from "next/navigation";
 
 export function AgendaEventAuthenticatedLoader({
   id,
@@ -14,6 +19,7 @@ export function AgendaEventAuthenticatedLoader({
   id: string;
   returnPath?: string | null;
 }) {
+  const router = useRouter();
   const [event, setEvent] = useState<Presentation | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -22,10 +28,23 @@ export function AgendaEventAuthenticatedLoader({
     let active = true;
     setLoading(true);
     setMissing(false);
-    apiFetch<Presentation>(`/presentations/${id}`)
+    fetchPortalAgendaEventAuthenticated(id)
       .then((payload) => {
         if (!active) return;
-        setEvent(payload);
+        if (!payload) {
+          setMissing(true);
+          return;
+        }
+        const canonical = canonicalPortalItemId(id, payload);
+        if (canonical) {
+          const suffix =
+            returnPath != null && returnPath !== ""
+              ? `?voltar=${encodeURIComponent(returnPath)}`
+              : "";
+          router.replace(`/agenda/${canonical}${suffix}`);
+          return;
+        }
+        setEvent(portalAgendaEventToPresentation(payload));
       })
       .catch(() => {
         if (!active) return;

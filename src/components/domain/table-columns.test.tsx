@@ -2,46 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDomainTableColumns } from "./table-columns";
 
-describe("presentation management columns", () => {
-  it("managementEventRowShowsType", () => {
-    const columns = createDomainTableColumns(
-      [{ path: "eventType.name", label: "Tipo" }],
-      (row) => String((row.eventType as { name: string }).name),
-      "presentations",
-    );
-    const typeColumn = columns[0];
-    if (!typeColumn || !("accessorFn" in typeColumn)) {
-      throw new Error("The event type column has no accessor");
-    }
-    expect(typeColumn.accessorFn({ eventType: { name: "Encontro" } }, 0)).toBe(
-      "Encontro",
-    );
-  });
-
-  it("uses text filters for free-text agenda columns and selects for closed values", () => {
-    const columns = createDomainTableColumns(
-      [
-        { path: "eventType.name", label: "Tipo" },
-        { path: "title", label: "Título" },
-        { path: "venue", label: "Local" },
-        { path: "createdBy", label: "Criado por" },
-        { path: "status", label: "Status", format: "status" },
-      ],
-      () => "",
-      "presentations",
-    );
-
-    expect(
-      columns.map((column) => [column.meta?.filterVariant, column.filterFn]),
-    ).toEqual([
-      ["select", "includesAnyString"],
-      ["text", undefined],
-      ["text", undefined],
-      ["text", undefined],
-      ["select", "includesAnyString"],
-    ]);
-  });
-
+describe("domain table columns", () => {
   it("preserves free-text filters outside the agenda scope", () => {
     const columns = createDomainTableColumns(
       [{ path: "name", label: "Nome" }],

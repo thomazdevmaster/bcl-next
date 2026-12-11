@@ -25,10 +25,6 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Jogos",
     hint: "Visibilidade de categorias e jogos cadastrados.",
   },
-  presentations: {
-    label: "Agenda",
-    hint: "Eventos da agenda.",
-  },
   notifications: {
     label: "Notificações",
     hint: "Enviar alertas a contas ativas e aprovadas.",
@@ -49,7 +45,6 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   board: ["read"],
   patrimony: ["read"],
   instruments: ["read"],
-  presentations: ["read"],
   homepage: ["read"],
   blogpage: ["read"],
   notifications: ["read"],
@@ -67,7 +62,6 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   songs: ["create", "update", "delete"],
   patrimony: ["create", "update", "delete"],
   instruments: ["create", "update", "delete"],
-  presentations: ["create", "update", "delete"],
   notifications: ["create"],
   games: ["update"],
   homepage: ["update"],

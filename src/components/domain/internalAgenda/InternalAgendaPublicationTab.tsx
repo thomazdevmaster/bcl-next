@@ -19,7 +19,6 @@ import {
   type InternalAgendaPublicationSettingsValues,
 } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
-import type { EntityId } from "@/domains/shared";
 import { agendaEventDetailPath } from "@/lib/safeReturnPath";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -70,24 +69,20 @@ export function InternalAgendaPublicationTab({
   const preview = useMemo(
     () =>
       itemToPresentationPreview(item, {
-        presentationId: item.presentationId,
         eventType: categoryEventType,
         isPublic,
       }),
     [categoryEventType, isPublic, item],
   );
 
-  const previewDetailsHref = useMemo(() => {
-    const presentationId =
-      item.presentationId ?? positiveEntityIdAsNumber(preview.id);
-    if (presentationId == null) {
-      return undefined;
-    }
-    return agendaEventDetailPath(
-      presentationId,
-      internalAgendaItemPath(itemId, { secao: "publicacao" }),
-    );
-  }, [item.presentationId, itemId, preview.id]);
+  const previewDetailsHref = useMemo(
+    () =>
+      agendaEventDetailPath(
+        itemId,
+        internalAgendaItemPath(itemId, { secao: "publicacao" }),
+      ),
+    [itemId],
+  );
 
   const resetToLoaded = () => {
     form.reset(loadedRef.current);
@@ -210,28 +205,24 @@ export function InternalAgendaPublicationTab({
                 detailsHref={previewDetailsHref}
               />
             </AgendaEventPreviewFrame>
-            {item.presentationId ? (
+            {item.status === "published" ? (
               <div className="flex flex-wrap gap-3">
                 <Link
-                  href={
-                    previewDetailsHref ??
-                    agendaEventDetailPath(item.presentationId!)
-                  }
+                  href={agendaEventDetailPath(itemId)}
                   className="text-sm font-semibold text-[var(--primary)] underline"
                 >
                   Abrir na agenda
                 </Link>
                 <Link
-                  href="/gestao/agenda"
+                  href="/gestao/secretaria/agenda-interna"
                   className="text-sm font-semibold text-[var(--primary)] underline"
                 >
-                  Gerenciar eventos na agenda
+                  Voltar à agenda interna
                 </Link>
               </div>
             ) : (
               <p className="text-sm text-[var(--muted)]">
-                Salve para criar e vincular o evento na agenda antes de
-                publicar o item.
+                Publique o item para exibir o evento na agenda do site.
               </p>
             )}
           </div>
@@ -306,10 +297,4 @@ export function InternalAgendaPublicationTab({
       </div>
     </FormProvider>
   );
-}
-
-function positiveEntityIdAsNumber(id: EntityId): number | null {
-  const parsed = typeof id === "number" ? id : Number.parseInt(String(id), 10);
-  if (!Number.isFinite(parsed) || parsed <= 0) return null;
-  return parsed;
 }
