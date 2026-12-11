@@ -25,11 +25,13 @@ import {
 import {
   DOCUMENT_PREVIEW_FRAME_CLASS,
   documentPdfPreviewSrc,
+  supportsEmbeddedPdfPreview,
 } from "@/domains/documents/documentPreview";
 import type { DocumentRecord } from "@/domains/documents/types";
 import { notifyPendenciesChanged } from "@/domains/pendencies/types";
 import { userFacingError } from "@/lib/userMessages";
 
+import { DocumentPdfCanvasPreview } from "./DocumentPdfCanvasPreview";
 import { DocumentRecipientsPanel } from "./DocumentRecipientsPanel";
 
 function DocumentViewerMetadata({
@@ -96,11 +98,24 @@ function DocumentFilePreview({
   kind,
   previewUrl,
   title,
+  blob,
+  onOpenPreview,
 }: {
   kind: DocumentFileKind;
   previewUrl: string;
   title: string;
+  blob: Blob | null;
+  onOpenPreview: () => void;
 }) {
+  if (kind === "pdf" && blob && !supportsEmbeddedPdfPreview()) {
+    return (
+      <DocumentPdfCanvasPreview
+        blob={blob}
+        title={title}
+        onOpenExternal={onOpenPreview}
+      />
+    );
+  }
   if (kind === "pdf") {
     return (
       <iframe
@@ -300,6 +315,7 @@ export function DocumentViewerDialog({
   const [viewerRecord, setViewerRecord] = useState<DocumentRecord | null>(
     record,
   );
+  const [dialogOpen, setDialogOpen] = useState(Boolean(record));
 
   const documentId = record?.id;
   const hasFile = record?.hasFile;
@@ -311,7 +327,13 @@ export function DocumentViewerDialog({
 
   useEffect(() => {
     setViewerRecord(record);
-  }, [record]);
+    if (record) setDialogOpen(true);
+  }, [record?.id, record]);
+
+  const handleClose = () => {
+    setDialogOpen(false);
+    onClose();
+  };
 
   useEffect(() => {
     if (!documentId || !hasFile) {
@@ -371,11 +393,12 @@ export function DocumentViewerDialog({
 
   const openPreviewInNewTab = () => {
     if (!previewUrl) return;
-    window.open(previewUrl, "_blank", "noopener,noreferrer");
+    const opened = window.open(previewUrl, "_blank", "noopener,noreferrer");
+    if (!opened) window.location.assign(previewUrl);
   };
 
   const activeRecord = viewerRecord ?? record;
-  const showEmbeddedPreview =
+  const showFilePreview =
     !loading && !error && previewUrl && (kind === "pdf" || kind === "image");
 
   const subtitle = [
@@ -387,12 +410,12 @@ export function DocumentViewerDialog({
 
   return (
     <EntityDialog
-      open={Boolean(record)}
+      open={dialogOpen && Boolean(record)}
       title={record?.title ?? "Visualizar documento"}
       description={subtitle || undefined}
       placement="viewport-85"
       confirmBeforeClose={false}
-      onClose={onClose}
+      onClose={handleClose}
     >
       <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-6 pt-2 sm:px-6">
         {loading ? <MusicLoader label="Carregando visualização…" /> : null}
@@ -401,11 +424,13 @@ export function DocumentViewerDialog({
             {error}
           </p>
         ) : null}
-        {showEmbeddedPreview && previewUrl && kind ? (
+        {showFilePreview && previewUrl && kind ? (
           <DocumentFilePreview
             kind={kind}
             previewUrl={previewUrl}
             title={activeRecord?.title ?? "documento"}
+            blob={blob}
+            onOpenPreview={openPreviewInNewTab}
           />
         ) : null}
         {!loading && !error && kind === "other" ? (
@@ -416,13 +441,15 @@ export function DocumentViewerDialog({
         ) : null}
         {blob ? (
           <div className="flex flex-wrap justify-end gap-2">
-            {showEmbeddedPreview ? (
+            {showFilePreview ? (
               <button
                 type="button"
                 className="btn-outline-primary min-h-11 px-4"
                 onClick={openPreviewInNewTab}
               >
-                Abrir em nova aba
+                {kind === "pdf" && !supportsEmbeddedPdfPreview()
+                  ? "Ver documento"
+                  : "Abrir em nova aba"}
               </button>
             ) : null}
             <button
@@ -437,7 +464,7 @@ export function DocumentViewerDialog({
         {activeRecord ? (
           <DocumentViewerMetadata
             record={activeRecord}
-            defaultOpen={!showEmbeddedPreview}
+            defaultOpen={!showFilePreview}
           />
         ) : null}
         {activeRecord ? (
