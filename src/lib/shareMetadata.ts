@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
-import { getSiteUrl } from "@/config/environment";
+import { getApiUrl, getSiteUrl } from "@/config/environment";
+
+const OG_IMAGE_WIDTH = 1200;
+const OG_IMAGE_QUALITY = 75;
+const OG_DESCRIPTION_MAX_LENGTH = 300;
 
 /** Capa institucional usada quando a página não tem imagem própria. */
 export const DEFAULT_SHARE_IMAGE = "/imgs/sede.jpg";
@@ -51,6 +55,39 @@ export function toAbsoluteShareUrl(pathOrUrl: string): string {
   }
 }
 
+function isHostedProduction(): boolean {
+  return process.env.VERCEL === "1" || process.env.NODE_ENV === "production";
+}
+
+/** `/share-files/...` → URL de `/files/...` na API (fonte do otimizador). */
+export function apiFileUrlFromSharePath(sharePath: string): string | null {
+  if (!sharePath.startsWith(`${SHARE_FILES_PREFIX}/`)) return null;
+  const key = sharePath.slice(SHARE_FILES_PREFIX.length + 1).replace(/^\//, "");
+  if (!key) return null;
+  return `${getApiUrl().replace(/\/$/, "")}/files/${key}`;
+}
+
+/**
+ * WhatsApp costuma ignorar capas muito pesadas (>~300 KB).
+ * Em produção, servimos JPEG redimensionado via `/_next/image` no mesmo host.
+ */
+export function buildOpenGraphImageUrl(resolvedSharePath: string): string {
+  const absolute = toAbsoluteShareUrl(resolvedSharePath);
+  if (!isHostedProduction()) return absolute;
+  const apiFile = apiFileUrlFromSharePath(resolvedSharePath);
+  if (!apiFile) return absolute;
+  const params = new URLSearchParams({
+    url: apiFile,
+    w: String(OG_IMAGE_WIDTH),
+    q: String(OG_IMAGE_QUALITY),
+  });
+  return `${getSiteUrl().origin}/_next/image?${params.toString()}`;
+}
+
+export function normalizeShareDescription(text: string): string {
+  return text.replace(/\s+/g, " ").trim().slice(0, OG_DESCRIPTION_MAX_LENGTH);
+}
+
 export function buildShareMetadata(input: {
   title: string;
   description?: string | null;
@@ -59,8 +96,11 @@ export function buildShareMetadata(input: {
   type?: "website" | "article";
 }): Metadata {
   const title = input.title.trim() || SITE_NAME;
-  const description = input.description?.trim() || SITE_DESCRIPTION;
-  const image = toAbsoluteShareUrl(resolveShareImageUrl(input.imageUrl));
+  const description = normalizeShareDescription(
+    input.description?.trim() || SITE_DESCRIPTION,
+  );
+  const resolvedImage = resolveShareImageUrl(input.imageUrl);
+  const image = buildOpenGraphImageUrl(resolvedImage);
   const pageUrl = input.path ? toAbsoluteShareUrl(input.path) : undefined;
 
   return {
@@ -73,7 +113,14 @@ export function buildShareMetadata(input: {
       title,
       description,
       ...(pageUrl ? { url: pageUrl } : {}),
-      images: [{ url: image, alt: title }],
+      images: [
+        {
+          url: image,
+          width: OG_IMAGE_WIDTH,
+          height: Math.round((OG_IMAGE_WIDTH * 3) / 4),
+          alt: title,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",

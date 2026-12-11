@@ -6,6 +6,7 @@ import { buildAgendaEventShareMetadata } from "./agendaEventMetadata";
 
 vi.mock("@/config/environment", () => ({
   getSiteUrl: () => new URL("https://www.bandacarmelitana.org"),
+  getApiUrl: () => "https://api.bandacarmelitana.org",
 }));
 
 const baseEvent: Presentation = {
@@ -23,19 +24,22 @@ const baseEvent: Presentation = {
 };
 
 describe("buildAgendaEventShareMetadata", () => {
-  it("uses title, description e capa via share-files absolutos", () => {
+  it("uses title, description e capa otimizada para Open Graph", () => {
+    vi.stubEnv("VERCEL", "1");
     const metadata = buildAgendaEventShareMetadata("6", baseEvent);
     expect(metadata.openGraph).toMatchObject({
       title: "Apresentação de teste",
       description: "Descrição curta",
       url: "https://www.bandacarmelitana.org/agenda/6",
-      images: [
-        {
-          url: "https://www.bandacarmelitana.org/share-files/media/capa.jpg",
-          alt: "Apresentação de teste",
-        },
-      ],
     });
+    const imageUrl = String(metadata.openGraph?.images?.[0]?.url ?? "");
+    expect(imageUrl).toContain("/_next/image?");
+    expect(imageUrl).toContain(
+      encodeURIComponent(
+        "https://api.bandacarmelitana.org/files/media/capa.jpg",
+      ),
+    );
+    vi.unstubAllEnvs();
   });
 
   it("falls back quando o evento não é público na API", () => {
