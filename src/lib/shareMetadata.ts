@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { getSiteUrl } from "@/config/environment";
+
 /** Capa institucional usada quando a página não tem imagem própria. */
 export const DEFAULT_SHARE_IMAGE = "/imgs/sede.jpg";
 
@@ -40,6 +42,15 @@ export function resolveShareImageUrl(imageUrl?: string | null): string {
   return trimmed;
 }
 
+/** URL absoluta no host canônico do portal (WhatsApp exige og:image absoluto). */
+export function toAbsoluteShareUrl(pathOrUrl: string): string {
+  try {
+    return new URL(pathOrUrl, getSiteUrl()).href;
+  } catch {
+    return pathOrUrl;
+  }
+}
+
 export function buildShareMetadata(input: {
   title: string;
   description?: string | null;
@@ -49,7 +60,8 @@ export function buildShareMetadata(input: {
 }): Metadata {
   const title = input.title.trim() || SITE_NAME;
   const description = input.description?.trim() || SITE_DESCRIPTION;
-  const image = resolveShareImageUrl(input.imageUrl);
+  const image = toAbsoluteShareUrl(resolveShareImageUrl(input.imageUrl));
+  const pageUrl = input.path ? toAbsoluteShareUrl(input.path) : undefined;
 
   return {
     title,
@@ -60,7 +72,7 @@ export function buildShareMetadata(input: {
       siteName: SITE_NAME,
       title,
       description,
-      ...(input.path ? { url: input.path } : {}),
+      ...(pageUrl ? { url: pageUrl } : {}),
       images: [{ url: image, alt: title }],
     },
     twitter: {
@@ -69,5 +81,6 @@ export function buildShareMetadata(input: {
       description,
       images: [image],
     },
+    ...(pageUrl ? { alternates: { canonical: pageUrl } } : {}),
   };
 }
