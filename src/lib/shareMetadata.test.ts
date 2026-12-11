@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/config/environment", () => ({
   getSiteUrl: () => new URL("https://www.bandacarmelitana.org"),
+  getApiUrl: () => "https://api.bandacarmelitana.org",
 }));
 
 import {
@@ -9,7 +10,10 @@ import {
   DEFAULT_SHARE_IMAGE,
   SITE_DESCRIPTION,
   SITE_NAME,
+  apiFileUrlFromSharePath,
+  buildOpenGraphImageUrl,
   buildShareMetadata,
+  normalizeShareDescription,
   resolveShareImageUrl,
 } from "./shareMetadata";
 
@@ -35,8 +39,39 @@ describe("resolveShareImageUrl", () => {
   });
 });
 
+describe("apiFileUrlFromSharePath", () => {
+  it("mapeia share-files para a API", () => {
+    expect(apiFileUrlFromSharePath("/share-files/media/capa.jpg")).toBe(
+      "https://api.bandacarmelitana.org/files/media/capa.jpg",
+    );
+  });
+});
+
+describe("buildOpenGraphImageUrl", () => {
+  it("usa otimizador next/image em produção para capas da API", () => {
+    vi.stubEnv("VERCEL", "1");
+    const url = buildOpenGraphImageUrl("/share-files/media/capa.jpg");
+    expect(url).toContain("https://www.bandacarmelitana.org/_next/image?");
+    expect(url).toContain(
+      encodeURIComponent(
+        "https://api.bandacarmelitana.org/files/media/capa.jpg",
+      ),
+    );
+    vi.unstubAllEnvs();
+  });
+});
+
+describe("normalizeShareDescription", () => {
+  it("colapsa quebras de linha para preview social", () => {
+    expect(normalizeShareDescription("Linha 1\n\nLinha 2")).toBe(
+      "Linha 1 Linha 2",
+    );
+  });
+});
+
 describe("buildShareMetadata", () => {
   it("preenche título, descrição e imagem no Open Graph e Twitter", () => {
+    vi.stubEnv("VERCEL", "1");
     const metadata = buildShareMetadata({
       title: "Retreta de São João",
       description: "Resumo da matéria",
@@ -47,24 +82,25 @@ describe("buildShareMetadata", () => {
 
     expect(metadata.title).toBe("Retreta de São João");
     expect(metadata.description).toBe("Resumo da matéria");
+    const ogImage = metadata.openGraph?.images?.[0];
+    expect(ogImage).toMatchObject({
+      alt: "Retreta de São João",
+      width: 1200,
+    });
+    expect(String(ogImage?.url)).toContain("/_next/image?");
     expect(metadata.openGraph).toMatchObject({
       type: "article",
       siteName: SITE_NAME,
       title: "Retreta de São João",
       description: "Resumo da matéria",
       url: "https://www.bandacarmelitana.org/blog/retreta",
-      images: [
-        {
-          url: "https://www.bandacarmelitana.org/share-files/media/capa.png",
-          alt: "Retreta de São João",
-        },
-      ],
     });
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
       title: "Retreta de São João",
-      images: ["https://www.bandacarmelitana.org/share-files/media/capa.png"],
     });
+    expect(String(metadata.twitter?.images?.[0])).toContain("/_next/image?");
+    vi.unstubAllEnvs();
   });
 
   it("usa defaults institucionais sem descrição nem capa", () => {
