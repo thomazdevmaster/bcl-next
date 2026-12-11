@@ -1,5 +1,8 @@
 import Image from "next/image";
 
+import { usePortalBranding } from "@/contexts/PortalBrandingContext";
+import { portalImageSrc } from "@/lib/portalImageSrc";
+
 type Props = {
   /** Lado externo do círculo (px). */
   size?: number;
@@ -7,6 +10,8 @@ type Props = {
   priority?: boolean;
   /** Anel mais visível no menu e na barra superior (tema claro). */
   emphasis?: boolean;
+  /** Brasão publicado pela home; omitido usa o contexto do portal. */
+  src?: string;
 };
 
 /**
@@ -17,7 +22,10 @@ export function BrandLogo({
   className = "",
   priority = false,
   emphasis = false,
+  src: srcProp,
 }: Props) {
+  const { logoUrl } = usePortalBranding();
+  const src = portalImageSrc(srcProp ?? logoUrl);
   const padding = Math.max(4, Math.round(size * 0.12));
   const imageSize = size - padding * 2;
   const ringClass = emphasis
@@ -30,7 +38,7 @@ export function BrandLogo({
       aria-hidden
     >
       <Image
-        src="/assets/logo.png"
+        src={src}
         alt=""
         width={imageSize}
         height={imageSize}

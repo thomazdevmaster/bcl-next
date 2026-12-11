@@ -3,6 +3,9 @@
 import { useCallback, useLayoutEffect, useRef, useState, type TransitionEvent } from 'react';
 import Image from 'next/image';
 
+import { usePortalBranding } from '@/contexts/PortalBrandingContext';
+import { portalImageSrc } from '@/lib/portalImageSrc';
+
 const LOGO_WIDTH = 306;
 const LOGO_HEIGHT = 270;
 const MAIN_ANIM_MS = 3600;
@@ -22,6 +25,9 @@ export function releasePortalIntroLock() {
 }
 
 export function PortalIntroSplash({ playKey }: PortalIntroSplashProps) {
+  const { logoUrl, coverUrl: rawCoverUrl } = usePortalBranding();
+  const coverUrl = portalImageSrc(rawCoverUrl);
+  const introLogoUrl = portalImageSrc(logoUrl);
   const shellRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<IntroPhase>('visible');
   const [playMotion, setPlayMotion] = useState(false);
@@ -119,7 +125,8 @@ export function PortalIntroSplash({ playKey }: PortalIntroSplashProps) {
     >
       <div className="portal-intro-splash__bg" aria-hidden>
         <Image
-          src="/imgs/img1.jpg"
+          key={coverUrl}
+          src={coverUrl}
           alt=""
           fill
           className="portal-intro-splash__bg-photo object-cover"
@@ -134,7 +141,7 @@ export function PortalIntroSplash({ playKey }: PortalIntroSplashProps) {
         <div className="portal-intro-splash__logo-wrap">
           {/* eslint-disable-next-line @next/next/no-img-element -- proporção exata do PNG, sem crop do Image */}
           <img
-            src="/assets/logo.png"
+            src={introLogoUrl}
             alt=""
             width={LOGO_WIDTH}
             height={LOGO_HEIGHT}

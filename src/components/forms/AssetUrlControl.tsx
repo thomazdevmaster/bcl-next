@@ -22,6 +22,8 @@ export function AssetUrlControl({
   onChange,
   onUploadError,
   layout = "urlFirst",
+  requirementsText,
+  validateFileBeforeUpload,
 }: {
   id: string;
   describedBy?: string;
@@ -35,6 +37,9 @@ export function AssetUrlControl({
   onChange: (value: string) => void;
   onUploadError: (message: string) => void;
   layout?: "urlFirst" | "fileFirst";
+  /** Dimensões e tamanho máximo exibidos junto ao envio. */
+  requirementsText?: string;
+  validateFileBeforeUpload?: (file: File) => void | Promise<void>;
 }) {
   const [uploading, setUploading] = useState(false);
   const fileInputId = `${id}-file`;
@@ -52,7 +57,9 @@ export function AssetUrlControl({
           event.target.value = "";
           if (!file) return;
           setUploading(true);
-          uploadMediaFile(file)
+          Promise.resolve()
+            .then(() => validateFileBeforeUpload?.(file))
+            .then(() => uploadMediaFile(file))
             .then((url) => onChange(url))
             .catch((reason: unknown) => {
               onUploadError(userFacingError(reason));
@@ -77,6 +84,9 @@ export function AssetUrlControl({
           ? "ou cole o endereço da imagem abaixo"
           : "ou cole o endereço no campo acima"}
       </span>
+      {requirementsText ? (
+        <p className="w-full text-sm text-[var(--muted)]">{requirementsText}</p>
+      ) : null}
     </div>
   ) : null;
 
