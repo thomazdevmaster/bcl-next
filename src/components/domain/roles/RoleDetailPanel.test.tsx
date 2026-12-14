@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildRolesCatalog } from "@/core/auth/rolesCatalog";
 import type { RoleRecord } from "@/domains/roles/types";
@@ -31,6 +31,20 @@ const lockedAdmin: RoleRecord = {
 };
 
 describe("RoleDetailPanel", () => {
+  beforeEach(() => {
+    window.matchMedia = () =>
+      ({
+        matches: false,
+        media: "",
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => false,
+      }) as MediaQueryList;
+  });
+
   afterEach(cleanup);
 
   it("submitsUpdatedPermissionsPayload", async () => {
@@ -49,7 +63,12 @@ describe("RoleDetailPanel", () => {
       />,
     );
 
-    expect(await screen.findByDisplayValue("Secretário")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Secretário" })).toBeTruthy();
+
+    await user.click(screen.getByRole("tab", { name: /Gestão/i }));
+    await user.click(
+      screen.getByRole("switch", { name: "Usuários: Acessar tela" }),
+    );
     await user.click(screen.getByRole("checkbox", { name: "Usuários: Criar" }));
     await user.click(screen.getByRole("button", { name: "Salvar papel" }));
 
@@ -58,7 +77,7 @@ describe("RoleDetailPanel", () => {
       code: "secretario",
       name: "Secretário",
       description: "Gestão administrativa",
-      permissions: ["portal:read", "users:create"],
+      permissions: ["portal:read", "users:read", "users:create"],
     });
   });
 
@@ -78,11 +97,19 @@ describe("RoleDetailPanel", () => {
       />,
     );
 
-    expect(await screen.findByDisplayValue("Administrador")).toBeTruthy();
     expect(
-      (screen.getByRole("checkbox", { name: "Portal: Ver" }) as HTMLInputElement)
-        .disabled,
+      await screen.findByRole("heading", { name: "Administrador" }),
+    ).toBeTruthy();
+
+    await user.click(screen.getByRole("tab", { name: /Gestão/i }));
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "Portal: Acessar tela",
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
+
     await user.click(screen.getByRole("button", { name: /Usuários \(0\)/ }));
     expect(onOpenUsers).toHaveBeenCalled();
     expect(screen.queryByRole("button", { name: "Excluir papel" })).toBeNull();

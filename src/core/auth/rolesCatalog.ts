@@ -1,9 +1,24 @@
-import { ACTION_LABEL, permissionKeysForRole, type Action, type Resource } from "@/core/auth/permissions";
+import {
+  ACTION_LABEL,
+  RESOURCES,
+  permissionKeysForRole,
+  type Action,
+  type Resource,
+} from "@/core/auth/permissions";
 import { DOMAINS } from "@/domains/catalog";
 
 type CatalogAction = { action: string; label: string };
-type CatalogResource = { resource: string; label: string; hint: string; actions: CatalogAction[] };
-export type RolesCatalogGroup = { id: string; label: string; resources: CatalogResource[] };
+type CatalogResource = {
+  resource: string;
+  label: string;
+  hint: string;
+  actions: CatalogAction[];
+};
+export type RolesCatalogGroup = {
+  id: string;
+  label: string;
+  resources: CatalogResource[];
+};
 
 const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
   study: {
@@ -18,6 +33,14 @@ const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Notificações",
     hint: "Tela de alertas da gestão.",
   },
+  polls: {
+    label: "Enquetes",
+    hint: "Secretaria — enquetes e votações.",
+  },
+  internal_agenda: {
+    label: "Agenda e eventos",
+    hint: "Secretaria — convocações e reuniões internas.",
+  },
 };
 
 const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
@@ -29,9 +52,13 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Notificações",
     hint: "Enviar alertas a contas ativas e aprovadas.",
   },
+  polls: {
+    label: "Enquetes",
+    hint: "Votações com audiência e notificação.",
+  },
 };
 
-/** Telas: a ação `read` libera ou esconde a tela. */
+/** Telas: a ação `read` libera ou esconde a tela. Espelho do `PermissionCatalog` da API. */
 const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   portal: ["read"],
   study: ["read"],
@@ -49,6 +76,7 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   blogpage: ["read"],
   notifications: ["read"],
   documents: ["read"],
+  polls: ["read"],
   internal_agenda: ["read"],
 };
 
@@ -67,6 +95,7 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   homepage: ["update"],
   blogpage: ["update"],
   documents: ["create", "update", "delete"],
+  polls: ["create", "update", "delete"],
   internal_agenda: ["create", "update", "delete"],
 };
 
@@ -109,17 +138,40 @@ export function allPermissionKeys(): string[] {
   return [...keys];
 }
 
+/** Recursos cobertos pelo catálogo local (telas e/ou entidades). */
+export function cataloguedResources(): Resource[] {
+  const ids = new Set<Resource>([
+    ...(Object.keys(SCREEN_ACTIONS) as Resource[]),
+    ...(Object.keys(ENTITY_ACTIONS) as Resource[]),
+  ]);
+  return RESOURCES.filter((resource) => ids.has(resource));
+}
+
+/**
+ * Recursos de `RESOURCES` que ainda não entraram no catálogo.
+ * Novos CRUDs/telas devem ser registrados em SCREEN_ACTIONS / ENTITY_ACTIONS
+ * (e no `PermissionCatalog` da API) antes de liberar na gestão de papéis.
+ */
+export function uncataloguedResources(): Resource[] {
+  const covered = new Set(cataloguedResources());
+  return RESOURCES.filter((resource) => !covered.has(resource));
+}
+
 export function buildRolesCatalog(): RolesCatalogGroup[] {
   return [
     {
       id: "screens",
       label: "Telas",
-      resources: SCREEN_ORDER.map((id) => catalogResource(id, SCREEN_ACTIONS[id] ?? [], SCREEN_COPY)),
+      resources: SCREEN_ORDER.map((id) =>
+        catalogResource(id, SCREEN_ACTIONS[id] ?? [], SCREEN_COPY),
+      ),
     },
     {
       id: "entities",
       label: "Entidades",
-      resources: ENTITY_ORDER.map((id) => catalogResource(id, ENTITY_ACTIONS[id] ?? [], ENTITY_COPY)),
+      resources: ENTITY_ORDER.map((id) =>
+        catalogResource(id, ENTITY_ACTIONS[id] ?? [], ENTITY_COPY),
+      ),
     },
   ];
 }

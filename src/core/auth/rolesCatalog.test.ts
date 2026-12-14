@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+
+import { ACTIONS, RESOURCES, can } from "@/core/auth/permissions";
+
+import {
+  allPermissionKeys,
+  buildRolesCatalog,
+  cataloguedResources,
+  defaultPermissionsForCode,
+  uncataloguedResources,
+} from "./rolesCatalog";
+
+describe("rolesCatalog", () => {
+  it("coversEveryKnownResourceInThePermissionWorkspace", () => {
+    expect(uncataloguedResources()).toEqual([]);
+    expect(cataloguedResources().sort()).toEqual([...RESOURCES].sort());
+
+    const groups = buildRolesCatalog();
+    const resourceIds = new Set(
+      groups.flatMap((group) =>
+        group.resources.map((resource) => resource.resource),
+      ),
+    );
+    for (const resource of RESOURCES) {
+      expect(resourceIds.has(resource)).toBe(true);
+    }
+    expect(resourceIds.has("polls")).toBe(true);
+  });
+
+  it("includesScreenAndCrudActionsForSecretariaModules", () => {
+    const keys = new Set(allPermissionKeys());
+    for (const resource of ["documents", "polls", "internal_agenda", "associates"]) {
+      expect(keys.has(`${resource}:read`)).toBe(true);
+      expect(keys.has(`${resource}:create`)).toBe(true);
+      expect(keys.has(`${resource}:update`)).toBe(true);
+      expect(keys.has(`${resource}:delete`)).toBe(true);
+    }
+  });
+
+  it("givesAdministratorEveryCatalogKeyAndCanBypass", () => {
+    const adminKeys = defaultPermissionsForCode("admin");
+    expect(adminKeys.sort()).toEqual(allPermissionKeys().sort());
+
+    for (const resource of RESOURCES) {
+      for (const action of ACTIONS) {
+        expect(can(["admin"], resource, action, [])).toBe(true);
+        expect(can(["admin"], resource, action, null)).toBe(true);
+      }
+    }
+  });
+});

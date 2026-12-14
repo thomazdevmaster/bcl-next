@@ -4,8 +4,10 @@ import { buildRolesCatalog } from "@/core/auth/rolesCatalog";
 
 import {
   buildPermissionMatrixSections,
+  buildPermissionWorkspaceGroups,
   hasPermission,
   permissionKey,
+  setResourceAccess,
   togglePermission,
 } from "./permissionsMatrix";
 import type { RolesCatalogGroup } from "./types";
@@ -20,6 +22,97 @@ describe("permissionsMatrix", () => {
     ]);
     expect(togglePermission(["songs:read", "songs:create"], "songs", "read")).toEqual([
       "songs:create",
+    ]);
+    expect(
+      setResourceAccess(["users:read", "users:create", "portal:read"], "users", false),
+    ).toEqual(["portal:read"]);
+    expect(setResourceAccess(["portal:read"], "users", true)).toEqual([
+      "portal:read",
+      "users:read",
+    ]);
+  });
+
+  it("buildsWorkspaceGroupsMergingScreenAndEntityActions", () => {
+    const groups = buildPermissionWorkspaceGroups(buildRolesCatalog());
+    expect(groups.map((group) => group.id)).toEqual([
+      "secretaria",
+      "minha_area",
+      "gestao",
+    ]);
+
+    const secretaria = groups.find((group) => group.id === "secretaria");
+    const associates = secretaria?.cards.find(
+      (card) => card.resource === "associates",
+    );
+    expect(associates?.hasAccessToggle).toBe(true);
+    expect(associates?.actions.map((action) => action.action)).toEqual(
+      expect.arrayContaining(["create", "update", "delete", "manage_links"]),
+    );
+    expect(
+      associates?.actions.find((action) => action.action === "manage_links")?.label,
+    ).toBe("Gerar e revogar links");
+
+    const gestao = groups.find((group) => group.id === "gestao");
+    expect(gestao?.cards.some((card) => card.resource === "users")).toBe(true);
+    expect(gestao?.cards.some((card) => card.resource === "portal")).toBe(true);
+
+    const polls = secretaria?.cards.find((card) => card.resource === "polls");
+    expect(polls?.hasAccessToggle).toBe(true);
+    expect(polls?.actions.map((action) => action.action)).toEqual(
+      expect.arrayContaining(["create", "update", "delete"]),
+    );
+
+    const workspaceResources = new Set(
+      groups.flatMap((group) => group.cards.map((card) => card.resource)),
+    );
+    for (const resource of [
+      "documents",
+      "polls",
+      "internal_agenda",
+      "users",
+      "songs",
+      "notifications",
+    ]) {
+      expect(workspaceResources.has(resource)).toBe(true);
+    }
+  });
+
+  it("placesUnknownCatalogResourcesInOutrosGroup", () => {
+    const groups = buildPermissionWorkspaceGroups([
+      {
+        id: "screens",
+        label: "Telas",
+        resources: [
+          {
+            resource: "future_module",
+            label: "Módulo futuro",
+            hint: "Cadastrado na API.",
+            actions: [{ action: "read", label: "Ver" }],
+          },
+        ],
+      },
+      {
+        id: "entities",
+        label: "Entidades",
+        resources: [
+          {
+            resource: "future_module",
+            label: "Módulo futuro",
+            hint: "CRUD.",
+            actions: [
+              { action: "create", label: "Criar" },
+              { action: "update", label: "Editar" },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(groups.map((group) => group.id)).toEqual(["outros"]);
+    expect(groups[0].cards[0]?.resource).toBe("future_module");
+    expect(groups[0].cards[0]?.hasAccessToggle).toBe(true);
+    expect(groups[0].cards[0]?.actions.map((action) => action.action)).toEqual([
+      "create",
+      "update",
     ]);
   });
 
@@ -60,6 +153,8 @@ describe("permissionsMatrix", () => {
         "homepage",
         "blogpage",
         "notifications",
+        "documents",
+        "polls",
       ]),
     );
     expect(screens.rows.find((row) => row.resource === "games_catalog")?.actions.has("read")).toBe(
@@ -85,6 +180,8 @@ describe("permissionsMatrix", () => {
         "games",
         "homepage",
         "blogpage",
+        "documents",
+        "polls",
       ]),
     );
     expect(entities.rows.find((row) => row.resource === "games")?.actions.has("update")).toBe(true);
