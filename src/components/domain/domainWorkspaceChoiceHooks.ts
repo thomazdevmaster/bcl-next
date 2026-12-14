@@ -3,7 +3,6 @@ import { type Dispatch, type SetStateAction, useEffect, useRef } from "react";
 import type { AssociateCategory } from "@/domains/associates/types";
 import type { CrudOption } from "@/domains/crudConfig";
 import type { Person } from "@/domains/people/types";
-import type { PresentationType } from "@/domains/presentations/types";
 import type { Song } from "@/domains/songs/types";
 import { apiFetch } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
@@ -11,23 +10,6 @@ import { userFacingError } from "@/lib/userMessages";
 import type { EntityFormDynamicChoices } from "./EntityForm";
 
 type SetChoices = Dispatch<SetStateAction<EntityFormDynamicChoices>>;
-
-export async function loadPresentationTypeChoices(): Promise<
-  Array<
-    CrudOption &
-      Pick<PresentationType, "isPublicByDefault" | "isActive" | "isSystem">
-  >
-> {
-  const types = await apiFetch<PresentationType[]>("/presentation-types");
-  return types.map((type) => ({
-    value: String(type.id),
-    label: type.name,
-    icon: type.icon ?? "event",
-    isPublicByDefault: type.isPublicByDefault,
-    isActive: type.isActive,
-    isSystem: type.isSystem,
-  }));
-}
 
 export async function loadPresentationSongChoices(): Promise<CrudOption[]> {
   const songs = await apiFetch<Song[]>("/songs");
@@ -150,52 +132,6 @@ export function useAssociateCategoryChoices(
           setChoices((current) => ({
             ...current,
             associateCategoriesLoading: false,
-          }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [enabled, request, setChoices]);
-}
-
-export function usePresentationTypeChoices(
-  enabled: boolean,
-  request: number,
-  setChoices: SetChoices,
-) {
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    setChoices((current) => ({
-      ...current,
-      presentationTypesLoading: true,
-      presentationTypesError: null,
-    }));
-    loadPresentationTypeChoices()
-      .then((presentationTypes) => {
-        if (active)
-          setChoices((current) => ({
-            ...current,
-            presentationTypes,
-            presentationTypesError: null,
-          }));
-      })
-      .catch((caught: unknown) => {
-        if (active)
-          setChoices((current) => ({
-            ...current,
-            presentationTypes: null,
-            presentationTypesError: userFacingError(
-              caught,
-              "Não foi possível carregar os tipos de evento.",
-            ),
-          }));
-      })
-      .finally(() => {
-        if (active)
-          setChoices((current) => ({
-            ...current,
-            presentationTypesLoading: false,
           }));
       });
     return () => {

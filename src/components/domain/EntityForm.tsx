@@ -59,15 +59,6 @@ type DomainCrudFormWithStructuredAddress = Extract<
 export interface EntityFormDynamicChoices {
   people: Array<CrudOption & { hasUser: boolean }> | null;
   instruments: CrudOption[] | null;
-  presentationTypes: Array<
-    CrudOption & {
-      isPublicByDefault: boolean;
-      isActive: boolean;
-      isSystem: boolean;
-    }
-  > | null;
-  presentationTypesLoading?: boolean;
-  presentationTypesError?: string | null;
   songs?: CrudOption[] | null;
   songsLoading?: boolean;
   songsError?: string | null;
@@ -89,7 +80,6 @@ export interface EntityFormProps {
   onSubmit: (
     values: Record<string, unknown>,
   ) => Promise<Record<string, string> | undefined>;
-  onRetryPresentationTypes?: () => void;
   onRetrySongs?: () => void;
   onRetryAssociateCategories?: () => void;
   onEdit?: () => void;
@@ -111,7 +101,6 @@ export function EntityForm({
   dynamicChoices,
   stages,
   onSubmit,
-  onRetryPresentationTypes,
   onRetrySongs,
   onRetryAssociateCategories,
   onEdit,
@@ -360,7 +349,6 @@ export function EntityForm({
                       editing={editing}
                       genreSuggestions={genreSuggestions}
                       onRememberGenre={onRememberGenre}
-                      onRetryPresentationTypes={onRetryPresentationTypes}
                       onRetrySongs={onRetrySongs}
                       onRetryAssociateCategories={onRetryAssociateCategories}
                     />
@@ -464,7 +452,6 @@ function CrudFormField({
   editing,
   genreSuggestions,
   onRememberGenre,
-  onRetryPresentationTypes,
   onRetrySongs,
   onRetryAssociateCategories,
 }: {
@@ -477,7 +464,6 @@ function CrudFormField({
   editing: boolean;
   genreSuggestions: readonly string[];
   onRememberGenre?: (genre: string) => void;
-  onRetryPresentationTypes?: () => void;
   onRetrySongs?: () => void;
   onRetryAssociateCategories?: () => void;
 }) {
@@ -540,7 +526,6 @@ function CrudFormField({
       validatedOnOpen={validatedOnOpen}
       readOnly={readOnly}
       editing={editing}
-      onRetryPresentationTypes={onRetryPresentationTypes}
       onRetrySongs={onRetrySongs}
       onRetryAssociateCategories={onRetryAssociateCategories}
     />
@@ -556,7 +541,6 @@ function ControlledCrudField({
   validatedOnOpen,
   readOnly,
   editing,
-  onRetryPresentationTypes,
   onRetrySongs,
   onRetryAssociateCategories,
 }: {
@@ -568,7 +552,6 @@ function ControlledCrudField({
   validatedOnOpen: boolean;
   readOnly: boolean;
   editing: boolean;
-  onRetryPresentationTypes?: () => void;
   onRetrySongs?: () => void;
   onRetryAssociateCategories?: () => void;
 }) {
@@ -668,7 +651,6 @@ function ControlledCrudField({
         }
 
         if (field.type === "select") {
-          const isPresentationType = field.optionsSource === "presentation-types";
           const isAssociateCategory = field.optionsSource === "associate-categories";
           const categoryLoading = Boolean(
             dynamicChoices.associateCategoriesLoading,
@@ -683,9 +665,6 @@ function ControlledCrudField({
                 value={String(value ?? "")}
                 disabled={
                   disabled ||
-                  (isPresentationType &&
-                    (dynamicChoices.presentationTypesLoading ||
-                      Boolean(dynamicChoices.presentationTypesError))) ||
                   (isAssociateCategory &&
                     (categoryLoading || Boolean(categoryError)))
                 }
@@ -697,28 +676,6 @@ function ControlledCrudField({
                 onBlur={controllerField.onBlur}
                 onChange={controllerField.onChange}
               />
-              {isPresentationType && dynamicChoices.presentationTypesLoading ? (
-                <p className="text-sm text-[var(--muted)]" role="status">
-                  Carregando tipos de evento…
-                </p>
-              ) : null}
-              {isPresentationType && dynamicChoices.presentationTypesError ? (
-                <div
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--destructive)]/40 p-3 text-sm text-[var(--destructive)]"
-                  role="alert"
-                >
-                  <span>{dynamicChoices.presentationTypesError}</span>
-                  {!readOnly && onRetryPresentationTypes ? (
-                    <button
-                      type="button"
-                      className="min-h-11 rounded-lg px-3 font-semibold underline underline-offset-2"
-                      onClick={onRetryPresentationTypes}
-                    >
-                      Tentar novamente
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
               {isAssociateCategory && categoryLoading ? (
                 <p className="text-sm text-[var(--muted)]" role="status">
                   Carregando categorias…
@@ -1193,8 +1150,6 @@ type SourceOptionBuilder = (
 ) => CrudOption[];
 
 const sourceOptionBuilders: Record<CrudOptionSource, SourceOptionBuilder> = {
-  "presentation-types": (_field, values, dynamic, _value, selectedValue) =>
-    presentationTypeOptions(values, dynamic, selectedValue),
   instruments: (_field, _values, dynamic) =>
     addDefaultIcon(dynamic.instruments ?? [], "music_note"),
   songs: (_field, _values, dynamic, value) =>
@@ -1206,25 +1161,6 @@ const sourceOptionBuilders: Record<CrudOptionSource, SourceOptionBuilder> = {
   "associate-categories": (_field, _values, dynamic) =>
     addDefaultIcon(dynamic.associateCategories ?? [], "badge"),
 };
-
-function presentationTypeOptions(
-  values: Record<string, unknown>,
-  dynamic: EntityFormDynamicChoices,
-  selectedValue: string,
-): CrudOption[] {
-  const types = (dynamic.presentationTypes ?? [])
-    .filter((type) => type.isActive || type.value === selectedValue)
-    .map((type) => ({ ...type, icon: type.icon ?? "event" }));
-  if (selectedValue !== "__snapshot__") return types;
-  return [
-    ...types,
-    {
-      value: "__snapshot__",
-      label: `${String(values.eventTypeName || "Tipo removido")} (removido)`,
-      icon: String(values.eventTypeIcon || "event"),
-    },
-  ];
-}
 
 function addDefaultIcon(options: CrudOption[], icon: string): CrudOption[] {
   return options.map((option) => ({ ...option, icon: option.icon ?? icon }));

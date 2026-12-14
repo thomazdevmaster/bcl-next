@@ -43,7 +43,6 @@ const emptyChoices = {
   people: null,
   instruments: null,
   songs: null,
-  presentationTypes: [],
   associateCategories: null,
 };
 

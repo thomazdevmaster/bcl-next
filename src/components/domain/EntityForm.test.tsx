@@ -154,7 +154,6 @@ describe("EntityForm creation defaults", () => {
           { value: "3", label: "Sem conta", hasUser: false },
         ],
         instruments: null,
-        presentationTypes: null,
       },
     );
 
@@ -188,8 +187,7 @@ describe("EntityForm creation defaults", () => {
         dynamicChoices={{
           people: null,
           instruments: null,
-          presentationTypes: null,
-        }}
+          }}
         stages={getCrudFormStages("instruments")}
         onSubmit={async () => undefined}
       />,
@@ -223,8 +221,7 @@ describe("EntityForm creation defaults", () => {
             { value: "2", label: "Outra pessoa", hasUser: true },
           ],
           instruments: null,
-          presentationTypes: null,
-        }}
+          }}
         stages={[
           { ...getCrudFormStages("patrimony")[1], fields: [personField.name] },
         ]}
@@ -269,8 +266,7 @@ describe("EntityForm validation on edit", () => {
         dynamicChoices={{
           people: null,
           instruments: null,
-          presentationTypes: null,
-        }}
+          }}
         stages={getCrudFormStages("instruments")}
         onSubmit={vi.fn(async () => undefined)}
       />,
@@ -301,8 +297,7 @@ describe("EntityForm validation on edit", () => {
         dynamicChoices={{
           people: null,
           instruments: null,
-          presentationTypes: null,
-        }}
+          }}
         stages={getCrudFormStages("instruments")}
         onSubmit={vi.fn(async () => undefined)}
       />,
@@ -331,8 +326,7 @@ describe("EntityForm validation on edit", () => {
         dynamicChoices={{
           people: null,
           instruments: null,
-          presentationTypes: null,
-        }}
+          }}
         stages={getCrudFormStages("instruments")}
         onSubmit={vi.fn(async () => undefined)}
       />,
