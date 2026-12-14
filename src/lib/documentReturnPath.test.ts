@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   consumeDocumentReturnPath,
+  peekDocumentReturnPath,
   rememberDocumentReturnPath,
+  takeDocumentReturnPath,
 } from "./documentReturnPath";
 
 function mockBrowserSession(pathname: string, search = "") {
@@ -26,7 +28,10 @@ describe("documentReturnPath", () => {
   it("armazena e consome a rota de origem", () => {
     mockBrowserSession("/gestao/secretaria/documentos", "?aba=documentos");
     rememberDocumentReturnPath();
-    expect(consumeDocumentReturnPath("/minhas-pendencias")).toBe(
+    expect(peekDocumentReturnPath()).toBe(
+      "/gestao/secretaria/documentos?aba=documentos",
+    );
+    expect(takeDocumentReturnPath()).toBe(
       "/gestao/secretaria/documentos?aba=documentos",
     );
     expect(consumeDocumentReturnPath("/minhas-pendencias")).toBe(

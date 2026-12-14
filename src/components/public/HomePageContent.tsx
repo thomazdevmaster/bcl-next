@@ -8,6 +8,10 @@ import { BlogPostCard } from "@/components/public/BlogPostCard";
 import { HomeDonationSection } from "@/components/public/HomeDonationSection";
 import { PresentationEventCard } from "@/components/public/PresentationEventCard";
 import { PublicSectionHeading } from "@/components/public/PublicSectionHeading";
+import {
+  defaultPortalBranding,
+  resolvePortalCoverUrl,
+} from "@/domains/homepage/branding";
 import type { HomeSection, HomepageDocument } from "@/domains/homepage/types";
 import type { MediaPost } from "@/domains/media/types";
 import type { Presentation } from "@/domains/presentations/types";
@@ -15,6 +19,7 @@ import {
   latestPublishedMediaPosts,
   upcomingPublicPresentations,
 } from "@/lib/publicPortal";
+import { portalImageSrc } from "@/lib/portalImageSrc";
 
 export type FeedLoadStatus = "loading" | "success" | "failed";
 
@@ -55,12 +60,16 @@ export function HomePageContent({
   const showDonationLink = visible.some(
     (section) => section.type === "donations",
   );
+  const heroCoverUrl = portalImageSrc(
+    resolvePortalCoverUrl(document.branding ?? defaultPortalBranding()),
+  );
 
   return (
     <div className="w-full pt-[30px] md:pt-9" data-proposal={proposal}>
       {hero ? (
         <HomeSectionBlock
           section={hero}
+          heroCoverUrl={heroCoverUrl}
           events={events}
           posts={posts}
           feedStatus={feedStatus}
@@ -105,6 +114,7 @@ export function HomePageContent({
 
 function HomeSectionBlock({
   section,
+  heroCoverUrl,
   events,
   posts,
   feedStatus,
@@ -113,6 +123,7 @@ function HomeSectionBlock({
   showDonationLink = false,
 }: {
   section: HomeSection;
+  heroCoverUrl?: string;
   events: Presentation[];
   posts: MediaPost[];
   feedStatus: { events: FeedLoadStatus; blog: FeedLoadStatus };
@@ -138,7 +149,8 @@ function HomeSectionBlock({
           className="relative order-first min-h-[220px] w-full shrink-0 overflow-hidden rounded-b-[var(--radius)] max-[700px]:block min-[701px]:absolute min-[701px]:inset-0 min-[701px]:min-h-0 min-[701px]:rounded-none"
         >
           <Image
-            src={section.imageUrl}
+            key={heroCoverUrl ?? section.imageUrl}
+            src={heroCoverUrl ?? section.imageUrl}
             alt=""
             fill
             className="object-cover min-[701px]:object-[center_28%]"

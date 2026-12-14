@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 
+import { OpenDocumentViewer } from "@/components/domain/documents/OpenDocumentViewer";
 import { MusicLoader } from "@/components/MusicLoader";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  DOCUMENT_MODAL_QUERY_PARAM,
+  parseDocumentIdFromModalHost,
+} from "@/domains/documents/documentShareUrl";
+import { safeAppReturnPath } from "@/lib/safeReturnPath";
 import { listMyPendencies } from "@/domains/pendencies/api";
 import {
   PENDENCY_KIND_LABEL,
@@ -15,10 +22,30 @@ import { rememberDocumentReturnPath } from "@/lib/documentReturnPath";
 import { userFacingError } from "@/lib/userMessages";
 
 export default function MinhasPendenciasPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { isHydrated, isLoggedIn } = useAuth();
   const [items, setItems] = useState<PendencyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const documentModalId = parseDocumentIdFromModalHost(
+    searchParams.get(DOCUMENT_MODAL_QUERY_PARAM),
+  );
+  const [activeDocumentId, setActiveDocumentId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (documentModalId != null) {
+      setActiveDocumentId(documentModalId);
+    }
+  }, [documentModalId]);
+
+  const closeDocumentModal = useCallback(() => {
+    setActiveDocumentId(null);
+    const destination =
+      safeAppReturnPath(searchParams.get("voltar")) ?? "/minhas-pendencias";
+    router.replace(destination);
+  }, [router, searchParams]);
 
   useEffect(() => {
     if (!isHydrated) return;
@@ -101,6 +128,13 @@ export default function MinhasPendenciasPage() {
             </li>
           ))}
         </ul>
+      ) : null}
+
+      {activeDocumentId != null && isLoggedIn ? (
+        <OpenDocumentViewer
+          documentId={activeDocumentId}
+          onClose={closeDocumentModal}
+        />
       ) : null}
     </main>
   );

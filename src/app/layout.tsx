@@ -1,9 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { getSiteUrl } from "@/config/environment";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { PortalBrandingProvider } from "@/contexts/PortalBrandingContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { PORTAL_MANIFEST_SHORT_NAME } from "@/domains/homepage/branding";
 import { RootShell } from "@/layouts/RootShell";
+import { getPortalMetadataIcons } from "@/lib/portalBranding.server";
 import {
   DEFAULT_SHARE_IMAGE,
   SITE_DESCRIPTION,
@@ -17,28 +20,41 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: getSiteUrl(),
-  title: {
-    default: SITE_NAME,
-    template: `%s · ${SITE_NAME}`,
-  },
-  description: SITE_DESCRIPTION,
-  applicationName: SITE_NAME,
-  openGraph: {
-    type: "website",
-    locale: "pt_BR",
-    siteName: SITE_NAME,
-    title: SITE_NAME,
+export async function generateMetadata(): Promise<Metadata> {
+  const icons = await getPortalMetadataIcons();
+  return {
+    metadataBase: getSiteUrl(),
+    title: {
+      default: SITE_NAME,
+      template: `%s · ${SITE_NAME}`,
+    },
     description: SITE_DESCRIPTION,
-    images: [{ url: DEFAULT_SHARE_IMAGE, alt: SITE_NAME }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_NAME,
-    description: SITE_DESCRIPTION,
-    images: [DEFAULT_SHARE_IMAGE],
-  },
+    applicationName: PORTAL_MANIFEST_SHORT_NAME,
+    icons,
+    appleWebApp: {
+      capable: true,
+      title: PORTAL_MANIFEST_SHORT_NAME,
+      statusBarStyle: "default",
+    },
+    openGraph: {
+      type: "website",
+      locale: "pt_BR",
+      siteName: SITE_NAME,
+      title: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      images: [{ url: DEFAULT_SHARE_IMAGE, alt: SITE_NAME }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      images: [DEFAULT_SHARE_IMAGE],
+    },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0b1c2c",
 };
 
 export default function RootLayout({
@@ -70,14 +86,13 @@ export default function RootLayout({
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Material+Icons&display=block"
         />
-        <link rel="manifest" href="/manifest.webmanifest" />
-        <meta name="theme-color" content="#0f172a" />
-        <link rel="apple-touch-icon" href="/imgs/avatar-default.svg" />
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <AuthProvider>
-            <RootShell>{children}</RootShell>
+            <PortalBrandingProvider>
+              <RootShell>{children}</RootShell>
+            </PortalBrandingProvider>
           </AuthProvider>
         </ThemeProvider>
       </body>

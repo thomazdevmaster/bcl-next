@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, FormProvider, useForm } from "react-hook-form";
@@ -12,7 +12,7 @@ import { FormStageActions } from "@/components/forms/FormStageActions";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { FormView } from "@/components/forms/core/FormView";
-import { postLoginRoute } from "@/core/auth/postLoginRoute";
+import { resolvePostLoginDestination } from "@/core/auth/postLoginRoute";
 import {
   loginSchema,
   type LoginFormValues,
@@ -30,6 +30,8 @@ const LINK_MOTION_CLASS =
 export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const returnPath = searchParams.get("voltar");
   const form = useForm<LoginFormValues>({
     defaultValues: DEFAULT_VALUES,
     resolver: zodResolver(loginSchema),
@@ -39,9 +41,9 @@ export default function LoginPage() {
   const googleBusy = auth.googleSignInPending;
 
   useEffect(() => {
-    if (!auth.isHydrated || !auth.isLoggedIn) return;
-    router.replace(auth.user ? postLoginRoute(auth.user) : "/");
-  }, [auth.isHydrated, auth.isLoggedIn, auth.user, router]);
+    if (!auth.isHydrated || !auth.isLoggedIn || !auth.user) return;
+    router.replace(resolvePostLoginDestination(auth.user, returnPath));
+  }, [auth.isHydrated, auth.isLoggedIn, auth.user, returnPath, router]);
 
   const onSubmit = async ({
     identifier,
@@ -51,7 +53,7 @@ export default function LoginPage() {
     setError(null);
     try {
       const session = await auth.login(identifier, password, keepLoggedIn);
-      router.push(postLoginRoute(session));
+      router.push(resolvePostLoginDestination(session, returnPath));
     } catch (err) {
       setError(userFacingError(err));
     }
@@ -64,7 +66,7 @@ export default function LoginPage() {
         credential,
         form.getValues("keepLoggedIn"),
       );
-      router.replace(postLoginRoute(session));
+      router.replace(resolvePostLoginDestination(session, returnPath));
     } catch (err) {
       setError(userFacingError(err));
     }

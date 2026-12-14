@@ -6,6 +6,10 @@ import {
   downloadBlob,
   fetchDocumentFile,
 } from "@/domains/documents/documentFile";
+import {
+  buildDocumentShareUrl,
+  documentCanShareLink,
+} from "@/domains/documents/documentShareUrl";
 import type { DocumentRecord } from "@/domains/documents/types";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -45,6 +49,14 @@ export function DocumentRowActions({
     }
   };
 
+  const copyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(buildDocumentShareUrl(record.id));
+    } catch {
+      onError("Não foi possível copiar o link.");
+    }
+  };
+
   const draft = record.status === "draft";
   const published = !draft;
   const actions: TableRowAction[] = [];
@@ -61,6 +73,15 @@ export function DocumentRowActions({
       label: `Baixar ${record.title}`,
       icon: "download",
       onSelect: () => void download(),
+    });
+  }
+  if (documentCanShareLink(record)) {
+    actions.push({
+      id: "copy-share-link",
+      label: `Copiar link de ${record.title}`,
+      hint: "Copie o link para enviar ao destinatário",
+      icon: "link",
+      onSelect: () => void copyShareLink(),
     });
   }
   if (canUpdate && published && record.hasFile) {

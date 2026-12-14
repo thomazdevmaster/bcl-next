@@ -43,6 +43,10 @@ const nextConfig: NextConfig = {
     // Same-origin para capas no WhatsApp/Facebook (og:image no host do portal).
     const rules = [
       {
+        source: "/favicon.ico",
+        destination: "/icon",
+      },
+      {
         source: "/share-files/:path*",
         destination: `${apiOrigin}/files/:path*`,
       },

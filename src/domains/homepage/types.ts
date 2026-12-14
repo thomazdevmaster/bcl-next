@@ -107,6 +107,16 @@ export interface CtaSection extends HomeSectionBase {
   buttonLoggedIn: string;
 }
 
+import {
+  type PortalBrandingConfig,
+  defaultPortalBranding,
+  parsePortalBranding,
+  syncHomepageBranding,
+  validatePortalBranding,
+} from "@/domains/homepage/branding";
+
+export type { PortalBrandingConfig } from "@/domains/homepage/branding";
+
 export type HomeSection =
   | HeroSection
   | HighlightsSection
@@ -119,6 +129,7 @@ export type HomeSection =
 export interface HomepageDocument {
   id: "home";
   updatedAt: string;
+  branding: PortalBrandingConfig;
   sections: HomeSection[];
 }
 
@@ -128,6 +139,7 @@ export function defaultHomepage(): HomepageDocument {
   return {
     id: "home",
     updatedAt: UPDATED_AT,
+    branding: defaultPortalBranding(),
     sections: [
       {
         type: "hero",
@@ -427,15 +439,20 @@ export function parseHomepagePayload(payload: unknown): HomepageDocument {
     if (!used.has(fallback.type)) sections.push(fallback);
   }
 
-  return {
+  return syncHomepageBranding({
     id: "home",
     updatedAt:
       typeof row.updatedAt === "string" ? row.updatedAt : defaults.updatedAt,
+    branding: parsePortalBranding(row.branding),
     sections,
-  };
+  });
 }
 
 export function validateHomepage(document: HomepageDocument): string | null {
+  const brandingError = validatePortalBranding(
+    document.branding ?? defaultPortalBranding(),
+  );
+  if (brandingError) return brandingError;
   for (const section of document.sections) {
     if (!section.enabled) continue;
     if (section.type === "hero" && !section.title.trim())

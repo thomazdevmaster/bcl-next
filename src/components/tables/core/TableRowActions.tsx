@@ -15,7 +15,9 @@ export function TableRowActions({ actions }: { actions: TableRowAction[] }) {
             ? "text-[var(--destructive)] hover:bg-[var(--destructive)]/10"
             : "text-[var(--color-brand-strong)] hover:bg-[var(--color-brand-soft)]"
         }`;
-        const title = action.disabled ? (action.disabledTitle ?? action.label) : action.label;
+        const title = action.disabled
+          ? (action.disabledTitle ?? action.hint ?? action.label)
+          : (action.hint ?? action.label);
         const icon = (
           <span
             className={`material-icons inline-flex items-center justify-center text-lg ${tableCrudIconMotion}`}

@@ -5,6 +5,9 @@ import { useEffect, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
+import { HomepageBrandingFields } from "@/components/homepage/HomepageBrandingFields";
+import type { PortalBrandingConfig } from "@/domains/homepage/branding";
+import { syncHomepageBranding } from "@/domains/homepage/branding";
 import {
   type FeedSection,
   HOME_SECTION_LABELS,
@@ -43,6 +46,14 @@ export function HomepageEditor() {
       .finally(() => setLoading(false));
   }, []);
 
+  const updateBranding = (branding: PortalBrandingConfig) => {
+    setDraft((current) => {
+      if (!current) return current;
+      return syncHomepageBranding({ ...current, branding });
+    });
+    setSaved(false);
+  };
+
   const updateSection = (index: number, next: HomeSection) => {
     setDraft((current) => {
       if (!current) return current;
@@ -77,11 +88,11 @@ export function HomepageEditor() {
     setSaving(true);
     setError(null);
     try {
-      const payload: HomepageDocument = {
+      const payload = syncHomepageBranding({
         ...draft,
         id: "home",
         updatedAt: new Date().toISOString(),
-      };
+      });
       const savedDoc = await apiFetch<unknown>("/homepage/home", {
         method: "PUT",
         body: JSON.stringify(payload),
@@ -191,6 +202,12 @@ export function HomepageEditor() {
                     />
                     Mostrar na home
                   </label>
+                  {section.type === "hero" ? (
+                    <HomepageBrandingFields
+                      branding={draft.branding}
+                      onChange={updateBranding}
+                    />
+                  ) : null}
                   <SectionFields
                     section={section}
                     onChange={(next) => updateSection(index, next)}
@@ -283,11 +300,10 @@ function SectionFields({
           onChange={(subtitle) => onChange({ ...section, subtitle })}
           multiline
         />
-        <Field
-          label="Imagem de fundo (caminho ou https)"
-          value={section.imageUrl}
-          onChange={(imageUrl) => onChange({ ...section, imageUrl })}
-        />
+        <p className="text-sm text-[var(--muted)]">
+          A imagem de fundo do destaque segue a capa configurada acima (padrão ou
+          personalizada).
+        </p>
         {section.links.map((link, index) => (
           <div key={link.href} className="grid gap-3 sm:grid-cols-2">
             <Field
