@@ -56,7 +56,7 @@ describe("permissionsMatrix", () => {
         "board",
         "patrimony",
         "instruments",
-        "presentations",
+        "internal_agenda",
         "homepage",
         "blogpage",
         "notifications",
@@ -65,7 +65,9 @@ describe("permissionsMatrix", () => {
     expect(screens.rows.find((row) => row.resource === "games_catalog")?.actions.has("read")).toBe(
       true,
     );
-    expect(screens.rows.find((row) => row.resource === "presentations")?.label).toBe("Agenda");
+    expect(
+      screens.rows.find((row) => row.resource === "internal_agenda")?.label,
+    ).toBeTruthy();
 
     const entityIds = entities.rows.map((row) => row.resource);
     expect(entityIds).toEqual(
@@ -78,7 +80,7 @@ describe("permissionsMatrix", () => {
         "songs",
         "patrimony",
         "instruments",
-        "presentations",
+        "internal_agenda",
         "notifications",
         "games",
         "homepage",
@@ -86,9 +88,11 @@ describe("permissionsMatrix", () => {
       ]),
     );
     expect(entities.rows.find((row) => row.resource === "games")?.actions.has("update")).toBe(true);
-    expect(entities.rows.find((row) => row.resource === "presentations")?.actions.has("delete")).toBe(
-      true,
-    );
+    expect(
+      entities.rows.find((row) => row.resource === "internal_agenda")?.actions.has(
+        "delete",
+      ),
+    ).toBe(true);
   });
 
   it("buildsSectionsFromApiShapedCatalog", () => {

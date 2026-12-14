@@ -2,7 +2,6 @@ import { apiFetch } from "@/lib/api";
 
 import type { DocumentAudienceRequest } from "@/domains/documents/api";
 import type { InternalAgendaCategoryFormValues } from "./schemas/category.schema";
-import type { InternalAgendaPublicationSettingsValues } from "./schemas/publicationSettings.schema";
 import type { InternalAgendaPublishFormValues } from "./schemas/publish.schema";
 import type {
   InternalAgendaCategory,
@@ -167,21 +166,6 @@ export function confirmInternalAgendaAwareness(
   );
 }
 
-export function saveInternalAgendaPublicationDraft(
-  id: number,
-  values: InternalAgendaPublicationSettingsValues,
-): Promise<InternalAgendaItemDetail> {
-  return apiFetch<InternalAgendaItemDetail>(
-    `/internal-agenda/items/${id}/publication-draft`,
-    {
-      method: "PUT",
-      body: JSON.stringify({
-        publishOnAgenda: values.publishOnAgenda,
-      }),
-    },
-  );
-}
-
 export function cancelInternalAgendaItem(
   id: number,
   cancellationReason: string,
@@ -198,12 +182,10 @@ export function cancelInternalAgendaItem(
 export function publishInternalAgendaItem(
   id: number,
   values: InternalAgendaPublishFormValues,
-  settings: InternalAgendaPublicationSettingsValues,
 ): Promise<InternalAgendaItemDetail> {
   return apiFetch<InternalAgendaItemDetail>(`/internal-agenda/items/${id}/publish`, {
     method: "POST",
     body: JSON.stringify({
-      publishOnAgenda: values.publishOnAgenda ?? settings.publishOnAgenda,
       sendNotification: values.sendNotification,
       notificationTitle: values.notificationTitle?.trim() || undefined,
       notificationBody: values.notificationBody?.trim() || undefined,

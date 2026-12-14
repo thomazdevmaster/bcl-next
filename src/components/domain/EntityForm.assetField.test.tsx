@@ -60,9 +60,9 @@ describe("EntityForm asset fields", () => {
   it("permite enviar arquivo de capa e grava a URL", async () => {
     render(
       <EntityForm
-        resource="presentations"
+        resource="media"
         fields={[coverField]}
-        values={{ resource: "presentations", coverUrl: "" }}
+        values={{ resource: "media", coverUrl: "" }}
         readOnly={false}
         editing={false}
         saving={false}
@@ -103,9 +103,9 @@ describe("EntityForm asset fields", () => {
   it("mostra upload também no áudio de abertura", () => {
     render(
       <EntityForm
-        resource="presentations"
+        resource="media"
         fields={[audioField]}
-        values={{ resource: "presentations", themeAudioUrl: "" }}
+        values={{ resource: "media", themeAudioUrl: "" }}
         readOnly={false}
         editing={false}
         saving={false}

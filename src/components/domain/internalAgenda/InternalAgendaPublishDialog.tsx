@@ -11,7 +11,6 @@ import {
   createInternalAgendaPublishSchema,
   type InternalAgendaPublishFormValues,
 } from "@/domains/internalAgenda/schemas/publish.schema";
-import type { InternalAgendaPublicationSettingsValues } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import { documentPublishDefaultValues } from "@/components/domain/documents/DocumentPublishDialog";
 import type { PollEventAudienceFormValues } from "@/domains/polls/schemas/pollEventAudience.schema";
 import { userFacingError } from "@/lib/userMessages";
@@ -22,7 +21,6 @@ export function InternalAgendaPublishDialog({
   itemTitle,
   itemDescription,
   itemVisibility,
-  publicationSettings,
   defaultAudience,
   participantCount,
   onClose,
@@ -33,7 +31,6 @@ export function InternalAgendaPublishDialog({
   itemTitle: string;
   itemDescription?: string | null;
   itemVisibility: "public" | "internal";
-  publicationSettings: InternalAgendaPublicationSettingsValues;
   defaultAudience?: PollEventAudienceFormValues;
   participantCount: number;
   onClose: () => void;
@@ -47,7 +44,6 @@ export function InternalAgendaPublishDialog({
     resolver: zodResolver(publishSchema),
     defaultValues: {
       ...documentPublishDefaultValues,
-      publishOnAgenda: publicationSettings.publishOnAgenda,
       sendNotification: true,
       notificationTitle: itemTitle.trim(),
       notificationBody: "",
@@ -64,7 +60,6 @@ export function InternalAgendaPublishDialog({
     if (open) {
       form.reset({
         ...documentPublishDefaultValues,
-        publishOnAgenda: publicationSettings.publishOnAgenda,
         sendNotification: true,
         notificationTitle: itemTitle.trim(),
         notificationBody: itemDescription?.trim() ?? "",
@@ -75,14 +70,7 @@ export function InternalAgendaPublishDialog({
       });
       setError(null);
     }
-  }, [
-    open,
-    publicationSettings,
-    itemTitle,
-    itemDescription,
-    defaultAudience,
-    form,
-  ]);
+  }, [open, itemTitle, itemDescription, defaultAudience, form]);
 
   const isPublic = itemVisibility === "public";
 
@@ -105,11 +93,7 @@ export function InternalAgendaPublishDialog({
             setSaving(true);
             setError(null);
             try {
-              await publishInternalAgendaItem(
-                itemId,
-                values,
-                publicationSettings,
-              );
+              await publishInternalAgendaItem(itemId, values);
               await onPublished();
               onClose();
             } catch (caught) {

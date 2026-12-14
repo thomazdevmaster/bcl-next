@@ -42,17 +42,18 @@ describe("menu público", () => {
 });
 
 describe("Agenda management navigation", () => {
-  it("registra domínio legado de apresentações sem item de menu", () => {
-    const presentationDomain = DOMAINS.find(
-      (domain) => domain.id === "presentations",
+  it("registra agenda interna na secretaria", () => {
+    const agendaDomain = DOMAINS.find(
+      (domain) => domain.id === "internal_agenda",
     );
-    expect(presentationDomain).toMatchObject({
-      label: "Agenda",
-      path: "/gestao/agenda",
+    expect(agendaDomain).toMatchObject({
+      path: "/gestao/secretaria/agenda-interna",
     });
     expect(
-      getManagementNav(["maestro"]).some((item) => item.href === "/gestao/agenda"),
-    ).toBe(false);
+      getManagementNav(["secretario"]).some(
+        (item) => item.href === "/gestao/secretaria/agenda-interna",
+      ),
+    ).toBe(true);
   });
 });
 

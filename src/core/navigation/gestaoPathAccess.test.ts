@@ -18,11 +18,13 @@ describe("gestaoPathAccess associates", () => {
         .allowed,
     ).toBe(true);
     expect(
-      resolveGestaoPathAccess("/gestao/agenda", ["aluno"], []).allowed,
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", ["aluno"], [])
+        .allowed,
     ).toBe(false);
     expect(
-      resolveGestaoPathAccess("/gestao/agenda", ["aluno"], ["presentations:read"])
-        .allowed,
+      resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", [
+        "secretario",
+      ], ["internal_agenda:read"]).allowed,
     ).toBe(true);
     expect(
       resolveGestaoPathAccess("/gestao/notificacao", ["secretario"], [

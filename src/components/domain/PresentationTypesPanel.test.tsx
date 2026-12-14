@@ -147,7 +147,7 @@ describe("PresentationTypesPanel", () => {
 
   it("allowsAccountsWithPresentationUpdatePermissionToManageTypes", async () => {
     session.roles = ["aluno"];
-    session.permissions = ["presentations:update"];
+    session.permissions = ["internal_agenda:update"];
     vi.mocked(apiFetch).mockResolvedValueOnce([systemType]);
     render(<PresentationTypesPanel />);
 

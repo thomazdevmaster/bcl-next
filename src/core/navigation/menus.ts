@@ -110,7 +110,6 @@ const MENU_RESOURCE_ACTION: Partial<Record<Resource, Action>> = {
 };
 
 const HIDDEN_FROM_MENU: ReadonlySet<Resource> = new Set([
-  "presentations",
   "people",
   "portal",
   "songs",

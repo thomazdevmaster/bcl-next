@@ -19,9 +19,9 @@ describe("internal agenda access", () => {
     expect(canUpdateInternalAgendaItem(["aluno"])).toBe(false);
   });
 
-  it("allows maestro read without create", () => {
+  it("allows maestro read and update tipos, without create", () => {
     expect(canAccessInternalAgendaModule(["maestro"])).toBe(true);
     expect(canCreateInternalAgendaItem(["maestro"])).toBe(false);
-    expect(canUpdateInternalAgendaItem(["maestro"])).toBe(false);
+    expect(canUpdateInternalAgendaItem(["maestro"])).toBe(true);
   });
 });

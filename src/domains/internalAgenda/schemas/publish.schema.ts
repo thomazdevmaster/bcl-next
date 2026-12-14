@@ -5,10 +5,7 @@ import {
   refineDocumentPublishFormValues,
 } from "@/domains/documents/schemas/documentPublish.schema";
 
-export const internalAgendaPublishFieldsSchema =
-  documentPublishFieldsSchema.extend({
-    publishOnAgenda: z.boolean(),
-  });
+export const internalAgendaPublishFieldsSchema = documentPublishFieldsSchema;
 
 export type InternalAgendaPublishFormValues = z.infer<
   typeof internalAgendaPublishFieldsSchema

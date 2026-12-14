@@ -422,10 +422,12 @@ export function simpleFieldPresentation(
   resource: DomainCrudFormResource,
   field: CrudField,
 ) {
-  const isEventDate = field.name === "startsAt" || field.name === "endsAt";
+  const usesDateTimeCalendar =
+    field.type === "datetime-local" ||
+    field.name === "startsAt" ||
+    field.name === "endsAt";
   return {
-    calendarVariant:
-      resource === "presentations" && isEventDate ? "date-time" : undefined,
+    calendarVariant: usesDateTimeCalendar ? "date-time" : undefined,
     optionalMessage: field.required ? undefined : "Opcional",
     inputMode:
       field.type === "tel"
@@ -1032,7 +1034,6 @@ export function makeFormDefaults(
   if (resource === "people" && values.userId != null)
     defaults.userId = values.userId;
   if (resource === "songs") addSongDefaults(defaults, values);
-  if (resource === "presentations") addPresentationDefaults(defaults, values);
   const merged = { ...values, ...defaults };
   if (resource === "people" || resource === "associates") {
     return normalizeStructuredAddressFormValues(merged);
@@ -1057,16 +1058,6 @@ function addSongDefaults(
 ): void {
   defaults.scoreFileName = values.scoreFileName ?? "";
   defaults.scoreMimeType = values.scoreMimeType ?? "";
-}
-
-function addPresentationDefaults(
-  defaults: Record<string, unknown>,
-  values: Record<string, unknown>,
-): void {
-  defaults.notifyAll = values.notifyAll ?? true;
-  const eventType = asRecord(values.eventType);
-  defaults.eventTypeName = eventType?.name ?? "";
-  defaults.eventTypeIcon = eventType?.icon ?? "event";
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

@@ -5,14 +5,14 @@ import { can } from "@/core/auth/permissions";
 
 describe("permissões do papel", () => {
   it("usesTheStoredListAndDoesNotRestoreTheBuiltInMatrix", () => {
-    expect(can(["aluno"], "presentations", "read", ["games:read"])).toBe(false);
+    expect(can(["aluno"], "songs", "read", ["games:read"])).toBe(false);
     expect(can(["aluno"], "games_catalog", "read", ["games:read"])).toBe(false);
     expect(can(["aluno"], "games", "read", ["games:read"])).toBe(true);
-    expect(can(["aluno"], "presentations", "read", [])).toBe(false);
+    expect(can(["aluno"], "internal_agenda", "read", [])).toBe(false);
   });
 
   it("keepsTheMatrixOnlyWhenTheSessionHasNoPermissionList", () => {
-    expect(can(["aluno"], "presentations", "read")).toBe(true);
+    expect(can(["aluno"], "songs", "read")).toBe(true);
     expect(can(["aluno"], "games_catalog", "read")).toBe(false);
     expect(can(["maestro"], "games_catalog", "read")).toBe(true);
   });
@@ -20,7 +20,7 @@ describe("permissões do papel", () => {
   it("keepsAnEmptyGrantWhenTheActiveRoleHasNoPermissions", () => {
     expect(
       filterPermissionsForActiveRoles(
-        ["games:read", "presentations:read"],
+        ["games:read", "songs:read"],
         ["aluno"],
         { aluno: [] },
       ),
@@ -30,7 +30,7 @@ describe("permissões do papel", () => {
   it("doesNotDropGrantsThatAreOutsideTheBuiltInMatrix", () => {
     expect(
       filterPermissionsForActiveRoles(
-        ["games_catalog:read", "presentations:update"],
+        ["games_catalog:read", "internal_agenda:update"],
         ["aluno"],
         { aluno: ["games_catalog:read"] },
       ),

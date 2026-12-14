@@ -7,10 +7,6 @@ import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 
 import { InternalAgendaPublicationTab } from "./InternalAgendaPublicationTab";
 
-vi.mock("@/domains/internalAgenda/api", () => ({
-  saveInternalAgendaPublicationDraft: vi.fn(),
-}));
-
 const item: InternalAgendaItemDetail = {
   id: 8,
   title: "Apresentação E2E",
@@ -30,8 +26,6 @@ const item: InternalAgendaItemDetail = {
     usesRepertoire: true,
     usesThemeAudio: true,
   },
-  publicationDraft: { publishOnAgenda: true },
-  presentationId: 12,
 };
 
 afterEach(() => cleanup());
@@ -45,7 +39,6 @@ describe("InternalAgendaPublicationTab", () => {
         canUpdate
         listHref="/gestao/secretaria/agenda-interna"
         onBack={vi.fn()}
-        onSaved={vi.fn()}
         onPublish={vi.fn()}
       />,
     );
@@ -58,7 +51,7 @@ describe("InternalAgendaPublicationTab", () => {
     expect(frame?.querySelector(".lg\\:grid-cols-2")).toBeTruthy();
 
     const details = screen.getByRole("link", { name: /Ver detalhes/i });
-    expect(details.getAttribute("href")).toContain("/agenda/12");
+    expect(details.getAttribute("href")).toContain("/agenda/8");
     expect(details.getAttribute("href")).toContain("voltar=");
     expect(decodeURIComponent(details.getAttribute("href") ?? "")).toContain(
       "secao=publicacao",

@@ -22,7 +22,6 @@ import {
 } from "@/domains/crudConfig";
 import type { Person } from "@/domains/people/types";
 import { filterPeopleForRole } from "@/domains/people/visibility";
-import { shouldNotifyOnPresentationSave } from "@/domains/presentations/notificationPayload";
 import { filterSongRecordsForCatalog } from "@/domains/songs/catalogAccess";
 import {
   collectSongGenres,
@@ -416,13 +415,6 @@ function GenericDomainWorkspace({
         : withAudit(values, selected ?? undefined);
       const payload: Record<string, unknown> =
         dialogMode === "create" ? mapped : { ...selected, ...mapped };
-      if (resource === "presentations") {
-        payload.notifyAll = shouldNotifyOnPresentationSave(
-          Boolean(values.notifyAll),
-          selected,
-          dialogMode === "create",
-        );
-      }
       // Senhas de usuário são cifradas antes de serem enviadas à API.
       if (typeof payload.password === "string") {
         if (!payload.password) {
@@ -605,9 +597,7 @@ function GenericDomainWorkspace({
                 resource === "people" ? "Informações de" : undefined
               }
               getMobilePrimary={
-                resource === "presentations"
-                  ? (row) => String(row.title ?? "—")
-                  : resource === "users"
+                resource === "users"
                     ? (row) =>
                         String(
                           row.personName ??
@@ -628,19 +618,7 @@ function GenericDomainWorkspace({
                           : undefined
               }
               getMobilePrimaryLabel={
-                resource === "presentations"
-                  ? (row) =>
-                      formatCell(
-                        row,
-                        {
-                          path: "startsAt",
-                          label: "Data completa",
-                          format: "datetime",
-                        },
-                        null,
-                        null,
-                      )
-                  : resource === "users"
+                resource === "users"
                     ? (row) => String(row.username ?? "Usuário")
                     : resource === "patrimony"
                       ? (row) => String(row.code ?? "Código")

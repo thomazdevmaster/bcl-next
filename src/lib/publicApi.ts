@@ -3,7 +3,11 @@ import type { PublicBoardMember } from "@/domains/board/publicDisplay";
 import type { BoardPosition } from "@/domains/board/types";
 import { BOARD_POSITION_VALUES } from "@/domains/board/types";
 import type { MediaPost } from "@/domains/media/types";
+import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
+import type { PortalAgendaEvent } from "@/domains/internalAgenda/portalEvent";
 import type { Presentation } from "@/domains/presentations/types";
+
+export type { PortalAgendaEvent };
 
 function isBoardPosition(value: unknown): value is BoardPosition {
   return (
@@ -69,14 +73,29 @@ export async function fetchPublicBoardMembers(): Promise<PublicBoardMember[]> {
     .filter((member): member is PublicBoardMember => member !== null);
 }
 
+/** Servidor (sem Bearer): só eventos `visibility: public`. */
+export async function fetchPublicPortalAgendaEvent(
+  routeId: string,
+): Promise<PortalAgendaEvent | null> {
+  if (!/^\d+$/.test(routeId)) return null;
+  const byItem = await fetchPublicJson<PortalAgendaEvent>(
+    `/internal-agenda/portal/${routeId}`,
+    { cache: "no-store" },
+  );
+  if (byItem?.isPublic) return byItem;
+
+  const byPresentation = await fetchPublicJson<PortalAgendaEvent>(
+    `/internal-agenda/portal/by-presentation/${routeId}`,
+    { cache: "no-store" },
+  );
+  if (byPresentation?.isPublic) return byPresentation;
+  return null;
+}
+
 export async function fetchPublicPresentation(
   id: string,
 ): Promise<Presentation | null> {
-  if (!/^\d+$/.test(id)) return null;
-  const presentation = await fetchPublicJson<Presentation>(
-    `/presentations/${id}`,
-    { cache: "no-store" },
-  );
-  if (!presentation || !presentation.isPublic) return null;
-  return presentation;
+  const event = await fetchPublicPortalAgendaEvent(id);
+  if (!event) return null;
+  return portalAgendaEventToPresentation(event);
 }

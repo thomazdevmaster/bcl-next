@@ -18,7 +18,6 @@ import {
 import { mergeParticipantRecipientsIntoAudience } from "@/domains/internalAgenda/publishNotificationAudience";
 import { internalAgendaItemDisplayTitle } from "@/domains/internalAgenda/itemListLabels";
 import { resolveParticipantsAudienceDefaults } from "@/domains/internalAgenda/participantsAudienceDefaults";
-import { publicationSettingsFromDraft } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { pollEventAudienceFromSnapshot } from "@/domains/polls/schemas/pollEventAudience.schema";
@@ -319,9 +318,6 @@ export function InternalAgendaItemsPanel() {
           itemTitle={publishSummary.title}
           itemDescription={publishDetail.description}
           itemVisibility={publishDetail.visibility}
-          publicationSettings={publicationSettingsFromDraft(
-            publishDetail.publicationDraft,
-          )}
           defaultAudience={publishAudience}
           participantCount={publishDetail.participantCount}
           onClose={() => {
