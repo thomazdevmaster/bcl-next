@@ -4,6 +4,13 @@ import { filterPermissionsForActiveRoles } from "@/core/auth/activeRoles";
 import { can } from "@/core/auth/permissions";
 
 describe("permissões do papel", () => {
+  it("administratorCanDoEverythingEvenWithEmptyStoredList", () => {
+    expect(can(["admin"], "polls", "delete", [])).toBe(true);
+    expect(can(["admin"], "documents", "create", [])).toBe(true);
+    expect(can(["admin"], "users", "approve", [])).toBe(true);
+    expect(can(["admin"], "roles" as never, "read" as never, [])).toBe(true);
+  });
+
   it("usesTheStoredListAndDoesNotRestoreTheBuiltInMatrix", () => {
     expect(can(["aluno"], "songs", "read", ["games:read"])).toBe(false);
     expect(can(["aluno"], "games_catalog", "read", ["games:read"])).toBe(false);

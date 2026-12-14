@@ -141,19 +141,24 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     documents: FULL_CRUD,
     internal_agenda: ["read", "update"],
   },
+  /**
+   * Matriz de referência. Em runtime o administrador bypassa qualquer checagem
+   * (`can` / `AccessPolicy.isAdmin`) e a API grava o catálogo completo no papel.
+   */
   admin: {
     portal: ["read"],
     study: ["read"],
     games: ["read", "update"],
     games_catalog: ["read"],
     media: FULL_CRUD,
-    songs: FULL_CRUD,
+    songs: [...FULL_CRUD, "read_private_student", "read_private_musician"],
     patrimony: FULL_CRUD,
     instruments: FULL_CRUD,
     people: [...FULL_CRUD, "read_members", "view_sensitive"],
     associates: [...FULL_CRUD, "manage_links"],
     board: FULL_CRUD,
-    users: FULL_CRUD,
+    users: [...FULL_CRUD, "approve"],
+    notifications: ["read", "create"],
     homepage: ["read", "update"],
     blogpage: ["read", "update"],
     documents: FULL_CRUD,
@@ -177,6 +182,7 @@ function roleMatrixAllows(roles: AccessRoles, resource: Resource, action: Action
   });
 }
 
+/** Administrador pode tudo — telas, CRUDs e ações especiais — independentemente da lista. */
 export function can(
   roles: AccessRoles,
   resource: Resource,

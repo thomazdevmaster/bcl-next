@@ -30,6 +30,18 @@ A memória institucional da Banda Carmelitana Luminarense **não se inventa** e 
 
 Perfis autenticados: `aluno`, `musico`, `maestro`, `admin`. Conta tem `roles[]`. **Permissões = união** dos perfis (o mais permissivo vence). Maestro não atribui `admin`. Aluno/músico veem dados pessoais mascarados; maestro/admin não.
 
+## Papéis e permissões (obrigatório)
+
+Gestão em `/gestao/papeis` (somente administrador). UI: lista de papéis + matriz por área (Secretaria / Minha área / Gestão); no mobile, fluxo lista → detalhe.
+
+1. **Toda tela e todo CRUD** — existentes ou novos — devem entrar no catálogo de permissões. Sem registro no catálogo, o recurso **não** aparece na matriz e **não** pode ser concedido a um papel.
+2. **Fonte da verdade do catálogo:** `PermissionCatalog` no [`bcl-api`](https://github.com/thomazdevmaster/bcl-api). Espelho local no front: `src/core/auth/rolesCatalog.ts` (`SCREEN_ACTIONS` / `ENTITY_ACTIONS`). A tela carrega o catálogo via `GET /roles/catalog`.
+3. **Novo domínio / tela / CRUD:** além de `src/domains/<nome>/` → `catalog.ts` → permissões de rota → `crudConfig.ts` → rota em `src/app/gestao/`, **obrigatório** registrar o recurso e as ações no `PermissionCatalog` da API **e** no espelho `rolesCatalog.ts`. Incluir `Resource`/`RESOURCES` quando for recurso novo. Manter o teste de cobertura (`uncataloguedResources()` vazio / `PermissionCatalogTest`) passando.
+4. **Recurso ainda sem grupo de menu:** a matriz coloca em **Outros** — não omitir do catálogo.
+5. **Todos os papéis** (sistema ou personalizados) passam por essa tela: recebem permissões só do catálogo. Papel novo começa sem grants até o admin marcar.
+6. **Administrador tem poder total** em telas, CRUDs e ações especiais (`can` no front e `AccessPolicy.isAdmin` na API), independentemente da lista armazenada. O papel `admin` fica com o catálogo completo, **bloqueado** para edição/exclusão na UI; a API sempre materializa todas as chaves do catálogo nesse papel.
+7. **UI da matriz:** toggle «Acessar tela» (`read`); sem acesso, ações de escrita ficam bloqueadas. Ações especiais (ex.: `manage_links`, `approve`) no mesmo card do recurso.
+
 ## Onde o código vive
 
 Fluxo oficial: **App Router** (`src/app/**`).
@@ -46,7 +58,7 @@ Fluxo oficial: **App Router** (`src/app/**`).
 
 Não recriar `/students`, `src/legacy-pages` nem CRUD paralelo. IDs de registro: **só a API** (não `crypto.randomUUID()` no POST).
 
-Novo domínio: tipos em `src/domains/<nome>/` → `catalog.ts` → `permissions.ts` → `crudConfig.ts` → rota em `src/app/gestao/`. Persistência, seeds e endpoints pertencem ao repositório [`bcl-api`](https://github.com/thomazdevmaster/bcl-api); não criar mock de API nem seed JSON no frontend.
+Novo domínio: tipos em `src/domains/<nome>/` → `catalog.ts` → `permissions.ts` → `crudConfig.ts` → rota em `src/app/gestao/` **e** registro no catálogo de papéis (ver **Papéis e permissões**). Persistência, seeds e endpoints pertencem ao repositório [`bcl-api`](https://github.com/thomazdevmaster/bcl-api); não criar mock de API nem seed JSON no frontend.
 
 ## Boas práticas (obrigatório)
 

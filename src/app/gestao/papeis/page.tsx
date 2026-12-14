@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { RoleDetailPanel } from "@/components/domain/roles/RoleDetailPanel";
@@ -37,6 +37,8 @@ export default function PapeisPage() {
   const [roleList, setRoleList] = useState<RoleRecord[]>([]);
   const [accounts, setAccounts] = useState<RoleAccount[]>([]);
   const [selectedId, setSelectedId] = useState<string | "new" | null>(null);
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [roleQuery, setRoleQuery] = useState("");
   const [usersOpen, setUsersOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,18 @@ export default function PapeisPage() {
   const [error, setError] = useState<string | null>(null);
 
   const selected = roleList.find((role) => role.id === selectedId) ?? null;
+
+  const filteredRoles = useMemo(() => {
+    const normalized = roleQuery.trim().toLocaleLowerCase("pt-BR");
+    if (!normalized) return roleList;
+    return roleList.filter((role) => {
+      const haystack =
+        `${role.name} ${role.code} ${role.createdBy ?? ""}`.toLocaleLowerCase(
+          "pt-BR",
+        );
+      return haystack.includes(normalized);
+    });
+  }, [roleList, roleQuery]);
 
   useEffect(() => {
     if (isLoggedIn && !admin) router.replace("/");
@@ -85,6 +99,19 @@ export default function PapeisPage() {
     });
   };
 
+  const openRole = (id: string | "new") => {
+    setUsersOpen(false);
+    setSelectedId(id);
+    setMobileDetailOpen(true);
+  };
+
+  const closeMobileDetail = () => {
+    setMobileDetailOpen(false);
+    if (selectedId === "new") {
+      setSelectedId(roleList[0]?.id ?? null);
+    }
+  };
+
   const save = async (values: RoleFormValues) => {
     setSaving(true);
     setError(null);
@@ -101,6 +128,7 @@ export default function PapeisPage() {
           : await updateRole(String(selectedId), payload);
       replaceRole(saved);
       setSelectedId(saved.id);
+      setMobileDetailOpen(true);
     } catch (caught) {
       setError(userFacingError(caught));
     } finally {
@@ -119,6 +147,7 @@ export default function PapeisPage() {
       setSelectedId(next[0]?.id ?? null);
       setConfirmDelete(false);
       setUsersOpen(false);
+      setMobileDetailOpen(false);
     } catch (caught) {
       setError(userFacingError(caught));
     } finally {
@@ -156,28 +185,39 @@ export default function PapeisPage() {
 
   if (!admin) return null;
 
+  const roleCountLabel =
+    roleList.length === 1
+      ? "1 papel cadastrado"
+      : `${roleList.length} papéis cadastrados`;
+
   return (
-    <section className="mx-auto max-w-6xl space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <section className="mx-auto flex w-full max-w-7xl flex-col gap-4 min-[960px]:min-h-[calc(100dvh-8rem)]">
+      <header
+        className={`flex flex-wrap items-end justify-between gap-3 ${
+          mobileDetailOpen ? "max-[959px]:hidden" : ""
+        }`}
+      >
         <div>
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
             Acesso
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Papéis</h1>
-          <p className="mt-2 max-w-2xl text-[var(--muted)]">
-            Somente o administrador cria papéis, edita permissões de telas e
-            entidades e vincula usuários. O papel Administrador permanece com
-            acesso total.
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+            Papéis e Permissões
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">{roleCountLabel}</p>
+          <p className="mt-2 max-w-2xl text-sm text-[var(--muted)]">
+            Cada papel cadastrado (sistema ou personalizado) recebe permissões do
+            catálogo de telas e CRUDs. O Administrador mantém acesso total.
           </p>
         </div>
         <button
           type="button"
-          className="btn-primary min-h-11"
-          onClick={() => {
-            setUsersOpen(false);
-            setSelectedId("new");
-          }}
+          className="btn-primary inline-flex min-h-11 items-center gap-1 px-4"
+          onClick={() => openRole("new")}
         >
+          <span className="material-icons text-xl" aria-hidden="true">
+            add
+          </span>
           Novo papel
         </button>
       </header>
@@ -194,49 +234,108 @@ export default function PapeisPage() {
       {loading ? (
         <MusicLoader label="Carregando papéis…" />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
-          <ul className="space-y-2">
-            {roleList.map((role) => (
-              <li key={role.id}>
-                <button
-                  type="button"
-                  className={`min-h-11 w-full rounded-xl border px-4 py-3 text-left ${
-                    role.id === selectedId
-                      ? "border-[var(--color-brand)] bg-[var(--card)]"
-                      : "border-[var(--border)] bg-[var(--card)]"
-                  }`}
-                  onClick={() => {
-                    setUsersOpen(false);
-                    setSelectedId(role.id);
-                  }}
-                >
-                  <span className="block font-semibold">{role.name}</span>
-                  <span className="text-xs text-[var(--muted)]">
-                    {role.code} · {role.users.length} usuário
-                    {role.users.length === 1 ? "" : "s"}
-                    {role.createdBy ? ` · ${role.createdBy}` : ""}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className="grid min-h-0 flex-1 gap-4 min-[960px]:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)] min-[960px]:gap-6">
+          <aside
+            className={`flex min-h-0 flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-[var(--shadow-soft)] sm:p-4 ${
+              mobileDetailOpen ? "max-[959px]:hidden" : ""
+            }`}
+          >
+            <label className="relative block">
+              <span className="sr-only">Buscar papel</span>
+              <span
+                className="material-icons pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xl text-[var(--muted)]"
+                aria-hidden="true"
+              >
+                search
+              </span>
+              <input
+                type="search"
+                value={roleQuery}
+                onChange={(event) => setRoleQuery(event.target.value)}
+                placeholder="Buscar papel…"
+                className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--input)] pr-3 pl-11 text-sm"
+              />
+            </label>
 
-          {selectedId ? (
-            <RoleDetailPanel
-              catalog={catalog}
-              selectedId={selectedId}
-              selected={selected}
-              saving={saving}
-              error={error}
-              onSubmit={save}
-              onDelete={() => setConfirmDelete(true)}
-              onOpenUsers={() => setUsersOpen(true)}
-            />
-          ) : (
-            <p className="rounded-xl border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
-              Selecione um papel ou crie um novo.
-            </p>
-          )}
+            <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain">
+              {filteredRoles.map((role) => {
+                const selectedRole = role.id === selectedId;
+                return (
+                  <li key={role.id}>
+                    <button
+                      type="button"
+                      className={`flex min-h-14 w-full items-center gap-2 rounded-xl border px-3 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${
+                        selectedRole
+                          ? "border-[var(--color-brand)] bg-[var(--color-brand-soft)]"
+                          : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--accent)]"
+                      }`}
+                      onClick={() => openRole(role.id)}
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold">{role.name}</span>
+                          {selectedRole ? (
+                            <span className="rounded-full bg-[var(--color-brand)]/15 px-2 py-0.5 text-[0.65rem] font-semibold tracking-wide text-[var(--color-brand-strong)] uppercase">
+                              Selecionado
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-[var(--muted)]">
+                          {role.code} · {role.users.length} usuário
+                          {role.users.length === 1 ? "" : "s"}
+                          {role.createdBy ? ` · ${role.createdBy}` : ""}
+                        </span>
+                      </span>
+                      <span
+                        className="material-icons shrink-0 text-xl text-[var(--muted)]"
+                        aria-hidden="true"
+                      >
+                        chevron_right
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {filteredRoles.length === 0 ? (
+              <p className="px-1 text-sm text-[var(--muted)]">
+                Nenhum papel encontrado.
+              </p>
+            ) : (
+              <p className="px-1 text-xs text-[var(--muted)] min-[960px]:hidden">
+                Selecione um papel para gerenciar permissões
+              </p>
+            )}
+          </aside>
+
+          <div
+            className={`min-h-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 shadow-[var(--shadow-soft)] sm:p-5 ${
+              mobileDetailOpen
+                ? "max-[959px]:block"
+                : "max-[959px]:hidden"
+            }`}
+          >
+            {selectedId ? (
+              <RoleDetailPanel
+                catalog={catalog}
+                selectedId={selectedId}
+                selected={selected}
+                saving={saving}
+                error={error}
+                showBack
+                onBack={closeMobileDetail}
+                onCancel={closeMobileDetail}
+                onSubmit={save}
+                onDelete={() => setConfirmDelete(true)}
+                onOpenUsers={() => setUsersOpen(true)}
+              />
+            ) : (
+              <p className="rounded-xl border border-dashed border-[var(--border)] px-4 py-10 text-center text-sm text-[var(--muted)]">
+                Selecione um papel ou crie um novo.
+              </p>
+            )}
+          </div>
         </div>
       )}
 
