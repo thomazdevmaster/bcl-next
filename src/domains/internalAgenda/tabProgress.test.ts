@@ -36,7 +36,7 @@ function baseItem(
     visibility: "internal",
     participantCount: 0,
     participantAudience: null,
-    pollEventId: null,
+    pollEventsCount: 0,
     presentationId: null,
     coverUrl: null,
     videoUrl: null,

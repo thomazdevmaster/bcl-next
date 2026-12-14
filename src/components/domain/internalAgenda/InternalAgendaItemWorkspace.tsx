@@ -6,13 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 
-import { PollEventWorkspace } from "@/components/domain/polls/PollEventWorkspace";
 import { MusicLoader } from "@/components/MusicLoader";
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
 import { useAuth } from "@/contexts/AuthContext";
-import { can } from "@/core/auth/permissions";
+import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import {
-  createInternalAgendaPollEvent,
   getInternalAgendaItem,
   listInternalAgendaCategories,
   listInternalAgendaParticipantStatuses,
@@ -60,6 +58,7 @@ import { userFacingError } from "@/lib/userMessages";
 import { InternalAgendaDadosTab } from "./InternalAgendaDadosTab";
 import { InternalAgendaDocumentsTab } from "./InternalAgendaDocumentsTab";
 import { InternalAgendaParticipantsTab } from "./InternalAgendaParticipantsTab";
+import { InternalAgendaPollsTab } from "./InternalAgendaPollsTab";
 import { InternalAgendaPublicationTab } from "./InternalAgendaPublicationTab";
 import { InternalAgendaPublishDialog } from "./InternalAgendaPublishDialog";
 import { InternalAgendaRepertoireTab } from "./InternalAgendaRepertoireTab";
@@ -68,7 +67,6 @@ import {
   pollEventAudienceFromSnapshot,
   type PollEventAudienceFormValues,
 } from "@/domains/polls/schemas/pollEventAudience.schema";
-import { InternalAgendaTabFooter } from "./InternalAgendaTabFooter";
 import { InternalAgendaViewCloseBar } from "./InternalAgendaViewCloseBar";
 
 async function participantsFormValuesFromItem(
@@ -92,6 +90,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const secaoParam = searchParams.get("secao");
   const { roles, permissions } = useAuth();
   const canUpdate = can(roles, "internal_agenda", "update", permissions);
+  const allowStatusOverride = adminOverridesCatalogStatus(roles);
   const viewOnly = isInternalAgendaViewOnlyMode(searchParams);
   const canMutate = canUpdate && !viewOnly;
   const [tab, setTab] = useState<InternalAgendaItemTab>("dados");
@@ -114,8 +113,6 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const [publishDefaultAudience, setPublishDefaultAudience] = useState<
     PollEventAudienceFormValues | undefined
   >(undefined);
-  const [pollBusy, setPollBusy] = useState(false);
-
   const dataForm = useForm<InternalAgendaItemFormValues>({
     resolver: zodResolver(internalAgendaItemSchema),
     defaultValues: {
@@ -211,7 +208,9 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const persistData = async (
     values: InternalAgendaItemFormValues,
   ): Promise<boolean> => {
-    if (!canMutate || item?.status !== "draft") return false;
+    if (!canMutate || (item?.status !== "draft" && !allowStatusOverride)) {
+      return false;
+    }
     setDataSaving(true);
     setError(null);
     try {
@@ -313,15 +312,17 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
       setError(
         from === "dados"
           ? "Preencha os dados obrigatórios antes de avançar."
-          : from === "documentos"
-            ? "Anexe pelo menos um documento antes de avançar."
-            : from === "enquetes"
-              ? "Crie uma enquete antes de avançar."
-              : from === "repertorio"
-                ? "Selecione pelo menos uma música antes de avançar."
-                : from === "audio"
-                  ? "Informe o áudio tema antes de avançar."
-                  : "Conclua esta etapa antes de avançar.",
+          : from === "participantes"
+            ? "Selecione participantes ou marque “Não selecionar participantes agora” para avançar."
+            : from === "documentos"
+              ? "Anexe um documento ou marque “Não enviar documentos” para avançar."
+              : from === "enquetes"
+                ? "Crie uma enquete ou marque “Não enviar enquete” para avançar."
+                : from === "repertorio"
+                  ? "Selecione músicas ou marque “Não enviar repertório” para avançar."
+                  : from === "audio"
+                    ? "Informe o áudio tema ou marque “Não enviar áudio tema” para avançar."
+                    : "Conclua esta etapa antes de avançar.",
       );
       if (from === "dados") {
         void dataForm.trigger();
@@ -334,20 +335,6 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
     setError(null);
     unlockNextTab();
     selectTab(next);
-  };
-
-  const createPoll = async () => {
-    if (!canMutate || pollBusy || item?.pollEventId) return;
-    setPollBusy(true);
-    try {
-      const updated = await createInternalAgendaPollEvent(itemId);
-      setItem(updated);
-      refreshMaxReachableTabIndex(updated, documents.length);
-    } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível criar a enquete."));
-    } finally {
-      setPollBusy(false);
-    }
   };
 
   const watchedData = useWatch({ control: dataForm.control });
@@ -399,13 +386,15 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const isDraft = item.status === "draft";
   const isPublished = item.status === "published";
   const isCancelled = item.status === "cancelled";
-  const canEditCoreData = canMutate && isDraft;
-  const canEditAttachments = canMutate && !isCancelled;
-  const participantAudienceMode = !canMutate || isCancelled
-    ? "none"
-    : isPublished
-      ? "add-only"
-      : "replace";
+  const canEditCoreData = canMutate && (isDraft || allowStatusOverride);
+  const canEditAttachments =
+    canMutate && (!isCancelled || allowStatusOverride);
+  const participantAudienceMode =
+    !canMutate || (isCancelled && !allowStatusOverride)
+      ? "none"
+      : isPublished && !allowStatusOverride
+        ? "add-only"
+        : "replace";
 
   return (
     <section className="mx-auto w-full space-y-5">
@@ -499,12 +488,13 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               <InternalAgendaParticipantsTab
                 itemId={itemId}
                 item={item}
-                canUpdate={canMutate && !isCancelled}
+                canUpdate={canMutate && (!isCancelled || allowStatusOverride)}
                 audienceEditMode={participantAudienceMode}
                 busy={participantsBusy}
                 onBusyChange={setParticipantsBusy}
                 onItemUpdated={async (updated) => {
                   setItem(updated);
+                  refreshMaxReachableTabIndex(updated, documents.length);
                   const notificationBody =
                     participantsForm.getValues("notificationBody");
                   participantsForm.reset(
@@ -541,6 +531,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               item={item}
               canUpdate={canEditAttachments}
               canDelete={can(roles, "documents", "delete", permissions)}
+              allowStatusOverride={allowStatusOverride}
               onBack={() => {
                 const previous = previousInternalAgendaTab(
                   "documentos",
@@ -556,47 +547,37 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
               }}
               onAdvance={() => tryAdvanceFromTab("documentos")}
               onDocumentsChange={() => void load()}
+              onItemUpdated={(updated) => {
+                setItem(updated);
+                refreshMaxReachableTabIndex(updated, documents.length);
+              }}
             />
           ) : null}
 
           {tab === "enquetes" ? (
-            <div className="space-y-4">
-              {item.pollEventId ? (
-                <PollEventWorkspace
-                  eventId={item.pollEventId}
-                  embedded
-                />
-              ) : canEditAttachments ? (
-                <button
-                  type="button"
-                  className="btn-primary min-h-11 px-4"
-                  disabled={pollBusy}
-                  onClick={() => void createPoll()}
-                >
-                  {pollBusy ? "Criando…" : "Criar enquete para este item"}
-                </button>
-              ) : (
-                <p className="text-[var(--muted)]">Nenhuma enquete vinculada.</p>
-              )}
-              <InternalAgendaTabFooter
-                canUpdate={canEditAttachments}
-                busy={pollBusy}
-                onBack={() => {
-                  const previous = previousInternalAgendaTab(
-                    "enquetes",
-                    item.category,
-                  );
-                  if (previous) selectTab(previous);
-                }}
-                onCancel={() => {
-                  window.location.assign(INTERNAL_AGENDA_LIST_HREF);
-                }}
-                onSaveDraftClose={() => {
-                  window.location.assign(INTERNAL_AGENDA_LIST_HREF);
-                }}
-                onAdvance={() => tryAdvanceFromTab("enquetes")}
-              />
-            </div>
+            <InternalAgendaPollsTab
+              itemId={itemId}
+              item={item}
+              canUpdate={canEditAttachments}
+              onBack={() => {
+                const previous = previousInternalAgendaTab(
+                  "enquetes",
+                  item.category,
+                );
+                if (previous) selectTab(previous);
+              }}
+              onCancel={() => {
+                window.location.assign(INTERNAL_AGENDA_LIST_HREF);
+              }}
+              onSaveDraftClose={() => {
+                window.location.assign(INTERNAL_AGENDA_LIST_HREF);
+              }}
+              onAdvance={() => tryAdvanceFromTab("enquetes")}
+              onItemUpdated={(updated) => {
+                setItem(updated);
+                refreshMaxReachableTabIndex(updated, documents.length);
+              }}
+            />
           ) : null}
 
           {tab === "repertorio" ? (

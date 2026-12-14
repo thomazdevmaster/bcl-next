@@ -40,11 +40,13 @@ export type InternalAgendaItemSummary = {
   startsAt?: string | null;
   participantCount: number;
   documentCount?: number;
+  pollEventsCount?: number;
   pollQuestionsCount?: number;
   categoryId?: number | null;
   categoryName?: string;
   categoryIcon?: string | null;
   presenceRequired?: boolean;
+  /** @deprecated Prefer pollEventsCount — mantido só para payloads legados. */
   pollEventId?: number | null;
   presentationId?: number | null;
   updatedAt: string;
@@ -66,11 +68,18 @@ export type InternalAgendaItemDetail = InternalAgendaItemSummary & {
   endsAt?: string | null;
   themeAudioUrl?: string | null;
   repertoireSongIds?: number[];
+  documentsSkipped?: boolean;
+  pollsSkipped?: boolean;
+  repertoireSkipped?: boolean;
+  themeAudioSkipped?: boolean;
+  participantsSkipped?: boolean;
   category?: InternalAgendaItemCategory | null;
   participantAudience?: Record<string, unknown>;
   publishedAt?: string | null;
   publicationDraft?: InternalAgendaPublicationDraft | null;
   createdAt: string;
+  /** Presente só na resposta de POST …/poll-event. */
+  createdPollEventId?: number;
 };
 
 export type InternalAgendaParticipantRow = {

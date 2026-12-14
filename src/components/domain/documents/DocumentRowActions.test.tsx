@@ -112,4 +112,28 @@ describe("DocumentRowActions", () => {
       screen.queryByRole("button", { name: /Copiar link de/i }),
     ).toBeNull();
   });
+
+  it("admin pode editar documento fora de rascunho", () => {
+    render(
+      <DocumentRowActions
+        record={publishedWithAwareness}
+        canUpdate
+        canDelete={false}
+        allowStatusOverride
+        onView={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onPublish={vi.fn()}
+        onNotify={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /Editar Edital/i }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: /Publicar Edital/i }),
+    ).toBeNull();
+  });
 });

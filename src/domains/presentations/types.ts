@@ -2,15 +2,6 @@ import type { Auditable, EntityId } from "../shared";
 
 export type PresentationStatus = "draft" | "scheduled" | "done" | "cancelled";
 
-export interface PresentationType {
-  id: number;
-  name: string;
-  icon?: string | null;
-  isPublicByDefault: boolean;
-  isActive: boolean;
-  isSystem: boolean;
-}
-
 export interface Presentation extends Auditable {
   id: EntityId;
   title: string;

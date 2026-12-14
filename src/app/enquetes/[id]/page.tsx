@@ -19,6 +19,7 @@ import {
   submitPollBallot,
 } from "@/domains/polls/api";
 import type { PollBallot, PollResults } from "@/domains/polls/types";
+import { notifyPendenciesChanged } from "@/domains/pendencies/types";
 import { userFacingError } from "@/lib/userMessages";
 
 const ballotSchema = z
@@ -136,6 +137,7 @@ export default function EnqueteVotePage() {
       );
       setBallot(updated);
       setSuccess("Voto registrado.");
+      notifyPendenciesChanged();
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível enviar o voto."));
     } finally {

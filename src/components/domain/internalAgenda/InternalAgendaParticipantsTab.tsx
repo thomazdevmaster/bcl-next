@@ -10,6 +10,7 @@ import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import {
   listInternalAgendaParticipantStatuses,
   setInternalAgendaParticipants,
+  updateInternalAgendaItem,
 } from "@/domains/internalAgenda/api";
 import { formatInternalAgendaAttendanceStatus } from "@/domains/internalAgenda/attendanceLabels";
 import {
@@ -33,6 +34,7 @@ import {
 import { userFacingError } from "@/lib/userMessages";
 
 import { InternalAgendaInviteDialog } from "./InternalAgendaInviteDialog";
+import { InternalAgendaSkipStepCheckbox } from "./InternalAgendaSkipStepCheckbox";
 
 export type InternalAgendaParticipantAudienceEditMode =
   | "none"
@@ -76,7 +78,9 @@ export function InternalAgendaParticipantsTab({
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteUserIds, setInviteUserIds] = useState<number[] | undefined>();
+  const [skipBusy, setSkipBusy] = useState(false);
   const lastSyncedAudienceKeyRef = useRef<string | null>(null);
+  const participantsDeferred = Boolean(item.participantsSkipped);
 
   const watchedRoleKeys = useWatch({ control: form.control, name: "roleKeys" });
   const watchedUserIds = useWatch({ control: form.control, name: "userIds" });
@@ -143,6 +147,7 @@ export function InternalAgendaParticipantsTab({
 
   useEffect(() => {
     if (audienceEditMode !== "replace") return;
+    if (participantsDeferred) return;
     if (audienceKey === lastSyncedAudienceKeyRef.current) return;
 
     const handle = window.setTimeout(() => {
@@ -186,7 +191,26 @@ export function InternalAgendaParticipantsTab({
     loadRecipients,
     onBusyChange,
     onItemUpdated,
+    participantsDeferred,
   ]);
+
+  const persistSkip = async (participantsSkipped: boolean) => {
+    if (!canUpdate) return;
+    setSkipBusy(true);
+    setRecipientsError(null);
+    try {
+      const updated = await updateInternalAgendaItem(itemId, {
+        participantsSkipped,
+      });
+      onItemUpdated(updated);
+    } catch (caught) {
+      setRecipientsError(
+        userFacingError(caught, "Não foi possível atualizar a opção de envio."),
+      );
+    } finally {
+      setSkipBusy(false);
+    }
+  };
 
   const allSelected =
     recipients.length > 0 && selectedIds.length === recipients.length;
@@ -324,7 +348,21 @@ export function InternalAgendaParticipantsTab({
 
   return (
     <div className="space-y-5">
-      {audienceEditMode === "replace" ? (
+      {canUpdate && item.status === "draft" ? (
+        <InternalAgendaSkipStepCheckbox
+          checked={participantsDeferred}
+          disabled={busy || skipBusy}
+          label="Não selecionar participantes agora"
+          description={
+            item.visibility === "internal"
+              ? "Você pode avançar no cadastro. Para publicar um evento interno, será necessário selecionar participantes."
+              : "Você pode avançar no cadastro e voltar depois para convidar pessoas."
+          }
+          onChange={(checked) => void persistSkip(checked)}
+        />
+      ) : null}
+
+      {audienceEditMode === "replace" && !participantsDeferred ? (
         <div className="space-y-4 rounded-xl border border-[var(--border)] p-4">
           <DocumentPublishNotificationFields
             audienceOnly
@@ -340,7 +378,7 @@ export function InternalAgendaParticipantsTab({
         </div>
       ) : null}
 
-      {audienceEditMode === "add-only" ? (
+      {audienceEditMode === "add-only" && !participantsDeferred ? (
         <div className="space-y-4 rounded-xl border border-[var(--border)] p-4">
           <DocumentPublishNotificationFields
             audienceOnly
@@ -351,7 +389,7 @@ export function InternalAgendaParticipantsTab({
           <button
             type="button"
             className="btn-primary min-h-11 px-4 text-sm"
-            disabled={busy}
+            disabled={busy || skipBusy}
             onClick={() => void addParticipantsFromForm()}
           >
             {busy ? "Adicionando…" : "Adicionar à lista"}
@@ -466,11 +504,13 @@ export function InternalAgendaParticipantsTab({
                     className="px-3 py-8 text-center text-[var(--muted)]"
                   >
                     Nenhum participante na lista.
-                    {audienceEditMode === "replace"
-                      ? " Ajuste a audiência acima para incluir pessoas."
-                      : audienceEditMode === "add-only"
-                        ? " Use o formulário acima para adicionar participantes."
-                        : ""}
+                    {participantsDeferred
+                      ? " Desmarque a opção acima para selecionar pessoas."
+                      : audienceEditMode === "replace"
+                        ? " Ajuste a audiência acima para incluir pessoas."
+                        : audienceEditMode === "add-only"
+                          ? " Use o formulário acima para adicionar participantes."
+                          : ""}
                   </td>
                 </tr>
               ) : null}
@@ -485,7 +525,7 @@ export function InternalAgendaParticipantsTab({
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold"
-            disabled={busy}
+            disabled={busy || skipBusy}
             onClick={onBack}
           >
             Voltar
@@ -493,7 +533,7 @@ export function InternalAgendaParticipantsTab({
           <button
             type="button"
             className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--border)] px-4 text-sm font-semibold"
-            disabled={busy}
+            disabled={busy || skipBusy}
             onClick={() => {
               onCancel();
               router.push("/gestao/secretaria/agenda-interna");
@@ -504,7 +544,7 @@ export function InternalAgendaParticipantsTab({
           <button
             type="button"
             className="btn-outline-primary min-h-11 px-4 text-sm font-semibold"
-            disabled={busy}
+            disabled={busy || skipBusy}
             onClick={onSaveDraftClose}
           >
             Salvar rascunho e fechar
@@ -512,7 +552,7 @@ export function InternalAgendaParticipantsTab({
           <button
             type="button"
             className="btn-primary min-h-11 px-5 text-sm font-semibold"
-            disabled={busy}
+            disabled={busy || skipBusy}
             onClick={onAdvance}
           >
             Avançar

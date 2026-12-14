@@ -56,7 +56,6 @@ export type CrudOptionSource =
   | "people"
   | "people-without-user"
   | "instruments"
-  | "presentation-types"
   | "associate-categories"
   | "songs";
 

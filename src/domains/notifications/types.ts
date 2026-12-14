@@ -22,27 +22,38 @@ export const NOTIFICATION_TYPES = [
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
+/** Rótulo curto do tipo, exibido na caixa e no centro de notificações. */
 export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
-  signup_approval_pending: "Cadastro aguardando aprovação",
-  signup_incomplete: "Cadastro incompleto",
-  signup_completed: "Novo cadastro concluído",
-  password_changed: "Senha alterada",
-  admin_message: "Alertas enviados pela gestão",
-  blog_post_published: "Publicações do blog",
-  agenda_event_published: "Novidades da agenda",
-  repertoire_song_created: "Músicas do repertório",
-  document_file: "Arquivo da secretaria",
+  signup_approval_pending: "Cadastro",
+  signup_incomplete: "Cadastro",
+  signup_completed: "Cadastro",
+  password_changed: "Conta",
+  admin_message: "Aviso",
+  blog_post_published: "Blog",
+  agenda_event_published: "Agenda",
+  repertoire_song_created: "Repertório",
+  document_file: "Documento",
   poll_published: "Enquete",
-  poll_results_available: "Resultados da enquete",
-  internal_agenda_invitation: "Convite da secretaria",
-  internal_agenda_cancelled: "Cancelamento na secretaria",
-  board_message: "Mensagem da diretoria",
-  rehearsal_reminder: "Lembrete de ensaio",
-  associate_profile_updated: "Atualização de associado",
-  registration_expiring: "Cadastro próximo de vencer",
-  registration_expired: "Cadastro vencido",
-  registration_inactive: "Cadastro inativo",
+  poll_results_available: "Enquete",
+  internal_agenda_invitation: "Agenda interna",
+  internal_agenda_cancelled: "Agenda interna",
+  board_message: "Aviso",
+  rehearsal_reminder: "Ensaio",
+  associate_profile_updated: "Associado",
+  registration_expiring: "Cadastro",
+  registration_expired: "Cadastro",
+  registration_inactive: "Cadastro",
 };
+
+export function notificationTypeLabel(
+  type: string | null | undefined,
+): string {
+  if (!type) return "Aviso";
+  if ((NOTIFICATION_TYPES as readonly string[]).includes(type)) {
+    return NOTIFICATION_TYPE_LABELS[type as NotificationType];
+  }
+  return "Aviso";
+}
 
 export type NotificationItem = {
   id: number;

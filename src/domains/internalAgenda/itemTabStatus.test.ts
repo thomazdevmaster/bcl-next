@@ -29,7 +29,7 @@ const itemBase: InternalAgendaItemDetail = {
   visibility: "internal",
   participantCount: 0,
   participantAudience: null,
-  pollEventId: null,
+  pollEventsCount: 0,
   presentationId: null,
   updatedAt: "2026-12-09T12:00:00.000Z",
   createdAt: "2026-12-09T12:00:00.000Z",
@@ -134,4 +134,88 @@ describe("internalAgendaItemTabStatuses", () => {
     expect(statuses.documentos).toBe("incomplete");
     expect(statuses.enquetes).toBe("incomplete");
   });
+
+
+  it("completa abas opcionais quando marcadas como não enviar", () => {
+    const statuses = internalAgendaItemTabStatuses({
+      dataValues: {
+        categoryId: "1",
+        title: "Reunião",
+        description: "",
+        startsAt: "2026-12-09T19:00",
+        endsAt: "",
+        venue: "Sede",
+        videoUrl: "",
+        coverUrl: "",
+        visibility: "internal",
+        presenceRequired: false,
+      },
+      audienceValues: pollEventAudienceDefaultValues,
+      item: {
+        ...itemBase,
+        documentsSkipped: true,
+        pollsSkipped: true,
+        repertoireSkipped: true,
+        themeAudioSkipped: true,
+        category: {
+          ...categoryWithDocsAndPolls,
+          usesRepertoire: true,
+          usesThemeAudio: true,
+        },
+      },
+      documentCount: 0,
+    });
+    expect(statuses.documentos).toBe("complete");
+    expect(statuses.enquetes).toBe("complete");
+    expect(statuses.repertorio).toBe("complete");
+    expect(statuses.audio).toBe("complete");
+  });
+
+  it("completa enquetes quando há ao menos uma enquete vinculada", () => {
+    const statuses = internalAgendaItemTabStatuses({
+      dataValues: {
+        categoryId: "1",
+        title: "Reunião",
+        description: "",
+        startsAt: "2026-12-09T19:00",
+        endsAt: "",
+        venue: "Sede",
+        videoUrl: "",
+        coverUrl: "",
+        visibility: "internal",
+        presenceRequired: false,
+      },
+      audienceValues: pollEventAudienceDefaultValues,
+      item: {
+        ...itemBase,
+        pollEventsCount: 2,
+      },
+    });
+    expect(statuses.enquetes).toBe("complete");
+  });
+
+  it("completa participantes quando marcados para selecionar depois", () => {
+    const statuses = internalAgendaItemTabStatuses({
+      dataValues: {
+        categoryId: "1",
+        title: "Reunião",
+        description: "",
+        startsAt: "2026-12-09T19:00",
+        endsAt: "",
+        venue: "Sede",
+        videoUrl: "",
+        coverUrl: "",
+        visibility: "internal",
+        presenceRequired: false,
+      },
+      audienceValues: pollEventAudienceDefaultValues,
+      item: {
+        ...itemBase,
+        participantsSkipped: true,
+        participantCount: 0,
+      },
+    });
+    expect(statuses.participantes).toBe("complete");
+  });
+
 });

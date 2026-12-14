@@ -10,6 +10,7 @@ export function InternalAgendaItemRowActions({
   record,
   canUpdate,
   canDelete,
+  allowStatusOverride = false,
   onView,
   onEdit,
   onDelete,
@@ -20,6 +21,8 @@ export function InternalAgendaItemRowActions({
   record: InternalAgendaItemSummary;
   canUpdate: boolean;
   canDelete: boolean;
+  /** Admin: editar dados principais em qualquer status. */
+  allowStatusOverride?: boolean;
   onView: (record: InternalAgendaItemSummary) => void;
   onEdit: (record: InternalAgendaItemSummary) => void;
   onDelete: (record: InternalAgendaItemSummary) => void;
@@ -31,6 +34,7 @@ export function InternalAgendaItemRowActions({
   const draft = record.status === "draft";
   const published = record.status === "published";
   const cancelled = record.status === "cancelled";
+  const editDadosHref = internalAgendaItemPath(record.id, { secao: "dados" });
 
   const actions: TableRowAction[] = [
     {
@@ -50,7 +54,7 @@ export function InternalAgendaItemRowActions({
       id: "edit",
       label: `Editar ${title}`,
       icon: "edit",
-      href: internalAgendaItemPath(record.id, { secao: "dados" }),
+      href: editDadosHref,
       onSelect: () => onEdit(record),
     });
     actions.push({
@@ -66,7 +70,9 @@ export function InternalAgendaItemRowActions({
       id: "edit",
       label: `Editar ${title}`,
       icon: "edit",
-      href: internalAgendaItemPath(record.id, { secao: "participantes" }),
+      href: allowStatusOverride
+        ? editDadosHref
+        : internalAgendaItemPath(record.id, { secao: "participantes" }),
       onSelect: () => onEdit(record),
     });
     actions.push({
@@ -81,6 +87,16 @@ export function InternalAgendaItemRowActions({
       icon: "event_busy",
       danger: true,
       onSelect: () => onCancel(record),
+    });
+  }
+
+  if (canUpdate && cancelled && allowStatusOverride) {
+    actions.push({
+      id: "edit",
+      label: `Editar ${title}`,
+      icon: "edit",
+      href: editDadosHref,
+      onSelect: () => onEdit(record),
     });
   }
 

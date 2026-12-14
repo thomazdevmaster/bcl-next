@@ -18,4 +18,25 @@ describe("internalAgendaCategorySchema", () => {
     });
     expect(parsed.success).toBe(true);
   });
+
+  it("exige ícone selecionado", () => {
+    const parsed = internalAgendaCategorySchema.safeParse({
+      name: "Oficina",
+      description: "",
+      icon: "",
+      active: true,
+      presenceRequired: false,
+      usesDocuments: false,
+      usesPolls: false,
+      usesRepertoire: false,
+      usesThemeAudio: false,
+      publicByDefault: false,
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.flatten().fieldErrors.icon?.[0]).toBe(
+        "Selecione o ícone.",
+      );
+    }
+  });
 });

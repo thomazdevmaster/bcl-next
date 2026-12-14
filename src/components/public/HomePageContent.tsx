@@ -387,7 +387,7 @@ function HomeSectionBlock({
           {section.images.map((image) => (
             <div
               key={image.src}
-              className="relative min-h-0 overflow-hidden rounded-xl first:row-span-2"
+              className="relative h-full min-h-[100px] overflow-hidden rounded-xl first:row-span-2"
             >
               <Image
                 src={image.src}

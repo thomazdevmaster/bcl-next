@@ -90,6 +90,12 @@ export function InternalAgendaPublishDialog({
           noValidate
           className="max-h-[70dvh] space-y-4 overflow-y-auto pr-1"
           onSubmit={form.handleSubmit(async (values) => {
+            if (!isPublic && participantCount < 1) {
+              setError(
+                "Selecione participantes antes de publicar um evento interno.",
+              );
+              return;
+            }
             setSaving(true);
             setError(null);
             try {

@@ -42,16 +42,12 @@ import {
   useInstrumentChoices,
   usePeopleChoices,
   usePresentationSongChoices,
-  usePresentationTypeChoices,
 } from "./domainWorkspaceChoiceHooks";
 import { formatCell, songHasScore } from "./formatCell";
 import { createDomainTableColumns } from "./table-columns";
 import { UsersWorkspace } from "./users/UsersWorkspace";
 
-export {
-  loadPresentationSongChoices,
-  loadPresentationTypeChoices,
-} from "./domainWorkspaceChoiceHooks";
+export { loadPresentationSongChoices } from "./domainWorkspaceChoiceHooks";
 
 interface DomainWorkspaceProps {
   resource: CrudResource;
@@ -121,9 +117,6 @@ function GenericDomainWorkspace({
   const [choices, setChoices] = useState<EntityFormDynamicChoices>({
     people: null,
     instruments: null,
-    presentationTypes: null,
-    presentationTypesLoading: false,
-    presentationTypesError: null,
     songs: null,
     songsLoading: false,
     songsError: null,
@@ -131,7 +124,6 @@ function GenericDomainWorkspace({
     associateCategoriesLoading: false,
     associateCategoriesError: null,
   });
-  const [presentationTypesRequest, setPresentationTypesRequest] = useState(0);
   const [associateCategoriesRequest, setAssociateCategoriesRequest] =
     useState(0);
   const [songsRequest, setSongsRequest] = useState(0);
@@ -154,7 +146,6 @@ function GenericDomainWorkspace({
   const needsPeople =
     sources.has("people") || sources.has("people-without-user");
   const needsInstruments = sources.has("instruments");
-  const needsPresentationTypes = sources.has("presentation-types");
   const needsSongs = sources.has("songs");
   const needsAssociateCategories = sources.has("associate-categories");
 
@@ -212,19 +203,12 @@ function GenericDomainWorkspace({
     associateCategoriesRequest,
     setChoices,
   );
-  usePresentationTypeChoices(
-    needsPresentationTypes,
-    presentationTypesRequest,
-    setChoices,
-  );
   usePresentationSongChoices(
     needsSongs && dialogMode !== null,
     songsRequest,
     setChoices,
   );
 
-  const retryPresentationTypes = () =>
-    setPresentationTypesRequest((current) => current + 1);
   const retryAssociateCategories = () =>
     setAssociateCategoriesRequest((current) => current + 1);
   const retrySongs = () => {
@@ -697,7 +681,6 @@ function GenericDomainWorkspace({
             genreSuggestions={genreSuggestions}
             onRememberGenre={rememberGenre}
             onSubmit={handleSave}
-            onRetryPresentationTypes={retryPresentationTypes}
             onRetrySongs={retrySongs}
             onRetryAssociateCategories={retryAssociateCategories}
             onEdit={

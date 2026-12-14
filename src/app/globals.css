@@ -1,6 +1,40 @@
 @import "tailwindcss";
 @import "../core/theme/tokens.css";
 
+/*
+ * Material Icons self-hosted via next/font (--font-material-icons no layout).
+ * Fallback MaterialIcons + /public/fonts para CSS sem a variável (testes/SSR parcial).
+ * Nome sem espaço: o pipeline CSS remove aspas de font-family multi-word.
+ */
+@font-face {
+  font-family: MaterialIcons;
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("/fonts/material-icons.woff2") format("woff2"),
+    url("/fonts/material-icons.woff") format("woff");
+}
+
+.material-icons {
+  font-family: var(--font-material-icons), MaterialIcons, sans-serif;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "liga" 1;
+  -webkit-font-feature-settings: "liga" 1;
+  font-variant-ligatures: common-ligatures;
+}
+
 @layer utilities {
   /* Utilitários de texto */
   .text-foreground { 

@@ -14,7 +14,9 @@ import {
 import { safeAppReturnPath } from "@/lib/safeReturnPath";
 import { listMyPendencies } from "@/domains/pendencies/api";
 import {
+  PENDENCIES_CHANGED_EVENT,
   PENDENCY_KIND_LABEL,
+  pendencyItemKey,
   type PendencyItem,
 } from "@/domains/pendencies/types";
 import { formatDocumentDateTime } from "@/domains/documents/documentFormat";
@@ -47,11 +49,12 @@ export default function MinhasPendenciasPage() {
     router.replace(destination);
   }, [router, searchParams]);
 
-  useEffect(() => {
+  const loadPendencies = useCallback(() => {
     if (!isHydrated) return;
     if (!isLoggedIn) {
       setLoading(false);
       setError("Faça login para ver suas pendências.");
+      setItems([]);
       return;
     }
     let active = true;
@@ -76,6 +79,19 @@ export default function MinhasPendenciasPage() {
     };
   }, [isHydrated, isLoggedIn]);
 
+  useEffect(() => {
+    return loadPendencies();
+  }, [loadPendencies]);
+
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    const onChange = () => {
+      void loadPendencies();
+    };
+    window.addEventListener(PENDENCIES_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(PENDENCIES_CHANGED_EVENT, onChange);
+  }, [isLoggedIn, loadPendencies]);
+
   return (
     <main className="mx-auto max-w-3xl space-y-6 p-4 pb-10 sm:p-6">
       <header className="space-y-2">
@@ -83,7 +99,7 @@ export default function MinhasPendenciasPage() {
           Minhas pendências
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Documentos que aguardam sua ciência ou confirmação de presença.
+          Documentos e enquetes que aguardam sua ciência, presença ou voto.
         </p>
       </header>
 
@@ -103,7 +119,7 @@ export default function MinhasPendenciasPage() {
       {!loading && !error && items.length > 0 ? (
         <ul className="space-y-3">
           {items.map((item) => (
-            <li key={`${item.kind}-${item.documentId}`}>
+            <li key={pendencyItemKey(item)}>
               <Link
                 href={item.targetUrl}
                 onClick={() => {

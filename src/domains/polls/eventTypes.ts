@@ -1,6 +1,6 @@
 import type { PollMineItem, PollRecord, PollResults, PollStatus } from "./types";
 
-export type PollEventStatus = "draft" | "active" | "completed";
+export type PollEventStatus = "draft" | "active" | "completed" | "cancelled";
 
 export type PollBallotParticipationStatus = "pending" | "voted" | "abstained";
 
@@ -37,6 +37,7 @@ export type PollEventSummary = {
   completedAt?: string | null;
   updatedAt: string;
   internalAgendaItemId?: number | null;
+  internalAgendaItemTitle?: string | null;
 };
 
 export type PollEventAudienceSnapshot = {
@@ -97,4 +98,5 @@ export const POLL_EVENT_STATUS_LABEL: Record<PollEventStatus, string> = {
   draft: "Rascunho",
   active: "Em andamento",
   completed: "Encerrado",
+  cancelled: "Cancelada",
 };

@@ -15,7 +15,6 @@ import { apiFetch } from "@/lib/api";
 import {
   DomainWorkspace,
   loadPresentationSongChoices,
-  loadPresentationTypeChoices,
 } from "./DomainWorkspace";
 
 vi.mock("@/lib/api", () => ({ apiFetch: vi.fn() }));
@@ -104,32 +103,6 @@ vi.mock("@/components/tables/core/TableView", () => ({
 vi.mock("@/lib/deepLink/useGestaoDeepLink", () => ({
   useGestaoDeepLink: () => undefined,
 }));
-
-describe("presentation type choices", () => {
-  it("loadsPresentationTypesForEventForm", async () => {
-    vi.mocked(apiFetch).mockResolvedValue([
-      {
-        id: 4,
-        name: "Encontro",
-        icon: "groups",
-        isPublicByDefault: true,
-        isActive: true,
-        isSystem: false,
-      },
-    ]);
-    await expect(loadPresentationTypeChoices()).resolves.toEqual([
-      {
-        value: "4",
-        label: "Encontro",
-        icon: "groups",
-        isPublicByDefault: true,
-        isActive: true,
-        isSystem: false,
-      },
-    ]);
-    expect(apiFetch).toHaveBeenCalledWith("/presentation-types");
-  });
-});
 
 describe("presentation song choices", () => {
   it("loadsEverySongForTheEventRepertoireWithStableIds", async () => {

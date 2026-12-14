@@ -220,3 +220,11 @@ export function shouldMaskSensitivePersonData(roles: AccessRoles, permissions?: 
 export function canAssignRole(actorRoles: AccessRoles): boolean {
   return hasRole(actorRoles, "admin");
 }
+
+/**
+ * Administrador pode editar agenda, documentos e enquetes independentemente do status.
+ * Não amplia RBAC de outros papéis (secretário/maestro seguem bloqueios por status).
+ */
+export function adminOverridesCatalogStatus(roles: AccessRoles): boolean {
+  return hasRole(roles, "admin");
+}
