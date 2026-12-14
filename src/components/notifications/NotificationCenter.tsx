@@ -159,7 +159,10 @@ export function NotificationCenter() {
         maxSize: 620,
         enableSorting: false,
         cell: ({ row }) => (
-          <div className="max-w-xl">
+          <div className="max-w-xl space-y-1">
+            <span className="inline-flex rounded-md bg-[var(--accent)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--home-accent-text)]">
+              {NOTIFICATION_TYPE_LABELS[row.original.type]}
+            </span>
             <p className="font-semibold">{row.original.title}</p>
             <p className="line-clamp-2 text-sm text-[var(--muted)]">
               {row.original.body}

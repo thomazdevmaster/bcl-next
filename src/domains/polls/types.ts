@@ -1,4 +1,8 @@
-export type PollStatus = "draft" | "published" | "results_revealed";
+export type PollStatus =
+  | "draft"
+  | "published"
+  | "results_revealed"
+  | "cancelled";
 
 export type PollAnswerKind = "choice" | "text";
 
@@ -30,6 +34,8 @@ export type PollRecord = {
   sendNotification: boolean;
   recipientCount: number;
   respondedCount: number;
+  /** Presente quando a pergunta pertence a um evento de enquete. */
+  eventId?: number | null;
   publishedAt: string | null;
   resultsRevealedAt: string | null;
   updatedAt: string;
@@ -108,6 +114,7 @@ export const POLL_STATUS_LABEL: Record<PollStatus, string> = {
   draft: "Rascunho",
   published: "Publicada",
   results_revealed: "Resultados revelados",
+  cancelled: "Cancelada",
 };
 
 export const POLL_PARTICIPANT_STATUS_LABEL: Record<PollParticipantStatus, string> =

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { getSiteUrl } from "@/config/environment";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { PortalBrandingProvider } from "@/contexts/PortalBrandingContext";
@@ -18,6 +19,14 @@ const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   display: "swap",
+});
+
+/** Self-hosted: Google Fonts 403 na rede local; next/font injeta family estável. */
+const materialIcons = localFont({
+  src: "./fonts/material-icons.woff2",
+  variable: "--font-material-icons",
+  display: "block",
+  preload: true,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -65,7 +74,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`h-full antialiased ${inter.variable}`}
+      className={`h-full antialiased ${inter.variable} ${materialIcons.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -81,10 +90,6 @@ export default function RootLayout({
             __html:
               '(()=>{try{var p=location.pathname;if(p==="/"||p===""){var r=document.documentElement;r.classList.add("portal-intro-pending");r.style.background="#000"}}catch(e){}})()',
           }}
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Icons&display=block"
         />
       </head>
       <body className="min-h-full flex flex-col">

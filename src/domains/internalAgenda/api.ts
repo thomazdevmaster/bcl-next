@@ -201,9 +201,13 @@ export function publishInternalAgendaItem(
 
 export function createInternalAgendaPollEvent(
   id: number,
+  body: { title: string; description?: string | null },
 ): Promise<InternalAgendaItemDetail> {
   return apiFetch<InternalAgendaItemDetail>(`/internal-agenda/items/${id}/poll-event`, {
     method: "POST",
-    body: JSON.stringify({}),
+    body: JSON.stringify({
+      title: body.title,
+      description: body.description ?? null,
+    }),
   });
 }

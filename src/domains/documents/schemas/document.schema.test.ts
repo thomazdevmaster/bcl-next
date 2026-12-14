@@ -35,6 +35,7 @@ describe("documentMetadataSchema", () => {
       categoryId: "",
       description: "",
       notes: "",
+      internalAgendaItemId: "",
     });
     expect(result.success).toBe(false);
   });
@@ -45,6 +46,7 @@ describe("documentMetadataSchema", () => {
       categoryId: "1",
       description: "",
       notes: "",
+      internalAgendaItemId: "",
     });
     expect(result.success).toBe(true);
   });
@@ -75,6 +77,7 @@ describe("documentEditSchema", () => {
       categoryId: "1",
       description: "",
       notes: "",
+      internalAgendaItemId: "",
     });
     expect(result.success).toBe(false);
   });

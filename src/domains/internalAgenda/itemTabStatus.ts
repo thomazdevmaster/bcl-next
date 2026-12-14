@@ -33,18 +33,31 @@ export function internalAgendaItemTabStatuses({
   const audienceComplete =
     pollEventAudienceSchema.safeParse(audienceValues).success;
   const participantesComplete =
-    audienceComplete && item.participantCount > 0;
+    Boolean(item.participantsSkipped) ||
+    (audienceComplete && item.participantCount > 0);
 
-  const documentosComplete = !flags.usesDocuments || documentCount > 0;
+  const documentosComplete =
+    !flags.usesDocuments ||
+    documentCount > 0 ||
+    Boolean(item.documentsSkipped);
 
-  const enquetesComplete = !flags.usesPolls || item.pollEventId != null;
+  const pollEventsCount =
+    item.pollEventsCount ?? (item.pollEventId != null ? 1 : 0);
+  const enquetesComplete =
+    !flags.usesPolls ||
+    pollEventsCount > 0 ||
+    Boolean(item.pollsSkipped);
 
   const repertoireCount = item.repertoireSongIds?.length ?? 0;
-  const repertorioComplete = !flags.usesRepertoire || repertoireCount > 0;
+  const repertorioComplete =
+    !flags.usesRepertoire ||
+    repertoireCount > 0 ||
+    Boolean(item.repertoireSkipped);
 
   const audioComplete =
     !flags.usesThemeAudio ||
-    Boolean(item.themeAudioUrl && item.themeAudioUrl.trim());
+    Boolean(item.themeAudioUrl && item.themeAudioUrl.trim()) ||
+    Boolean(item.themeAudioSkipped);
 
   const publicacaoComplete = item.status === "published";
 

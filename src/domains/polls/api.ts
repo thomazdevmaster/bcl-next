@@ -35,10 +35,17 @@ export function createPoll(values: PollDraftFormValues): Promise<PollRecord> {
 export function updatePoll(
   id: number,
   values: PollDraftFormValues,
+  options?: { eventId?: number },
 ): Promise<PollRecord> {
+  const payload: Record<string, unknown> = {
+    ...toPollDraftPayload(values),
+  };
+  if (options?.eventId != null) {
+    payload.eventId = options.eventId;
+  }
   return apiFetch<PollRecord>(`/polls/${id}`, {
     method: "PUT",
-    body: JSON.stringify(toPollDraftPayload(values)),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -62,6 +69,10 @@ export async function updateManyPollsSecretBallot(
 
 export function deletePoll(id: number): Promise<void> {
   return apiFetch<void>(`/polls/${id}`, { method: "DELETE" });
+}
+
+export function cancelPoll(id: number): Promise<PollRecord> {
+  return apiFetch<PollRecord>(`/polls/${id}/cancel`, { method: "POST" });
 }
 
 export function publishPoll(

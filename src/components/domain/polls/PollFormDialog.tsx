@@ -11,6 +11,15 @@ import { FormStageField } from "@/components/forms/FormStageField";
 import { FormStageProgress } from "@/components/forms/FormStageProgress";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
+import {
+  createInternalAgendaPollEvent,
+  listInternalAgendaItems,
+} from "@/domains/internalAgenda/api";
+import {
+  internalAgendaLinkSelectOptions,
+  parseOptionalAgendaItemId,
+} from "@/domains/internalAgenda/agendaLinkOptions";
+import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { createPoll, updatePoll } from "@/domains/polls/api";
 import { addPollEventQuestion } from "@/domains/polls/eventApi";
 import {
@@ -48,16 +57,28 @@ export function PollFormDialog({
   onSaved: () => void | Promise<void>;
 }) {
   const isEdit = editing != null;
+  const alreadyLinkedToEvent =
+    eventId != null || (editing?.eventId != null && editing.eventId > 0);
+  const showAgendaLinkSelect = !alreadyLinkedToEvent;
   const [stage, setStage] = useState<StageId>("config");
   const [maxStage, setMaxStage] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [agendaItems, setAgendaItems] = useState<InternalAgendaItemSummary[]>(
+    [],
+  );
+  const [agendaItemId, setAgendaItemId] = useState("");
 
   const form = useForm<PollDraftFormValues>({
     resolver: zodResolver(pollDraftSchema),
     defaultValues: pollDraftDefaultValues(),
     mode: isEdit ? "all" : "onTouched",
   });
+
+  const agendaLinkOptions = useMemo(
+    () => internalAgendaLinkSelectOptions(agendaItems),
+    [agendaItems],
+  );
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -80,6 +101,7 @@ export function PollFormDialog({
 
   useEffect(() => {
     if (!open) return;
+    setAgendaItemId("");
     if (!editing) {
       form.reset({
         ...pollDraftDefaultValues(),
@@ -95,6 +117,21 @@ export function PollFormDialog({
     setStage("config");
     setError(null);
   }, [open, editing, initialTitle, form]);
+
+  useEffect(() => {
+    if (!open || !showAgendaLinkSelect) return;
+    let cancelled = false;
+    void listInternalAgendaItems()
+      .then((items) => {
+        if (!cancelled) setAgendaItems(items);
+      })
+      .catch(() => {
+        if (!cancelled) setAgendaItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, showAgendaLinkSelect]);
 
   useEffect(() => {
     if (!open) return;
@@ -128,16 +165,46 @@ export function PollFormDialog({
     setStage(stagesForProgress[nextIndex].id);
   };
 
+  const resolvePollEventIdForAgenda = async (
+    values: PollDraftFormValues,
+  ): Promise<number | null> => {
+    const agendaId = parseOptionalAgendaItemId(agendaItemId);
+    if (agendaId == null) return null;
+    const title =
+      values.title.trim() ||
+      values.question.trim().slice(0, 80) ||
+      "Enquete";
+    const detail = await createInternalAgendaPollEvent(agendaId, { title });
+    const createdId = detail.createdPollEventId;
+    if (createdId == null || createdId <= 0) {
+      throw new Error("Evento de enquete não retornou identificador.");
+    }
+    return createdId;
+  };
+
   const submit = async (values: PollDraftFormValues) => {
     setSaving(true);
     setError(null);
     try {
       if (isEdit && editing) {
-        await updatePoll(editing.id, values);
+        const linkedEventId =
+          editing.eventId == null
+            ? await resolvePollEventIdForAgenda(values)
+            : null;
+        await updatePoll(
+          editing.id,
+          values,
+          linkedEventId != null ? { eventId: linkedEventId } : undefined,
+        );
       } else if (eventId != null) {
         await addPollEventQuestion(eventId, values);
       } else {
-        await createPoll(values);
+        const linkedEventId = await resolvePollEventIdForAgenda(values);
+        if (linkedEventId != null) {
+          await addPollEventQuestion(linkedEventId, values);
+        } else {
+          await createPoll(values);
+        }
       }
       await onSaved();
       onClose();
@@ -215,6 +282,22 @@ export function PollFormDialog({
                 type="text"
                 optionalMessage="Opcional. Aparece na gestão e na notificação se não houver outro título."
               />
+              {showAgendaLinkSelect ? (
+                <div className="flex flex-col gap-1.5">
+                  <IconSelect
+                    id="poll-agenda-link"
+                    label="Evento da agenda"
+                    value={agendaItemId}
+                    onChange={setAgendaItemId}
+                    options={agendaLinkOptions}
+                    expandMenuToContent
+                    wrapOptionLabels
+                  />
+                  <p className="text-sm text-[var(--muted)]">
+                    Opcional. Vincula a enquete a um item da agenda interna.
+                  </p>
+                </div>
+              ) : null}
             </FormStageBlock>
           ) : null}
 

@@ -41,6 +41,12 @@ import {
   titleFromFilename,
 } from "@/domains/documents/documentTitle";
 import type { DocumentRecord } from "@/domains/documents/types";
+import { listInternalAgendaItems } from "@/domains/internalAgenda/api";
+import {
+  internalAgendaLinkSelectOptions,
+  parseOptionalAgendaItemId,
+} from "@/domains/internalAgenda/agendaLinkOptions";
+import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { userFacingError } from "@/lib/userMessages";
 
 import {
@@ -129,6 +135,7 @@ const emptyMetadata: DocumentFormValues = {
   categoryId: "",
   description: "",
   notes: "",
+  internalAgendaItemId: "",
 };
 
 export function DocumentFormDialog({
@@ -142,6 +149,7 @@ export function DocumentFormDialog({
   internalAgendaItemId,
   attachFlow,
   defaultPublishAudience,
+  allowStatusOverride = false,
 }: {
   open: boolean;
   mode: DocumentFormMode;
@@ -151,6 +159,8 @@ export function DocumentFormDialog({
   internalAgendaItemId?: number;
   attachFlow?: "internalAgenda";
   defaultPublishAudience?: PollEventAudienceFormValues;
+  /** Admin: abre abas de composição mesmo fora de rascunho. */
+  allowStatusOverride?: boolean;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
@@ -162,14 +172,20 @@ export function DocumentFormDialog({
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<DocumentFormTab>("document");
   const [pendingRecords, setPendingRecords] = useState<DocumentRecord[]>([]);
+  const [agendaItems, setAgendaItems] = useState<InternalAgendaItemSummary[]>(
+    [],
+  );
   const composeTabsRef = useRef<HTMLDivElement>(null);
 
   const isBatch = mode === "create-batch";
   const isEdit = mode === "edit";
   const isInternalAgendaAttach =
     attachFlow === "internalAgenda" && !isEdit && !isBatch;
+  const showAgendaLinkSelect = !isInternalAgendaAttach;
   const showComposeTabs =
-    isInternalAgendaAttach || (!isBatch && (!isEdit || editing?.status === "draft"));
+    isInternalAgendaAttach ||
+    (!isBatch &&
+      (!isEdit || editing?.status === "draft" || allowStatusOverride));
   const allowPublishInModal = !isEdit;
   const notificationTabSaveOnly = isInternalAgendaAttach || isEdit;
 
@@ -201,6 +217,10 @@ export function DocumentFormDialog({
         categoryId: String(editing.categoryId),
         description: editing.description ?? "",
         notes: editing.notes ?? "",
+        internalAgendaItemId:
+          editing.internalAgendaItemId != null
+            ? String(editing.internalAgendaItemId)
+            : "",
       };
       form.reset(metadata);
       publishForm.reset(
@@ -233,6 +253,33 @@ export function DocumentFormDialog({
     publishForm,
   ]);
 
+  useEffect(() => {
+    if (!open || !showAgendaLinkSelect) return;
+    let cancelled = false;
+    void listInternalAgendaItems()
+      .then((items) => {
+        if (!cancelled) setAgendaItems(items);
+      })
+      .catch(() => {
+        if (!cancelled) setAgendaItems([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, showAgendaLinkSelect]);
+
+  const agendaLinkOptions = useMemo(
+    () => internalAgendaLinkSelectOptions(agendaItems),
+    [agendaItems],
+  );
+
+  const resolveAgendaItemId = (values: DocumentFormValues): number | null => {
+    if (isInternalAgendaAttach) {
+      return internalAgendaItemId ?? null;
+    }
+    return parseOptionalAgendaItemId(values.internalAgendaItemId);
+  };
+
   const dialogTitle = useMemo(() => {
     if (isEdit) return "Editar documento";
     if (isBatch) return "Envio em lote";
@@ -242,7 +289,7 @@ export function DocumentFormDialog({
 
   const dialogDescription = useMemo(() => {
     if (isEdit) {
-      if (editing?.status === "draft") {
+      if (editing?.status === "draft" || allowStatusOverride) {
         return "Atualize metadados e notificação. A publicação é feita pela lista ou pela gestão de documentos.";
       }
       return "Atualize os metadados e, se quiser, substitua o arquivo anexado.";
@@ -254,7 +301,7 @@ export function DocumentFormDialog({
       return "Informe os metadados, selecione um ou mais arquivos e avance para configurar a notificação.";
     }
     return "Preencha os dados, configure a notificação se quiser e escolha salvar como rascunho ou publicar.";
-  }, [isEdit, isBatch, isInternalAgendaAttach]);
+  }, [isEdit, isBatch, isInternalAgendaAttach, editing?.status, allowStatusOverride]);
 
   const onPickFiles = (list: FileList | null) => {
     setFileError(null);
@@ -329,10 +376,14 @@ export function DocumentFormDialog({
       }
     }
 
+    const agendaId = resolveAgendaItemId(values);
+
     setSaving(true);
     try {
       if (isEdit && editing) {
-        await saveDocument(values, editing, { internalAgendaItemId });
+        await saveDocument(values, editing, {
+          internalAgendaItemId: agendaId,
+        });
         const replacement = files[0];
         if (replacement) {
           await replaceDocumentFile(editing.id, replacement);
@@ -348,6 +399,7 @@ export function DocumentFormDialog({
         await uploadDocumentsBatch(entries, categoryId, {
           description: values.description,
           notes: values.notes,
+          ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
         });
       } else if (isInternalAgendaAttach) {
         const baseTitle = values.title.trim();
@@ -356,7 +408,7 @@ export function DocumentFormDialog({
             title: baseTitle || titleFromFilename(file.name),
             description: values.description,
             notes: values.notes,
-            internalAgendaItemId,
+            ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
           });
         }
       } else {
@@ -365,7 +417,7 @@ export function DocumentFormDialog({
           title: values.title.trim() || titleFromFilename(file.name),
           description: values.description,
           notes: values.notes,
-          internalAgendaItemId,
+          ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
         });
       }
       await onSaved();
@@ -384,6 +436,7 @@ export function DocumentFormDialog({
   ): Promise<DocumentRecord[]> => {
     const categoryId = Number(values.categoryId);
     const baseTitle = values.title.trim();
+    const agendaId = resolveAgendaItemId(values);
     const uploaded: DocumentRecord[] = [];
     for (const file of files) {
       uploaded.push(
@@ -391,7 +444,7 @@ export function DocumentFormDialog({
           title: baseTitle || titleFromFilename(file.name),
           description: values.description,
           notes: values.notes,
-          internalAgendaItemId,
+          ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
         }),
       );
     }
@@ -434,13 +487,17 @@ export function DocumentFormDialog({
       return;
     }
 
+    const agendaId = resolveAgendaItemId(values);
+
     setSaving(true);
     try {
       let targets: DocumentRecord[] = [...pendingRecords];
       if (targets.length === 0) {
         let record = editing;
         if (isEdit && editing) {
-          record = await saveDocument(values, editing, { internalAgendaItemId });
+          record = await saveDocument(values, editing, {
+            internalAgendaItemId: agendaId,
+          });
           const replacement = files[0];
           if (replacement) {
             record = await replaceDocumentFile(editing.id, replacement);
@@ -451,7 +508,7 @@ export function DocumentFormDialog({
             title: values.title.trim() || titleFromFilename(file.name),
             description: values.description,
             notes: values.notes,
-            internalAgendaItemId,
+            ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
           });
         }
         if (!record) {
@@ -629,6 +686,27 @@ export function DocumentFormDialog({
           >
             {form.formState.errors.categoryId.message}
           </p>
+        ) : null}
+        {showAgendaLinkSelect ? (
+          <div className="flex flex-col gap-1.5">
+            <Controller
+              name="internalAgendaItemId"
+              control={form.control}
+              render={({ field }) => (
+                <IconSelect
+                  label="Evento da agenda"
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={agendaLinkOptions}
+                  expandMenuToContent
+                  wrapOptionLabels
+                />
+              )}
+            />
+            <p className="text-sm text-[var(--muted)]">
+              Opcional. Vincula o documento a um item da agenda interna.
+            </p>
+          </div>
         ) : null}
         <FormStageField<DocumentFormValues>
           name="description"

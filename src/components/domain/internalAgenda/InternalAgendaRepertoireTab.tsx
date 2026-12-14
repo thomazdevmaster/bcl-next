@@ -10,6 +10,7 @@ import type { Song } from "@/domains/songs/types";
 import { apiFetch } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
 
+import { InternalAgendaSkipStepCheckbox } from "./InternalAgendaSkipStepCheckbox";
 import { InternalAgendaTabFooter } from "./InternalAgendaTabFooter";
 
 type Props = {
@@ -39,6 +40,7 @@ export function InternalAgendaRepertoireTab({
   );
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [skipBusy, setSkipBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -89,12 +91,38 @@ export function InternalAgendaRepertoireTab({
     }
   };
 
+  const persistSkip = async (repertoireSkipped: boolean) => {
+    if (!canUpdate) return;
+    setSkipBusy(true);
+    setError(null);
+    try {
+      const updated = await updateInternalAgendaItem(itemId, {
+        repertoireSkipped,
+      });
+      onItemUpdated(updated);
+    } catch (caught) {
+      setError(
+        userFacingError(caught, "Não foi possível atualizar a opção de envio."),
+      );
+    } finally {
+      setSkipBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-[var(--muted)]">
         Escolha as músicas que aparecerão na agenda pública quando este evento for
         publicado.
       </p>
+      {canUpdate ? (
+        <InternalAgendaSkipStepCheckbox
+          checked={Boolean(item.repertoireSkipped)}
+          disabled={saving || skipBusy}
+          label="Não enviar repertório"
+          onChange={(checked) => void persistSkip(checked)}
+        />
+      ) : null}
       {error ? (
         <p className="text-sm text-[var(--danger)]" role="alert">
           {error}
@@ -108,13 +136,15 @@ export function InternalAgendaRepertoireTab({
           multiple
           options={options}
           value={selected}
-          disabled={!canUpdate || saving}
+          disabled={
+            !canUpdate || saving || skipBusy || Boolean(item.repertoireSkipped)
+          }
           onChange={setSelected}
         />
       )}
       <InternalAgendaTabFooter
         canUpdate={canUpdate}
-        busy={saving}
+        busy={saving || skipBusy}
         onBack={onBack}
         onCancel={onCancel}
         onSaveDraftClose={async () => {

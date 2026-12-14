@@ -1,17 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { IconSelect } from "@/components/shared/IconSelect";
 import { useAuth } from "@/contexts/AuthContext";
-import { can } from "@/core/auth/permissions";
+import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import {
-  createPollEvent,
   listPollEvents,
   migratePollEventBundle,
 } from "@/domains/polls/eventApi";
+import {
+  agendaTitleForPollEvent,
+  filterPollEventsByAgenda,
+  pollAgendaFilterOptions,
+} from "@/domains/polls/agendaEventFilter";
 import { POLL_EVENT_STATUS_LABEL } from "@/domains/polls/eventTypes";
 import {
   deletePoll,
@@ -44,6 +48,11 @@ const STATUS_FILTER_OPTIONS = [
     label: POLL_STATUS_LABEL.results_revealed,
     icon: "leaderboard",
   },
+  {
+    value: "cancelled",
+    label: POLL_STATUS_LABEL.cancelled,
+    icon: "cancel",
+  },
 ];
 
 function formatDate(value: string | null): string {
@@ -63,19 +72,20 @@ export function PollsPanel() {
   const canCreate = can(roles, "polls", "create", permissions);
   const canUpdate = can(roles, "polls", "update", permissions);
   const canDelete = can(roles, "polls", "delete", permissions);
+  const allowStatusOverride = adminOverridesCatalogStatus(roles);
 
   const [events, setEvents] = useState<PollEventSummary[]>([]);
   const [polls, setPolls] = useState<PollRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
+  const [agendaFilter, setAgendaFilter] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<PollRecord | null>(null);
   const [publishing, setPublishing] = useState<PollRecord | null>(null);
   const [deleting, setDeleting] = useState<PollRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const [revealing, setRevealing] = useState<PollRecord | null>(null);
-  const [creatingEvent, setCreatingEvent] = useState(false);
   const [results, setResults] = useState<PollResults | null>(null);
   const [resultsPoll, setResultsPoll] = useState<PollRecord | null>(null);
 
@@ -99,6 +109,15 @@ export function PollsPanel() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  const agendaOptions = useMemo(
+    () => pollAgendaFilterOptions(events),
+    [events],
+  );
+  const filteredEvents = useMemo(
+    () => filterPollEventsByAgenda(events, agendaFilter || "all"),
+    [agendaFilter, events],
+  );
 
   const openCreate = () => {
     setEditing(null);
@@ -129,59 +148,47 @@ export function PollsPanel() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-[12rem] max-w-xs flex-1">
-          <IconSelect
-            id="poll-status-filter"
-            label="Status"
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={STATUS_FILTER_OPTIONS}
-          />
+        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="min-w-[12rem] max-w-xs flex-1">
+            <IconSelect
+              id="poll-status-filter"
+              label="Status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={STATUS_FILTER_OPTIONS}
+            />
+          </div>
+          <div className="min-w-[12rem] max-w-md flex-1">
+            <IconSelect
+              id="poll-agenda-filter"
+              label="Evento da agenda"
+              value={agendaFilter}
+              onChange={setAgendaFilter}
+              options={agendaOptions}
+              expandMenuToContent
+              wrapOptionLabels
+            />
+          </div>
         </div>
         {canCreate ? (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              type="button"
-              className="min-h-11 rounded-xl border border-[var(--border)] px-4 text-sm font-semibold"
-              disabled={creatingEvent}
-              onClick={() => {
-                void (async () => {
-                  setCreatingEvent(true);
-                  try {
-                    const created = await createPollEvent({
-                      title: "Reunião Extraordinária 08/12/2026",
-                      description:
-                        "Evento de votação da reunião extraordinária de 08/12/2026.",
-                    });
-                    await reload();
-                    window.location.assign(
-                      `/gestao/secretaria/enquetes/eventos/${created.id}`,
-                    );
-                  } catch (caught) {
-                    setError(
-                      userFacingError(caught, "Não foi possível criar o evento."),
-                    );
-                  } finally {
-                    setCreatingEvent(false);
-                  }
-                })();
-              }}
-            >
-              {creatingEvent ? "Criando…" : "Novo evento"}
-            </button>
-            <button
-              type="button"
-              className="min-h-11 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
-              onClick={openCreate}
-            >
-              Enquete avulsa
-            </button>
-          </div>
+          <button
+            type="button"
+            className="min-h-11 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)]"
+            onClick={openCreate}
+          >
+            Enquete avulsa
+          </button>
         ) : null}
       </div>
 
       {!loading && events.length > 0 ? (
-        <EventsTable events={events} />
+        filteredEvents.length > 0 ? (
+          <EventsTable events={filteredEvents} />
+        ) : (
+          <p className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--muted)]">
+            Nenhuma enquete de evento para o filtro de agenda selecionado.
+          </p>
+        )
       ) : null}
 
       <h2 className="text-lg font-semibold">Enquetes avulsas</h2>
@@ -240,23 +247,24 @@ export function PollsPanel() {
                   </td>
                   <td className="px-3 py-3 align-top">
                     <div className="flex min-w-[10rem] flex-col gap-2">
+                      {canUpdate &&
+                      (row.status === "draft" || allowStatusOverride) ? (
+                        <button
+                          type="button"
+                          className="min-h-11 rounded-lg border border-[var(--border)] px-3 text-left"
+                          onClick={() => void openEdit(row)}
+                        >
+                          Editar
+                        </button>
+                      ) : null}
                       {row.status === "draft" && canUpdate ? (
-                        <>
-                          <button
-                            type="button"
-                            className="min-h-11 rounded-lg border border-[var(--border)] px-3 text-left"
-                            onClick={() => void openEdit(row)}
-                          >
-                            Editar
-                          </button>
-                          <button
-                            type="button"
-                            className="min-h-11 rounded-lg bg-[var(--primary)] px-3 text-left font-medium text-[var(--primary-foreground)]"
-                            onClick={() => setPublishing(row)}
-                          >
-                            Publicar
-                          </button>
-                        </>
+                        <button
+                          type="button"
+                          className="min-h-11 rounded-lg bg-[var(--primary)] px-3 text-left font-medium text-[var(--primary-foreground)]"
+                          onClick={() => setPublishing(row)}
+                        >
+                          Publicar
+                        </button>
                       ) : null}
                       {row.status === "published" && canUpdate ? (
                         <button
@@ -425,7 +433,7 @@ function EventsTable({ events }: { events: PollEventSummary[] }) {
                     href={`/gestao/secretaria/agenda-interna/${row.internalAgendaItemId}`}
                     className="text-[var(--primary)] underline-offset-2 hover:underline"
                   >
-                    Item #{row.internalAgendaItemId}
+                    {agendaTitleForPollEvent(row)}
                   </Link>
                 ) : (
                   "—"

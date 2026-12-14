@@ -9,6 +9,7 @@ import { DocumentViewerDialog } from "@/components/domain/documents/DocumentView
 import { MusicLoader } from "@/components/MusicLoader";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { deleteDocument, listDocumentCategories, listDocuments } from "@/domains/documents/api";
+import { updateInternalAgendaItem } from "@/domains/internalAgenda/api";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 import {
   DOCUMENT_STATUS_LABEL,
@@ -21,6 +22,7 @@ import {
 } from "@/domains/polls/schemas/pollEventAudience.schema";
 import { userFacingError } from "@/lib/userMessages";
 
+import { InternalAgendaSkipStepCheckbox } from "./InternalAgendaSkipStepCheckbox";
 import { InternalAgendaTabFooter } from "./InternalAgendaTabFooter";
 
 function formatUpdatedAt(value: string): string {
@@ -39,11 +41,13 @@ type Props = {
   item: InternalAgendaItemDetail;
   canUpdate: boolean;
   canDelete: boolean;
+  allowStatusOverride?: boolean;
   onBack: () => void;
   onCancel: () => void;
   onSaveDraftClose: () => void;
   onAdvance: () => void;
   onDocumentsChange?: () => void | Promise<void>;
+  onItemUpdated?: (item: InternalAgendaItemDetail) => void;
 };
 
 export function InternalAgendaDocumentsTab({
@@ -51,11 +55,13 @@ export function InternalAgendaDocumentsTab({
   item,
   canUpdate,
   canDelete,
+  allowStatusOverride = false,
   onBack,
   onCancel,
   onSaveDraftClose,
   onAdvance,
   onDocumentsChange,
+  onItemUpdated,
 }: Props) {
   const [categories, setCategories] = useState<DocumentCategory[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
@@ -67,6 +73,7 @@ export function InternalAgendaDocumentsTab({
   const [publishing, setPublishing] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState<DocumentRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
+  const [skipBusy, setSkipBusy] = useState(false);
 
   const categoryOptions = useMemo(
     () =>
@@ -127,19 +134,46 @@ export function InternalAgendaDocumentsTab({
     }
   };
 
+  const persistSkip = async (documentsSkipped: boolean) => {
+    if (!canUpdate || !onItemUpdated) return;
+    setSkipBusy(true);
+    setError(null);
+    try {
+      const updated = await updateInternalAgendaItem(itemId, {
+        documentsSkipped,
+      });
+      onItemUpdated(updated);
+    } catch (caught) {
+      setError(
+        userFacingError(caught, "Não foi possível atualizar a opção de envio."),
+      );
+    } finally {
+      setSkipBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {canUpdate ? (
-        <button
-          type="button"
-          className="btn-primary min-h-11 px-4"
-          onClick={() => {
-            setEditing(null);
-            setFormOpen(true);
-          }}
-        >
-          Anexar documento
-        </button>
+        <>
+          <InternalAgendaSkipStepCheckbox
+            checked={Boolean(item.documentsSkipped)}
+            disabled={skipBusy}
+            label="Não enviar documentos"
+            onChange={(checked) => void persistSkip(checked)}
+          />
+          <button
+            type="button"
+            className="btn-primary min-h-11 px-4"
+            disabled={skipBusy || Boolean(item.documentsSkipped)}
+            onClick={() => {
+              setEditing(null);
+              setFormOpen(true);
+            }}
+          >
+            Anexar documento
+          </button>
+        </>
       ) : null}
 
       {error ? (
@@ -208,6 +242,7 @@ export function InternalAgendaDocumentsTab({
                           record={record}
                           canUpdate={canUpdate}
                           canDelete={canDelete}
+                          allowStatusOverride={allowStatusOverride}
                           deleteLabel="Remover"
                           onView={setViewing}
                           onEdit={(row) => {
@@ -242,7 +277,7 @@ export function InternalAgendaDocumentsTab({
 
       <InternalAgendaTabFooter
         canUpdate={canUpdate}
-        busy={loading || deletePending}
+        busy={loading || deletePending || skipBusy}
         onBack={onBack}
         onCancel={onCancel}
         onSaveDraftClose={onSaveDraftClose}
@@ -257,6 +292,7 @@ export function InternalAgendaDocumentsTab({
         attachFlow={editing ? undefined : "internalAgenda"}
         defaultPublishAudience={defaultPublishAudience}
         internalAgendaItemId={itemId}
+        allowStatusOverride={allowStatusOverride}
         onClose={() => {
           setFormOpen(false);
           setEditing(null);

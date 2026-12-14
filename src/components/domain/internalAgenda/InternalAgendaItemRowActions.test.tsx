@@ -98,4 +98,23 @@ describe("InternalAgendaItemRowActions", () => {
     const edit = screen.getByLabelText(/Editar Ensaio/i);
     expect(edit.getAttribute("href")).toContain("secao=participantes");
   });
+
+  it("admin edit on published opens dados section", () => {
+    render(
+      <InternalAgendaItemRowActions
+        record={{ ...baseRow, status: "published" }}
+        canUpdate
+        canDelete={false}
+        allowStatusOverride
+        onView={noop}
+        onEdit={noop}
+        onDelete={noop}
+        onCancel={noop}
+        onPublish={noop}
+        onInvite={noop}
+      />,
+    );
+    const edit = screen.getByLabelText(/Editar Ensaio/i);
+    expect(edit.getAttribute("href")).toContain("secao=dados");
+  });
 });

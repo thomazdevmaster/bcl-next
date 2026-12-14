@@ -1,10 +1,16 @@
-export type PendencyKind = "document_awareness" | "document_attendance";
+export type PendencyKind =
+  | "document_awareness"
+  | "document_attendance"
+  | "poll_vote";
 
 export interface PendencyItem {
   kind: PendencyKind;
-  documentId: number;
   title: string;
   targetUrl: string;
+  /** Presente em pendências de documento. */
+  documentId?: number;
+  /** Presente em pendências de enquete. */
+  pollId?: number;
   deadline?: string | null;
 }
 
@@ -23,4 +29,12 @@ export function notifyPendenciesChanged(): void {
 export const PENDENCY_KIND_LABEL: Record<PendencyKind, string> = {
   document_awareness: "Ciência de documento",
   document_attendance: "Confirmação de presença",
+  poll_vote: "Voto em enquete",
 };
+
+export function pendencyItemKey(item: PendencyItem): string {
+  if (item.kind === "poll_vote") {
+    return `${item.kind}-${item.pollId ?? item.targetUrl}`;
+  }
+  return `${item.kind}-${item.documentId ?? item.targetUrl}`;
+}

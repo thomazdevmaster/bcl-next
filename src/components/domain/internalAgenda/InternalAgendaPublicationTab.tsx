@@ -63,6 +63,12 @@ export function InternalAgendaPublicationTab({
       );
       return;
     }
+    if (!isPublic && item.participantCount < 1) {
+      setError(
+        "Selecione participantes na aba Participantes antes de publicar um evento interno.",
+      );
+      return;
+    }
     setError(null);
     onPublish();
   };
@@ -79,6 +85,12 @@ export function InternalAgendaPublicationTab({
             ? "Ao publicar, o evento aparece na agenda do site para todos os visitantes."
             : "Ao publicar, o evento aparece na agenda só para participantes e perfis autorizados."}
         </p>
+        {!isPublic && item.participantCount < 1 && item.status === "draft" ? (
+          <p className="text-[var(--danger)]" role="status">
+            Evento interno exige ao menos um participante selecionado para
+            publicar.
+          </p>
+        ) : null}
         {item.status === "published" ? (
           <p className="font-medium text-[var(--success)]">
             Item publicado
@@ -195,7 +207,10 @@ export function InternalAgendaPublicationTab({
           <button
             type="button"
             className="btn-primary min-h-11 px-5 text-sm font-semibold"
-            disabled={item.status === "published"}
+            disabled={
+              item.status === "published" ||
+              (!isPublic && item.participantCount < 1)
+            }
             onClick={openPublish}
           >
             Publicar

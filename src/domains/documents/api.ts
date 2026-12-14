@@ -187,7 +187,7 @@ export function updateDocumentDraftPublication(
 export function saveDocument(
   values: DocumentFormValues,
   editing: DocumentRecord | null,
-  options?: { internalAgendaItemId?: number },
+  options?: { internalAgendaItemId?: number | null },
 ): Promise<DocumentRecord> {
   const payload: Record<string, unknown> = {
     title: values.title,
@@ -195,8 +195,8 @@ export function saveDocument(
     description: values.description.trim() || undefined,
     notes: values.notes.trim() || undefined,
   };
-  if (options?.internalAgendaItemId) {
-    payload.internalAgendaItemId = options.internalAgendaItemId;
+  if (options && "internalAgendaItemId" in options) {
+    payload.internalAgendaItemId = options.internalAgendaItemId ?? null;
   }
   return editing
     ? apiFetch<DocumentRecord>(`/documents/${editing.id}`, {

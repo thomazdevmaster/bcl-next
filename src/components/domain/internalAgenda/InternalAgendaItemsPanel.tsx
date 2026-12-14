@@ -7,7 +7,7 @@ import { InternalAgendaCancelDialog } from "./InternalAgendaCancelDialog";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { TableView } from "@/components/tables/core/TableView";
 import { useAuth } from "@/contexts/AuthContext";
-import { can } from "@/core/auth/permissions";
+import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import {
   deleteInternalAgendaItem,
   createInternalAgendaItem,
@@ -36,6 +36,7 @@ export function InternalAgendaItemsPanel() {
   const canCreate = can(roles, "internal_agenda", "create", permissions);
   const canUpdate = can(roles, "internal_agenda", "update", permissions);
   const canDelete = can(roles, "internal_agenda", "delete", permissions);
+  const allowStatusOverride = adminOverridesCatalogStatus(roles);
 
   const columns = useMemo(() => createInternalAgendaItemsTableColumns(), []);
 
@@ -137,7 +138,7 @@ export function InternalAgendaItemsPanel() {
 
   const navigateEdit = (row: InternalAgendaItemSummary) => {
     const secao =
-      row.status === "draft"
+      row.status === "draft" || allowStatusOverride
         ? "dados"
         : row.status === "published"
           ? "participantes"
@@ -150,6 +151,7 @@ export function InternalAgendaItemsPanel() {
       record={row}
       canUpdate={canUpdate}
       canDelete={canDelete}
+      allowStatusOverride={allowStatusOverride}
       onView={navigateView}
       onEdit={navigateEdit}
       onDelete={setDeleteTarget}

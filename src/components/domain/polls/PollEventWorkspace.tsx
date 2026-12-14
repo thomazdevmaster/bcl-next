@@ -11,10 +11,12 @@ import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { useAuth } from "@/contexts/AuthContext";
-import { can } from "@/core/auth/permissions";
+import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import { usePolling } from "@/hooks/usePolling";
 import {
+  cancelPollEvent,
   completePollEvent,
+  deletePollEvent,
   getPollEvent,
   getPollEventLive,
   getPollEventParticipation,
@@ -29,6 +31,7 @@ import {
   type PollParticipationView,
 } from "@/domains/polls/eventTypes";
 import {
+  cancelPoll,
   deletePoll,
   getPoll,
   updateManyPollsSecretBallot,
@@ -97,12 +100,16 @@ function formatDate(value: string | null | undefined): string {
 export function PollEventWorkspace({
   eventId,
   embedded = false,
+  onDeleted,
 }: {
   eventId: number;
   embedded?: boolean;
+  onDeleted?: () => void;
 }) {
   const { roles, permissions } = useAuth();
   const canUpdate = can(roles, "polls", "update", permissions);
+  const canDelete = can(roles, "polls", "delete", permissions);
+  const allowStatusOverride = adminOverridesCatalogStatus(roles);
 
   const [event, setEvent] = useState<PollEventDetail | null>(null);
   const [live, setLive] = useState<PollEventLive | null>(null);
@@ -125,6 +132,12 @@ export function PollEventWorkspace({
   const [newQuestionTitle, setNewQuestionTitle] = useState("");
   const [deleting, setDeleting] = useState<PollRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
+  const [cancellingQuestion, setCancellingQuestion] = useState<PollRecord | null>(null);
+  const [cancelQuestionPending, setCancelQuestionPending] = useState(false);
+  const [deleteEventOpen, setDeleteEventOpen] = useState(false);
+  const [deleteEventPending, setDeleteEventPending] = useState(false);
+  const [cancelEventOpen, setCancelEventOpen] = useState(false);
+  const [cancelEventPending, setCancelEventPending] = useState(false);
   const [rowPublishBusy, setRowPublishBusy] = useState<number | null>(null);
 
   const metaForm = useForm<{ title: string; description: string }>({
@@ -323,6 +336,20 @@ export function PollEventWorkspace({
     );
   }
 
+  const eventStatusOpen =
+    event.status !== "completed" && event.status !== "cancelled";
+  const eventMutable = allowStatusOverride || eventStatusOpen;
+  const eventDeletable =
+    eventStatusOpen &&
+    event.questions.every(
+      (question) =>
+        question.status === "draft" || question.respondedCount === 0,
+    );
+  const eventCancellable =
+    eventStatusOpen &&
+    (event.status === "active" ||
+      event.questions.some((question) => question.status === "published"));
+
   return (
     <section className="mx-auto w-full space-y-6">
       <header className="space-y-2">
@@ -361,13 +388,13 @@ export function PollEventWorkspace({
         </ResponsiveTabs>
       ) : null}
 
-      {canUpdate && event.status !== "completed" && !embedded ? (
+      {canUpdate && eventMutable && (!embedded || embedTab === "pessoas") ? (
         <FormProvider {...metaForm}>
           <form
             className="space-y-3 rounded-xl border border-[var(--border)] p-4"
             onSubmit={(e) => void saveMeta(e)}
           >
-            <h2 className="text-lg font-semibold">Dados do evento</h2>
+            <h2 className="text-lg font-semibold">Dados da enquete</h2>
             <FormStageField name="title" label="Título" type="text" />
             <FormStageField
               name="description"
@@ -384,7 +411,7 @@ export function PollEventWorkspace({
         </FormProvider>
       ) : null}
 
-      {canUpdate && event.status !== "completed" && (!embedded || embedTab === "pessoas") ? (
+      {canUpdate && eventMutable && (!embedded || embedTab === "pessoas") ? (
         <div className="space-y-3 rounded-xl border border-[var(--border)] p-4">
           <h2 className="text-lg font-semibold">Audiência do evento</h2>
           <p className="text-sm text-[var(--muted)]">
@@ -413,7 +440,7 @@ export function PollEventWorkspace({
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold">Perguntas</h2>
-          {canUpdate && event.status !== "completed" ? (
+          {canUpdate && eventMutable ? (
             <button
               type="button"
               className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"
@@ -504,11 +531,13 @@ export function PollEventWorkspace({
                       <PollQuestionRowActions
                         record={row}
                         canUpdate={canUpdate}
+                        allowStatusOverride={allowStatusOverride}
                         editBusy={editPollBusy === row.id}
                         publishBusy={rowPublishBusy === row.id}
                         onEdit={(record) => void openEditQuestion(record)}
                         onPublish={(record) => void publishOneDraft(record)}
                         onDelete={setDeleting}
+                        onCancel={setCancellingQuestion}
                       />
                     </td>
                   </tr>
@@ -574,7 +603,7 @@ export function PollEventWorkspace({
       </div>
       ) : null}
 
-      {live && event.status !== "completed" && (!embedded || embedTab === "resultados") ? (
+      {live && eventMutable && event.status !== "cancelled" && (!embedded || embedTab === "resultados") ? (
         <div className="space-y-3 rounded-xl border border-[var(--border)] p-4">
           <h2 className="text-lg font-semibold">Painel ao vivo</h2>
           <p className="text-sm text-[var(--muted)]">
@@ -631,14 +660,36 @@ export function PollEventWorkspace({
         </div>
       ) : null}
 
-      {canUpdate && event.status === "active" ? (
-        <button
-          type="button"
-          className="min-h-11 rounded-xl border border-[var(--destructive)] px-4 text-[var(--destructive)]"
-          onClick={() => setCompleteOpen(true)}
-        >
-          Encerrar evento
-        </button>
+      {canUpdate && eventMutable ? (
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {event.status === "active" ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"
+              onClick={() => setCompleteOpen(true)}
+            >
+              Encerrar enquete
+            </button>
+          ) : null}
+          {eventCancellable ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border border-[var(--destructive)] px-4 text-[var(--destructive)]"
+              onClick={() => setCancelEventOpen(true)}
+            >
+              Cancelar enquete
+            </button>
+          ) : null}
+          {canDelete && eventDeletable ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border border-[var(--destructive)] px-4 text-[var(--destructive)]"
+              onClick={() => setDeleteEventOpen(true)}
+            >
+              Excluir enquete
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <PollFormDialog
@@ -668,7 +719,7 @@ export function PollEventWorkspace({
       <ConfirmationDialog
         open={deleting != null}
         title="Remover pergunta?"
-        description="Só é possível remover perguntas em rascunho. Esta ação não pode ser desfeita."
+        description="Só é possível remover perguntas sem progresso (sem votos). Esta ação não pode ser desfeita."
         confirmLabel={deletePending ? "Removendo…" : "Remover"}
         busy={deletePending}
         danger
@@ -690,6 +741,80 @@ export function PollEventWorkspace({
             setError(userFacingError(caught, "Não foi possível remover."));
           } finally {
             setDeletePending(false);
+          }
+        }}
+      />
+
+      <ConfirmationDialog
+        open={cancellingQuestion != null}
+        title="Cancelar pergunta?"
+        description="A pergunta deixa de aceitar novos votos e permanece no histórico como cancelada."
+        confirmLabel={cancelQuestionPending ? "Cancelando…" : "Cancelar pergunta"}
+        busy={cancelQuestionPending}
+        danger
+        onClose={() => setCancellingQuestion(null)}
+        onConfirm={async () => {
+          if (!cancellingQuestion) return;
+          setCancelQuestionPending(true);
+          setError(null);
+          try {
+            await cancelPoll(cancellingQuestion.id);
+            setCancellingQuestion(null);
+            await load();
+          } catch (caught) {
+            setError(userFacingError(caught, "Não foi possível cancelar a pergunta."));
+          } finally {
+            setCancelQuestionPending(false);
+          }
+        }}
+      />
+
+      <ConfirmationDialog
+        open={deleteEventOpen}
+        title="Excluir enquete?"
+        description="Remove a enquete e as perguntas sem progresso. Esta ação não pode ser desfeita."
+        confirmLabel={deleteEventPending ? "Excluindo…" : "Excluir"}
+        busy={deleteEventPending}
+        danger
+        onClose={() => setDeleteEventOpen(false)}
+        onConfirm={async () => {
+          setDeleteEventPending(true);
+          setError(null);
+          try {
+            await deletePollEvent(eventId);
+            setDeleteEventOpen(false);
+            if (onDeleted) {
+              onDeleted();
+            } else if (!embedded) {
+              window.location.assign("/gestao/secretaria/enquetes");
+            }
+          } catch (caught) {
+            setError(userFacingError(caught, "Não foi possível excluir a enquete."));
+          } finally {
+            setDeleteEventPending(false);
+          }
+        }}
+      />
+
+      <ConfirmationDialog
+        open={cancelEventOpen}
+        title="Cancelar enquete?"
+        description="A enquete deixa de aceitar novos votos. Perguntas publicadas passam a canceladas."
+        confirmLabel={cancelEventPending ? "Cancelando…" : "Cancelar enquete"}
+        busy={cancelEventPending}
+        danger
+        onClose={() => setCancelEventOpen(false)}
+        onConfirm={async () => {
+          setCancelEventPending(true);
+          setError(null);
+          try {
+            const updated = await cancelPollEvent(eventId);
+            setEvent(updated);
+            setCancelEventOpen(false);
+          } catch (caught) {
+            setError(userFacingError(caught, "Não foi possível cancelar a enquete."));
+          } finally {
+            setCancelEventPending(false);
           }
         }}
       />

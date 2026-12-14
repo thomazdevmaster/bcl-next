@@ -57,4 +57,25 @@ describe("InternalAgendaPublicationTab", () => {
       "secao=publicacao",
     );
   });
+
+  it("bloqueia publicar evento interno sem participantes", () => {
+    const onPublish = vi.fn();
+    render(
+      <InternalAgendaPublicationTab
+        itemId={8}
+        item={{ ...item, participantCount: 0 }}
+        canUpdate
+        listHref="/gestao/secretaria/agenda-interna"
+        onBack={vi.fn()}
+        onPublish={onPublish}
+      />,
+    );
+
+    const publish = screen.getByRole("button", { name: /Publicar/i });
+    expect((publish as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      screen.getByText(/exige ao menos um participante/i),
+    ).toBeTruthy();
+    expect(onPublish).not.toHaveBeenCalled();
+  });
 });

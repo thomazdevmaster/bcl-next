@@ -11,6 +11,8 @@ export const documentMetadataSchema = z.object({
     .min(1, "Selecione uma categoria."),
   description: z.string().trim().max(5000, "Descrição longa demais."),
   notes: z.string().trim().max(5000, "Observação longa demais."),
+  /** Id do item da agenda interna, ou string vazia se sem vínculo. */
+  internalAgendaItemId: z.string().trim(),
 });
 
 export const documentEditSchema = documentMetadataSchema.extend({

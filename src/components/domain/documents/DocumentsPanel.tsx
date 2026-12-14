@@ -7,7 +7,7 @@ import { MusicLoader } from "@/components/MusicLoader";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { IconSelect } from "@/components/shared/IconSelect";
 import { useAuth } from "@/contexts/AuthContext";
-import { can } from "@/core/auth/permissions";
+import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import {
   deleteDocument,
   listDocumentCategories,
@@ -22,6 +22,13 @@ import {
   type DocumentStatus,
 } from "@/domains/documents/types";
 import { documentFileTypeLabel } from "@/domains/documents/documentFileExtension";
+import { listInternalAgendaItems } from "@/domains/internalAgenda/api";
+import {
+  agendaItemDisplayTitle,
+  internalAgendaFilterSelectOptions,
+  parseOptionalAgendaItemId,
+} from "@/domains/internalAgenda/agendaLinkOptions";
+import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { userFacingError } from "@/lib/userMessages";
 
 import { DocumentRowActions } from "./DocumentRowActions";
@@ -43,18 +50,33 @@ function formatDate(value: string): string {
   }
 }
 
+function documentAgendaLabel(record: DocumentRecord): string {
+  if (record.internalAgendaItemId == null) return "";
+  const title = record.internalAgendaItemTitle?.trim();
+  if (title) return title;
+  return agendaItemDisplayTitle({
+    id: record.internalAgendaItemId,
+    title: "",
+  });
+}
+
 export function DocumentsPanel() {
   const { roles, permissions } = useAuth();
   const canCreate = can(roles, "documents", "create", permissions);
   const canUpdate = can(roles, "documents", "update", permissions);
   const canDelete = can(roles, "documents", "delete", permissions);
+  const allowStatusOverride = adminOverridesCatalogStatus(roles);
 
   const [categories, setCategories] = useState<DocumentCategory[]>([]);
+  const [agendaItems, setAgendaItems] = useState<InternalAgendaItemSummary[]>(
+    [],
+  );
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filterCategoryId, setFilterCategoryId] = useState<string>("");
   const [filterStatus, setFilterStatus] = useState<string>("");
+  const [filterAgenda, setFilterAgenda] = useState("");
   const [filterFrom, setFilterFrom] = useState("");
   const [filterTo, setFilterTo] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -78,25 +100,38 @@ export function DocumentsPanel() {
     [categories],
   );
 
+  const agendaFilterOptions = useMemo(
+    () => internalAgendaFilterSelectOptions(agendaItems),
+    [agendaItems],
+  );
+
   const filters = useMemo((): DocumentListFilters => {
+    const agendaItemId = parseOptionalAgendaItemId(filterAgenda);
     return {
       categoryId: filterCategoryId ? Number(filterCategoryId) : null,
       status: (filterStatus as DocumentStatus) || null,
       from: filterFrom || undefined,
       to: filterTo || undefined,
+      internalAgendaItemId: agendaItemId,
     };
-  }, [filterCategoryId, filterStatus, filterFrom, filterTo]);
+  }, [filterCategoryId, filterStatus, filterFrom, filterTo, filterAgenda]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [cats, docs] = await Promise.all([
+      const [cats, agenda, docs] = await Promise.all([
         listDocumentCategories(),
+        listInternalAgendaItems(),
         listDocuments(filters),
       ]);
       setCategories(cats);
-      setDocuments(docs);
+      setAgendaItems(agenda);
+      if (filterAgenda === "none") {
+        setDocuments(docs.filter((row) => row.internalAgendaItemId == null));
+      } else {
+        setDocuments(docs);
+      }
     } catch (caught) {
       setError(
         userFacingError(caught, "Não foi possível carregar os documentos."),
@@ -104,7 +139,7 @@ export function DocumentsPanel() {
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [filters, filterAgenda]);
 
   useEffect(() => {
     void loadData();
@@ -133,7 +168,7 @@ export function DocumentsPanel() {
   return (
     <section className="space-y-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <div className="flex min-w-0 flex-col gap-1 text-sm">
             <label
               htmlFor="documents-filter-category"
@@ -150,6 +185,18 @@ export function DocumentsPanel() {
                 { value: "", label: "Todas", icon: "filter_list" },
                 ...categoryOptions,
               ]}
+              triggerClassName="rounded-lg"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1 text-sm">
+            <IconSelect
+              id="documents-filter-agenda"
+              label="Evento da agenda"
+              value={filterAgenda}
+              onChange={setFilterAgenda}
+              options={agendaFilterOptions}
+              expandMenuToContent
+              wrapOptionLabels
               triggerClassName="rounded-lg"
             />
           </div>
@@ -274,7 +321,7 @@ export function DocumentsPanel() {
                           href={`/gestao/secretaria/agenda-interna/${record.internalAgendaItemId}`}
                           className="text-[var(--primary)] underline-offset-2 hover:underline"
                         >
-                          Item #{record.internalAgendaItemId}
+                          {documentAgendaLabel(record)}
                         </Link>
                       ) : (
                         "—"
@@ -289,6 +336,7 @@ export function DocumentsPanel() {
                           record={record}
                           canUpdate={canUpdate}
                           canDelete={canDelete}
+                          allowStatusOverride={allowStatusOverride}
                           onView={setViewing}
                           onEdit={(item) => openForm("edit", item)}
                           onDelete={setDeleting}
@@ -317,6 +365,16 @@ export function DocumentsPanel() {
                     <> · {documentFileTypeLabel(record)}</>
                   ) : null}
                 </p>
+                {record.internalAgendaItemId ? (
+                  <p className="mt-1 text-sm">
+                    <Link
+                      href={`/gestao/secretaria/agenda-interna/${record.internalAgendaItemId}`}
+                      className="text-[var(--primary)] underline-offset-2 hover:underline"
+                    >
+                      Agenda: {documentAgendaLabel(record)}
+                    </Link>
+                  </p>
+                ) : null}
                 <p className="mt-1 text-xs text-[var(--muted)]">
                   Atualizado {formatDate(record.updatedAt)}
                 </p>
@@ -325,6 +383,7 @@ export function DocumentsPanel() {
                     record={record}
                     canUpdate={canUpdate}
                     canDelete={canDelete}
+                    allowStatusOverride={allowStatusOverride}
                     onView={setViewing}
                     onEdit={(item) => openForm("edit", item)}
                     onDelete={setDeleting}
@@ -345,6 +404,7 @@ export function DocumentsPanel() {
         editing={editing}
         categoryOptions={categoryOptions}
         defaultCategoryId={filterCategoryId}
+        allowStatusOverride={allowStatusOverride}
         onClose={() => {
           setFormOpen(false);
           setEditing(null);

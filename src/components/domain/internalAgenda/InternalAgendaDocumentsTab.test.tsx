@@ -13,6 +13,10 @@ vi.mock("@/domains/documents/api", () => ({
   deleteDocument: vi.fn(),
 }));
 
+vi.mock("@/domains/internalAgenda/api", () => ({
+  updateInternalAgendaItem: vi.fn(),
+}));
+
 const item: InternalAgendaItemDetail = {
   id: 4,
   title: "Evento",
@@ -55,5 +59,8 @@ describe("InternalAgendaDocumentsTab", () => {
       expect(screen.getByRole("button", { name: /Avançar/i })).toBeTruthy();
     });
     expect(screen.getByRole("button", { name: /Anexar documento/i })).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: /não enviar documentos/i }),
+    ).toBeTruthy();
   });
 });

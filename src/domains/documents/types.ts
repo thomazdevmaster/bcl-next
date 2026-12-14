@@ -56,6 +56,7 @@ export interface DocumentRecord {
   notificationId?: number | null;
   recipientCount?: number | null;
   internalAgendaItemId?: number | null;
+  internalAgendaItemTitle?: string | null;
   audience?: DocumentAudienceSnapshot;
   aware?: boolean;
   awarenessIgnored?: boolean;

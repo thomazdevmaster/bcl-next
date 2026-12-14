@@ -21,9 +21,10 @@ import {
 } from "@/domains/notifications/api";
 import { resolveNotificationLink } from "@/domains/notifications/links";
 import { rememberDocumentReturnPath } from "@/lib/documentReturnPath";
-import type {
-  NotificationItem,
-  NotificationPage,
+import {
+  notificationTypeLabel,
+  type NotificationItem,
+  type NotificationPage,
 } from "@/domains/notifications/types";
 
 type Props = {
@@ -437,8 +438,12 @@ export function NotificationInbox({
                 {visibleItems.map((item) => {
                   const link = resolveNotificationLink(item);
                   const selected = selectedIds.includes(item.id);
+                  const typeLabel = notificationTypeLabel(item.type);
                   const content = (
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
+                      <span className="inline-flex w-fit max-w-full items-center rounded-md bg-[var(--accent)] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--home-accent-text)]">
+                        {typeLabel}
+                      </span>
                       <span className="break-words font-semibold leading-5">
                         {item.title}
                       </span>

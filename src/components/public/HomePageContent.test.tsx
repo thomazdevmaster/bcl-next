@@ -110,4 +110,32 @@ describe("HomePageContent", () => {
     expect(blogLink.className).toContain("btn-outline-secondary");
     expect(blogLink.className).toContain("no-underline");
   });
+
+  it("story gallery cells keep a minimum height for next/image fill", () => {
+    const document = defaultHomepage();
+    document.sections = document.sections.map((section) =>
+      section.type === "story" ? section : { ...section, enabled: false },
+    );
+
+    const { container } = render(
+      <HomePageContent
+        document={document}
+        events={[]}
+        posts={[]}
+        feedStatus={{ events: "success", blog: "success" }}
+        isLoggedIn={false}
+        showEditorLink={false}
+      />,
+    );
+
+    const cells = container.querySelectorAll(
+      '[data-home-gallery="true"] > div',
+    );
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) {
+      expect(cell.className).toContain("min-h-[100px]");
+      expect(cell.className).toContain("h-full");
+      expect(cell.className).not.toContain("min-h-0");
+    }
+  });
 });

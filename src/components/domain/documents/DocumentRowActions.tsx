@@ -17,6 +17,7 @@ export function DocumentRowActions({
   record,
   canUpdate,
   canDelete,
+  allowStatusOverride = false,
   onView,
   onEdit,
   onDelete,
@@ -28,6 +29,8 @@ export function DocumentRowActions({
   record: DocumentRecord;
   canUpdate: boolean;
   canDelete: boolean;
+  /** Admin: editar metadados/arquivo em qualquer status. */
+  allowStatusOverride?: boolean;
   deleteLabel?: string;
   onView: (record: DocumentRecord) => void;
   onEdit: (record: DocumentRecord) => void;
@@ -99,6 +102,8 @@ export function DocumentRowActions({
       icon: "publish",
       onSelect: () => onPublish(record),
     });
+  }
+  if (canUpdate && (draft || allowStatusOverride)) {
     actions.push({
       id: "edit",
       label: `Editar ${record.title}`,

@@ -15,8 +15,14 @@ import type { PollRecord } from "./types";
 import type { PollDraftFormValues } from "./schemas/pollDraft.schema";
 import { toPollDraftPayload } from "./schemas/pollDraft.schema";
 
-export function listPollEvents(): Promise<PollEventSummary[]> {
-  return apiFetch<PollEventSummary[]>("/poll-events");
+export function listPollEvents(
+  internalAgendaItemId?: number,
+): Promise<PollEventSummary[]> {
+  const query =
+    internalAgendaItemId != null
+      ? `?internalAgendaItemId=${encodeURIComponent(String(internalAgendaItemId))}`
+      : "";
+  return apiFetch<PollEventSummary[]>(`/poll-events${query}`);
 }
 
 export function getPollEvent(id: number): Promise<PollEventDetail> {
@@ -108,6 +114,18 @@ export function publishPollEventQuestionsDirect(
 export function completePollEvent(id: number): Promise<PollEventDetail> {
   return apiFetch<PollEventDetail>(`/poll-events/${id}/complete`, {
     method: "POST",
+  });
+}
+
+export function cancelPollEvent(id: number): Promise<PollEventDetail> {
+  return apiFetch<PollEventDetail>(`/poll-events/${id}/cancel`, {
+    method: "POST",
+  });
+}
+
+export function deletePollEvent(id: number): Promise<void> {
+  return apiFetch<void>(`/poll-events/${id}`, {
+    method: "DELETE",
   });
 }
 
