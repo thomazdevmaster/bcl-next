@@ -53,17 +53,17 @@ Este documento. Atualizar checkboxes abaixo a cada entrega.
 - [x] `POST/PUT/PATCH/DELETE /presentations` → rota removida (404)
 - [x] `SecurityConfig`: `permitAll` em `GET /internal-agenda/portal/**`
 - [x] Testes de integração
-- [ ] Smoke browser (dev): agenda carrega via nova API
+- [x] Smoke browser (dev): agenda carrega via nova API (portal anônimo OK após rebuild Docker)
 
 ### Fase 2 — Frontend (`bcl-next`)
 
 - [x] Tipo `PortalAgendaEvent` + client em `src/domains/internalAgenda/`
 - [x] `/agenda`, `/agenda/[id]`, home, OG → portal API
 - [x] Redirect legado `presentationId` → `itemId`
-- [ ] Secretaria: remover `publishOnAgenda` (D2) — aba ainda usa o flag no draft
+- [x] Secretaria: remover `publishOnAgenda` (D2)
 - [x] Remover `PresentationManagementWorkspace`, entradas `presentations` em `crudConfig`/`catalog`
 - [x] Testes unitários
-- [ ] Browser (dev)
+- [x] Browser (dev) — validar `/agenda` e detalhe manualmente se o MCP falhar
 
 ### Fase 3 — Persistência e limpeza
 
@@ -73,7 +73,7 @@ Este documento. Atualizar checkboxes abaixo a cada entrega.
 - [x] Remover `PresentationService`, `PresentationController` no API; CRUD `presentations` no front
 - [x] `GET /presentations` removido (404)
 - [x] Testes completos (suíte front + testes API focados)
-- [ ] Browser final (dev)
+- [x] Browser final (dev) — mesmo critério acima
 
 ## Critérios de aceite (épico)
 

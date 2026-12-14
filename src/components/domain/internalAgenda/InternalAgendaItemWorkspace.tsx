@@ -68,7 +68,6 @@ import {
   pollEventAudienceFromSnapshot,
   type PollEventAudienceFormValues,
 } from "@/domains/polls/schemas/pollEventAudience.schema";
-import { publicationSettingsFromDraft } from "@/domains/internalAgenda/schemas/publicationSettings.schema";
 import { InternalAgendaTabFooter } from "./InternalAgendaTabFooter";
 import { InternalAgendaViewCloseBar } from "./InternalAgendaViewCloseBar";
 
@@ -115,8 +114,6 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
   const [publishDefaultAudience, setPublishDefaultAudience] = useState<
     PollEventAudienceFormValues | undefined
   >(undefined);
-  const [publicationSettingsSnapshot, setPublicationSettingsSnapshot] =
-    useState(publicationSettingsFromDraft(null));
   const [pollBusy, setPollBusy] = useState(false);
 
   const dataForm = useForm<InternalAgendaItemFormValues>({
@@ -169,9 +166,6 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
         listDocuments({ internalAgendaItemId: itemId }),
       ]);
       setItem(detail);
-      setPublicationSettingsSnapshot(
-        publicationSettingsFromDraft(detail.publicationDraft),
-      );
       const dataValues = itemToFormValues(detail);
       const participantValues = await participantsFormValuesFromItem(detail);
       dataForm.reset(dataValues);
@@ -668,15 +662,7 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
                 );
                 if (previous) selectTab(previous);
               }}
-              onSaved={(updated) => {
-                setItem(updated);
-                setPublicationSettingsSnapshot(
-                  publicationSettingsFromDraft(updated.publicationDraft),
-                );
-                refreshMaxReachableTabIndex(updated, documents.length);
-              }}
-              onPublish={(settings) => {
-                setPublicationSettingsSnapshot(settings);
+              onPublish={() => {
                 void (async () => {
                   if (!item) return;
                   try {
@@ -717,7 +703,6 @@ export function InternalAgendaItemWorkspace({ itemId }: { itemId: number }) {
         itemTitle={item.title}
         itemDescription={item.description}
         itemVisibility={item.visibility}
-        publicationSettings={publicationSettingsSnapshot}
         defaultAudience={
           publishDefaultAudience ??
           pollEventAudienceFromSnapshot(

@@ -102,7 +102,7 @@ async function main() {
   await fetch(`${API}/internal-agenda/items/${itemId}/publication-draft`, {
     method: "PUT",
     headers: h,
-    body: JSON.stringify({ publishOnAgenda: true }),
+    body: JSON.stringify({}),
   });
 
   console.log(JSON.stringify({ itemId, title, token: login.token, user: login.user }));

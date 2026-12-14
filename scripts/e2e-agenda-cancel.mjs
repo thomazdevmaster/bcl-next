@@ -65,7 +65,7 @@ async function main() {
       await fetch(`${API}/internal-agenda/items/${itemId}/publication-draft`, {
         method: "PUT",
         headers: h,
-        body: JSON.stringify({ publishOnAgenda: true }),
+        body: JSON.stringify({}),
       }),
     ],
     [
@@ -74,7 +74,6 @@ async function main() {
         method: "POST",
         headers: h,
         body: JSON.stringify({
-          publishOnAgenda: true,
           sendNotification: true,
           notificationTitle: "E2E público notificar todos 10/12",
           notificationBody: "Evento de teste E2E",

@@ -7,10 +7,6 @@ import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 
 import { InternalAgendaPublicationTab } from "./InternalAgendaPublicationTab";
 
-vi.mock("@/domains/internalAgenda/api", () => ({
-  saveInternalAgendaPublicationDraft: vi.fn(),
-}));
-
 const item: InternalAgendaItemDetail = {
   id: 8,
   title: "Apresentação E2E",
@@ -30,7 +26,6 @@ const item: InternalAgendaItemDetail = {
     usesRepertoire: true,
     usesThemeAudio: true,
   },
-  publicationDraft: { publishOnAgenda: true },
 };
 
 afterEach(() => cleanup());
@@ -44,7 +39,6 @@ describe("InternalAgendaPublicationTab", () => {
         canUpdate
         listHref="/gestao/secretaria/agenda-interna"
         onBack={vi.fn()}
-        onSaved={vi.fn()}
         onPublish={vi.fn()}
       />,
     );

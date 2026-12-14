@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createInternalAgendaPublishSchema } from "./publish.schema";
 
 const validBase = {
-  publishOnAgenda: true,
   sendNotification: true,
   notificationTitle: "Título",
   notificationBody: "Corpo",
