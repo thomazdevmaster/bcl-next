@@ -668,25 +668,7 @@ function ControlledCrudField({
         }
 
         if (field.type === "select") {
-          const handleChange = (nextValue: string) => {
-            controllerField.onChange(nextValue);
-            if (
-              field.name === "eventTypeId" &&
-              !editing &&
-              !getFieldState("isPublic").isTouched
-            ) {
-              const selectedType = dynamicChoices.presentationTypes?.find(
-                (item) => item.value === nextValue,
-              );
-              if (selectedType) {
-                setValue("isPublic", selectedType.isPublicByDefault, {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                });
-              }
-            }
-          };
-          const isPresentationType = field.name === "eventTypeId";
+          const isPresentationType = field.optionsSource === "presentation-types";
           const isAssociateCategory = field.optionsSource === "associate-categories";
           const categoryLoading = Boolean(
             dynamicChoices.associateCategoriesLoading,
@@ -713,7 +695,7 @@ function ControlledCrudField({
                 onTriggerRef={controllerField.ref}
                 triggerClassName={`${className} !pr-3`}
                 onBlur={controllerField.onBlur}
-                onChange={handleChange}
+                onChange={controllerField.onChange}
               />
               {isPresentationType && dynamicChoices.presentationTypesLoading ? (
                 <p className="text-sm text-[var(--muted)]" role="status">
