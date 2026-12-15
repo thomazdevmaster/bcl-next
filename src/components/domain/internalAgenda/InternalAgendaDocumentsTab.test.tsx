@@ -8,13 +8,20 @@ import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 import { InternalAgendaDocumentsTab } from "./InternalAgendaDocumentsTab";
 
 vi.mock("@/domains/documents/api", () => ({
-  listDocumentCategories: vi.fn(async () => []),
   listDocuments: vi.fn(async () => []),
   deleteDocument: vi.fn(),
 }));
 
 vi.mock("@/domains/internalAgenda/api", () => ({
   updateInternalAgendaItem: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+  }),
 }));
 
 const item: InternalAgendaItemDetail = {
@@ -58,7 +65,7 @@ describe("InternalAgendaDocumentsTab", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Avançar/i })).toBeTruthy();
     });
-    expect(screen.getByRole("button", { name: /Anexar documento/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Anexar documento/i })).toBeTruthy();
     expect(
       screen.getByRole("checkbox", { name: /não enviar documentos/i }),
     ).toBeTruthy();

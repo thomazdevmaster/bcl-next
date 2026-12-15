@@ -1,17 +1,21 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
-import { EntityDialog } from "@/components/shared/EntityDialog";
 import { IconSelect } from "@/components/shared/IconSelect";
 import type { IconSelectOption } from "@/components/shared/IconSelect";
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
+import { MusicLoader } from "@/components/MusicLoader";
 import {
+  getDocument,
+  listDocumentCategories,
   publishDocument,
   replaceDocumentFile,
   saveDocument,
@@ -19,6 +23,7 @@ import {
   uploadDocument,
   uploadDocumentsBatch,
 } from "@/domains/documents/api";
+import { navigateBackOr } from "@/lib/navigateBack";
 import {
   pollEventAudienceDefaultValues,
   pollEventAudienceFromSnapshot,
@@ -58,7 +63,9 @@ export type DocumentFormMode = "create-single" | "create-batch" | "edit";
 
 type DocumentFormTab = "document" | "notification";
 
-function scrollEntityDialogToTop(start: HTMLElement | null) {
+const DOCUMENTS_LIST_HREF = "/gestao/secretaria/documentos?aba=documentos";
+
+function scrollFormToTop(start: HTMLElement | null) {
   let element = start?.parentElement ?? null;
   while (element) {
     const { overflowY } = window.getComputedStyle(element);
@@ -71,6 +78,7 @@ function scrollEntityDialogToTop(start: HTMLElement | null) {
     }
     element = element.parentElement;
   }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 const documentFormTabs = [
@@ -138,33 +146,34 @@ const emptyMetadata: DocumentFormValues = {
   internalAgendaItemId: "",
 };
 
-export function DocumentFormDialog({
-  open,
+export function DocumentFormEditor({
   mode,
-  editing,
-  categoryOptions,
+  documentId,
   defaultCategoryId,
-  onClose,
-  onSaved,
   internalAgendaItemId,
   attachFlow,
   defaultPublishAudience,
   allowStatusOverride = false,
+  returnHref,
 }: {
-  open: boolean;
   mode: DocumentFormMode;
-  editing: DocumentRecord | null;
-  categoryOptions: readonly IconSelectOption<string>[];
+  documentId?: number;
   defaultCategoryId?: string;
   internalAgendaItemId?: number;
   attachFlow?: "internalAgenda";
   defaultPublishAudience?: PollEventAudienceFormValues;
   /** Admin: abre abas de composição mesmo fora de rascunho. */
   allowStatusOverride?: boolean;
-  onClose: () => void;
-  onSaved: () => void | Promise<void>;
+  returnHref?: string;
 }) {
+  const router = useRouter();
   const fileInputId = useId();
+  const [bootLoading, setBootLoading] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [categoryOptions, setCategoryOptions] = useState<
+    IconSelectOption<string>[]
+  >([]);
+  const [editing, setEditing] = useState<DocumentRecord | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [batchItems, setBatchItems] = useState<BatchFileItem[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -176,6 +185,11 @@ export function DocumentFormDialog({
     [],
   );
   const composeTabsRef = useRef<HTMLDivElement>(null);
+  const fallbackHref =
+    returnHref ??
+    (internalAgendaItemId != null
+      ? `/gestao/secretaria/agenda-interna/${internalAgendaItemId}`
+      : DOCUMENTS_LIST_HREF);
 
   const isBatch = mode === "create-batch";
   const isEdit = mode === "edit";
@@ -204,57 +218,96 @@ export function DocumentFormDialog({
   });
 
   useEffect(() => {
-    if (!open) return;
+    let cancelled = false;
+    setBootLoading(true);
+    setBootError(null);
     setFiles([]);
     setBatchItems([]);
     setFileError(null);
     setSubmitError(null);
     setActiveTab("document");
     setPendingRecords([]);
-    if (isEdit && editing) {
-      const metadata = {
-        title: editing.title,
-        categoryId: String(editing.categoryId),
-        description: editing.description ?? "",
-        notes: editing.notes ?? "",
-        internalAgendaItemId:
-          editing.internalAgendaItemId != null
-            ? String(editing.internalAgendaItemId)
-            : "",
-      };
-      form.reset(metadata);
-      publishForm.reset(
-        buildPublishDefaults(
-          editing,
-          metadata,
-          editing.title,
-          defaultPublishAudience,
-        ),
-      );
-      return;
-    }
-    const metadata = {
-      ...emptyMetadata,
-      categoryId: defaultCategoryId || categoryOptions[0]?.value || "",
+
+    void (async () => {
+      try {
+        const categories = await listDocumentCategories();
+        if (cancelled) return;
+        const options = categories
+          .filter((item) => item.active)
+          .map((item) => ({
+            value: String(item.id),
+            label: item.name,
+            icon: "folder",
+          }));
+        setCategoryOptions(options);
+
+        let record: DocumentRecord | null = null;
+        if (isEdit) {
+          if (documentId == null) {
+            throw new Error("Documento não informado.");
+          }
+          record = await getDocument(documentId);
+          if (cancelled) return;
+          setEditing(record);
+          const metadata = {
+            title: record.title,
+            categoryId: String(record.categoryId),
+            description: record.description ?? "",
+            notes: record.notes ?? "",
+            internalAgendaItemId:
+              record.internalAgendaItemId != null
+                ? String(record.internalAgendaItemId)
+                : "",
+          };
+          form.reset(metadata);
+          publishForm.reset(
+            buildPublishDefaults(
+              record,
+              metadata,
+              record.title,
+              defaultPublishAudience,
+            ),
+          );
+        } else {
+          setEditing(null);
+          const metadata = {
+            ...emptyMetadata,
+            categoryId: defaultCategoryId || options[0]?.value || "",
+            internalAgendaItemId:
+              internalAgendaItemId != null ? String(internalAgendaItemId) : "",
+          };
+          form.reset(metadata);
+          publishForm.reset(
+            buildPublishDefaults(null, metadata, "", defaultPublishAudience),
+          );
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setBootError(
+            userFacingError(caught, "Não foi possível abrir o formulário."),
+          );
+        }
+      } finally {
+        if (!cancelled) setBootLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
     };
-    form.reset(metadata);
-    publishForm.reset(
-      buildPublishDefaults(null, metadata, "", defaultPublishAudience),
-    );
   }, [
-    open,
     mode,
-    editing,
+    documentId,
     isEdit,
     defaultCategoryId,
-    categoryOptions,
+    internalAgendaItemId,
     defaultPublishAudience,
     form,
     publishForm,
   ]);
 
   useEffect(() => {
-    if (!open || !showAgendaLinkSelect) return;
+    if (!showAgendaLinkSelect || bootLoading) return;
     let cancelled = false;
     void listInternalAgendaItems()
       .then((items) => {
@@ -266,7 +319,16 @@ export function DocumentFormDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, showAgendaLinkSelect]);
+  }, [showAgendaLinkSelect, bootLoading]);
+
+  const onClose = () => {
+    if (saving) return;
+    navigateBackOr(router, fallbackHref);
+  };
+
+  const onSaved = async () => {
+    router.replace(fallbackHref);
+  };
 
   const agendaLinkOptions = useMemo(
     () => internalAgendaLinkSelectOptions(agendaItems),
@@ -421,7 +483,6 @@ export function DocumentFormDialog({
         });
       }
       await onSaved();
-      onClose();
     } catch (caught) {
       setSubmitError(
         userFacingError(caught, "Não foi possível salvar o documento."),
@@ -521,7 +582,6 @@ export function DocumentFormDialog({
         await publishDocument(target.id, payload);
       }
       await onSaved();
-      onClose();
     } catch (caught) {
       setSubmitError(
         userFacingError(caught, "Não foi possível salvar e publicar o documento."),
@@ -571,7 +631,6 @@ export function DocumentFormDialog({
         await updateDocumentDraftPublication(target.id, payload);
       }
       await onSaved();
-      onClose();
     } catch (caught) {
       setSubmitError(
         userFacingError(caught, "Não foi possível salvar a notificação."),
@@ -630,15 +689,15 @@ export function DocumentFormDialog({
   };
 
   useEffect(() => {
-    if (!open || !showComposeTabs || activeTab !== "notification") {
+    if (!showComposeTabs || activeTab !== "notification") {
       return;
     }
     const frame = window.requestAnimationFrame(() => {
-      scrollEntityDialogToTop(composeTabsRef.current);
+      scrollFormToTop(composeTabsRef.current);
       composeTabsRef.current?.scrollIntoView({ block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [open, showComposeTabs, activeTab]);
+  }, [showComposeTabs, activeTab]);
 
   const metadataBlock = (
     <>
@@ -828,19 +887,47 @@ export function DocumentFormDialog({
     </>
   );
 
+  if (bootLoading) {
+    return <MusicLoader label="Carregando formulário…" />;
+  }
+
+  if (bootError) {
+    return (
+      <section className="mx-auto w-full max-w-3xl space-y-4">
+        <p role="alert" className="text-sm text-[var(--destructive)]">
+          {bootError}
+        </p>
+        <Link
+          href={fallbackHref}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+        >
+          ← Voltar
+        </Link>
+      </section>
+    );
+  }
+
   return (
-    <EntityDialog
-      open={open}
-      title={dialogTitle}
-      description={dialogDescription}
-      size="lg"
-      placement="mobile-full"
-      confirmBeforeClose
-      onClose={onClose}
-    >
+    <section className="mx-auto w-full max-w-3xl space-y-6">
+      <header className="space-y-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+        >
+          ← Voltar
+        </button>
+        <div>
+          <h1 className="text-2xl font-semibold text-[var(--foreground)]">
+            {dialogTitle}
+          </h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">{dialogDescription}</p>
+        </div>
+      </header>
+
       <FormProvider {...form}>
         <form
-          className="space-y-5 px-4 pb-6 pt-2 sm:px-6"
+          className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             void saveComposeDraft();
@@ -958,6 +1045,6 @@ export function DocumentFormDialog({
           </div>
         </form>
       </FormProvider>
-    </EntityDialog>
+    </section>
   );
 }

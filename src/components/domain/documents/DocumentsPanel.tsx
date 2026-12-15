@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
@@ -32,10 +33,6 @@ import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { userFacingError } from "@/lib/userMessages";
 
 import { DocumentRowActions } from "./DocumentRowActions";
-import {
-  DocumentFormDialog,
-  type DocumentFormMode,
-} from "./DocumentFormDialog";
 import { DocumentPublishDialog } from "./DocumentPublishDialog";
 import { DocumentViewerDialog } from "./DocumentViewerDialog";
 
@@ -61,6 +58,7 @@ function documentAgendaLabel(record: DocumentRecord): string {
 }
 
 export function DocumentsPanel() {
+  const router = useRouter();
   const { roles, permissions } = useAuth();
   const canCreate = can(roles, "documents", "create", permissions);
   const canUpdate = can(roles, "documents", "update", permissions);
@@ -79,9 +77,6 @@ export function DocumentsPanel() {
   const [filterAgenda, setFilterAgenda] = useState("");
   const [filterFrom, setFilterFrom] = useState("");
   const [filterTo, setFilterTo] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [formMode, setFormMode] = useState<DocumentFormMode>("create-single");
-  const [editing, setEditing] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState<DocumentRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const [viewing, setViewing] = useState<DocumentRecord | null>(null);
@@ -144,12 +139,6 @@ export function DocumentsPanel() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  const openForm = (mode: DocumentFormMode, record: DocumentRecord | null = null) => {
-    setFormMode(mode);
-    setEditing(record);
-    setFormOpen(true);
-  };
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -240,20 +229,24 @@ export function DocumentsPanel() {
         </div>
         {canCreate ? (
           <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-            <button
-              type="button"
-              className="btn-primary min-h-11 flex-1 px-4 sm:flex-none"
-              onClick={() => openForm("create-single")}
+            <Link
+              href="/gestao/secretaria/documentos/novo"
+              className="btn-primary inline-flex min-h-11 flex-1 items-center justify-center px-4 sm:flex-none"
             >
               Novo documento
-            </button>
-            <button
-              type="button"
-              className="btn-outline-primary min-h-11 flex-1 px-4 sm:flex-none"
-              onClick={() => openForm("create-batch")}
+            </Link>
+            <Link
+              href="/gestao/secretaria/documentos/novo?modo=lote"
+              className="btn-outline-primary inline-flex min-h-11 flex-1 items-center justify-center px-4 sm:flex-none"
             >
               Envio em lote
-            </button>
+            </Link>
+            <Link
+              href="/gestao/secretaria/documentos/gerar"
+              className="btn-outline-primary inline-flex min-h-11 flex-1 items-center justify-center px-4 sm:flex-none"
+            >
+              A partir de template
+            </Link>
           </div>
         ) : null}
       </div>
@@ -338,7 +331,11 @@ export function DocumentsPanel() {
                           canDelete={canDelete}
                           allowStatusOverride={allowStatusOverride}
                           onView={setViewing}
-                          onEdit={(item) => openForm("edit", item)}
+                          onEdit={(item) =>
+                      router.push(
+                        `/gestao/secretaria/documentos/${item.id}/editar`,
+                      )
+                    }
                           onDelete={setDeleting}
                           onPublish={setPublishing}
                           onNotify={setNotifying}
@@ -385,7 +382,11 @@ export function DocumentsPanel() {
                     canDelete={canDelete}
                     allowStatusOverride={allowStatusOverride}
                     onView={setViewing}
-                    onEdit={(item) => openForm("edit", item)}
+                    onEdit={(item) =>
+                      router.push(
+                        `/gestao/secretaria/documentos/${item.id}/editar`,
+                      )
+                    }
                     onDelete={setDeleting}
                     onPublish={setPublishing}
                     onNotify={setNotifying}
@@ -397,20 +398,6 @@ export function DocumentsPanel() {
           </ul>
         </>
       ) : null}
-
-      <DocumentFormDialog
-        open={formOpen}
-        mode={formMode}
-        editing={editing}
-        categoryOptions={categoryOptions}
-        defaultCategoryId={filterCategoryId}
-        allowStatusOverride={allowStatusOverride}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-        onSaved={loadData}
-      />
 
       <DocumentViewerDialog
         record={viewing}
