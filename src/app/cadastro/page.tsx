@@ -270,6 +270,8 @@ export default function CadastroPage() {
           birthDate: values.birthDate,
           username: values.username,
           password: sealed,
+          acceptTerms: values.acceptTerms,
+          acceptPrivacy: values.acceptPrivacy,
         }),
       });
       setMessage(response.message);

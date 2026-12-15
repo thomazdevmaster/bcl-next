@@ -4,7 +4,6 @@ import type {
   ConsentDefinition,
   ConsentRecord,
   DataSubjectRequest,
-  GuardianDependent,
   LegalAcceptance,
 } from "./types";
 
@@ -73,8 +72,4 @@ export function updatePrivacyRequest(
     method: "PUT",
     body: JSON.stringify(payload),
   });
-}
-
-export function listMyDependents(): Promise<GuardianDependent[]> {
-  return apiFetch<GuardianDependent[]>("/guardians/dependents");
 }

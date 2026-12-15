@@ -50,12 +50,6 @@ export const LEGAL_FOOTER_NAV: NavItem[] = [
   { href: "/privacidade/solicitacoes", label: "Direitos LGPD", icon: "contact_mail" },
 ];
 
-const DEPENDENTS_NAV: NavItem = {
-  href: "/meus-dependentes",
-  label: "Meus dependentes",
-  icon: "family_restroom",
-};
-
 const PENDENCIES_NAV: NavItem = {
   href: "/minhas-pendencias",
   label: "Minhas pendências",
@@ -195,7 +189,7 @@ function getMyAreaItems(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
-  const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV, DEPENDENTS_NAV];
+  const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV];
   if (canAccessStudyModule(roles, permissions)) {
     items.push(STUDY_NAV);
   }
@@ -391,7 +385,6 @@ export function titleForPath(pathname: string): string {
     return "Privacidade";
   }
   if (path === "/transparencia") return "Transparência";
-  if (path === "/meus-dependentes") return "Meus dependentes";
   if (path === "/privacidade") return "Política de privacidade";
   if (path === "/privacidade/menores") return "Privacidade — menores";
   if (path === "/privacidade/solicitacoes") return "Direitos LGPD";

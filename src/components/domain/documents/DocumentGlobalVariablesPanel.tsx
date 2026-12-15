@@ -9,7 +9,7 @@ import { FormStageField } from "@/components/forms/FormStageField";
 import { MusicLoader } from "@/components/MusicLoader";
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { can, RESOURCES } from "@/core/auth/permissions";
+import { can } from "@/core/auth/permissions";
 import {
   createDocumentGlobalVariable,
   deleteDocumentGlobalVariable,
@@ -37,9 +37,9 @@ type VariableFormValues = z.infer<typeof variableSchema>;
 
 export function DocumentGlobalVariablesPanel() {
   const { roles, permissions } = useAuth();
-  const canCreate = can(roles, RESOURCES.DOCUMENT_TEMPLATES, "create", permissions);
-  const canUpdate = can(roles, RESOURCES.DOCUMENT_TEMPLATES, "update", permissions);
-  const canDelete = can(roles, RESOURCES.DOCUMENT_TEMPLATES, "delete", permissions);
+  const canCreate = can(roles, "document_templates", "create", permissions);
+  const canUpdate = can(roles, "document_templates", "update", permissions);
+  const canDelete = can(roles, "document_templates", "delete", permissions);
 
   const [rows, setRows] = useState<DocumentGlobalVariable[]>([]);
   const [search, setSearch] = useState("");

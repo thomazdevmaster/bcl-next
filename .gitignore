@@ -26,6 +26,11 @@ pnpm-workspace.yaml
 .DS_Store
 *.pem
 
+# dumps / backups locais — nunca versionar
+*.dump
+backup*.dump
+backup_completo.dump
+
 # debug
 npm-debug.log*
 yarn-debug.log*

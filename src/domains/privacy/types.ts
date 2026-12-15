@@ -79,11 +79,3 @@ export interface LegalAcceptance {
   acceptedAt: string;
   channel: string;
 }
-
-export interface GuardianDependent {
-  personId: number;
-  displayName?: string | null;
-  birthDate?: string | null;
-  relationship?: string | null;
-  consents?: ConsentRecord[];
-}

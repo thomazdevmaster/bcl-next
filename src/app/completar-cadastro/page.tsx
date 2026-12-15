@@ -89,16 +89,12 @@ export default function CompletarCadastroPage() {
   const onSubmit = async (values: GoogleCompletionFormValues) => {
     setError(null);
     try {
+      await recordSignupLegalAcceptances();
       const updated = await apiFetch<SessionUser>("/auth/me", {
         method: "PATCH",
         body: JSON.stringify(googleCompletionPayload(values)),
       });
       auth.updateProfile(updated);
-      try {
-        await recordSignupLegalAcceptances();
-      } catch {
-        // Aceite pode ser registrado depois; não bloqueia conclusão do cadastro.
-      }
       router.replace(postLoginRoute(updated));
     } catch (caught) {
       setError(userFacingError(caught));
