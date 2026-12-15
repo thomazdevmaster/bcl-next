@@ -84,6 +84,8 @@ const RESOURCE_WORKSPACE_GROUP: Record<
 > = {
   associates: "secretaria",
   documents: "secretaria",
+  document_templates: "secretaria",
+  privacy: "secretaria",
   polls: "secretaria",
   media: "secretaria",
   internal_agenda: "secretaria",

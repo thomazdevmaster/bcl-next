@@ -34,6 +34,7 @@ describe("menu público", () => {
       "/",
       "/agenda",
       "/blog",
+      "/transparencia",
       "/sobre",
       "/historia",
     ]);
@@ -110,6 +111,9 @@ describe("Associados navigation", () => {
     expect(gestaoHrefs).not.toContain("/score_playground");
     const myArea = groups.find((group) => group.id === "logged");
     expect(myArea?.items.map((item) => item.href)).toContain("/minhas-pendencias");
+    expect(myArea?.items.map((item) => item.href)).not.toContain(
+      "/meus-dependentes",
+    );
   });
 
   it("showsSecretariaSectionInFixedOrder", () => {

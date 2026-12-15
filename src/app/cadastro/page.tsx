@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
+import { LegalAcceptanceCheckboxes } from "@/components/auth/LegalAcceptanceCheckboxes";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { MusicLoader } from "@/components/MusicLoader";
@@ -13,8 +14,16 @@ import { FormStageField, type FormStageFieldProps } from "@/components/forms/For
 import { postLoginRoute } from "@/core/auth/postLoginRoute";
 import { useAuth } from "@/contexts/AuthContext";
 import { splitPersonFullName } from "@/domains/people/personName";
-import type { SignupFormValues } from "@/domains/users/schemas/signup.schema";
-import { signupSchema } from "@/domains/users/schemas/signup.schema";
+import { loadSignupLegalPolicies } from "@/domains/privacy/legalAcceptanceFlow";
+import {
+  emptyLegalAcceptanceValues,
+  FALLBACK_SIGNUP_LEGAL_CODES,
+} from "@/domains/privacy/schemas/legalAcceptance.schema";
+import type { PublicLegalAcceptancePolicy } from "@/domains/privacy/types";
+import {
+  buildSignupSchema,
+  type SignupFormValues,
+} from "@/domains/users/schemas/signup.schema";
 import { apiFetch } from "@/lib/api";
 import { sealPassword } from "@/lib/passwordCipher";
 import { userFacingError } from "@/lib/userMessages";
@@ -35,6 +44,7 @@ const SIGNUP_INITIAL_VALUES: SignupFormValues = {
   username: "",
   password: "",
   confirmPassword: "",
+  ...emptyLegalAcceptanceValues(FALLBACK_SIGNUP_LEGAL_CODES),
 };
 
 function formatPhoneNumber(value: string): string {
@@ -187,25 +197,150 @@ function RegistrationSuccess({ message }: { message: string }) {
   );
 }
 
-export default function CadastroPage() {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const headingRef = useRef<HTMLDivElement>(null);
-  const signupOptionsRef = useRef<HTMLDivElement>(null);
-  const auth = useAuth();
-  const router = useRouter();
+type CadastroEmailSignupFormProps = {
+  legalCodes: readonly string[];
+  signupPolicies: PublicLegalAcceptancePolicy[];
+  policiesLoading: boolean;
+  onSuccess: (message: string) => void;
+  googlePicture: string | null;
+};
+
+function CadastroEmailSignupForm({
+  legalCodes,
+  signupPolicies,
+  policiesLoading,
+  onSuccess,
+  googlePicture,
+}: CadastroEmailSignupFormProps) {
+  const signupSchema = useMemo(
+    () => buildSignupSchema(legalCodes),
+    [legalCodes],
+  );
   const form = useForm<SignupFormValues>({
-    defaultValues: SIGNUP_INITIAL_VALUES,
+    defaultValues: {
+      ...SIGNUP_INITIAL_VALUES,
+      ...emptyLegalAcceptanceValues(legalCodes),
+    },
     resolver: zodResolver(signupSchema),
     mode: "onChange",
     shouldUnregister: false,
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const busy = saving || form.formState.isSubmitting;
+
+  const onSubmit = async (values: SignupFormValues) => {
+    setError(null);
+    setSaving(true);
+    try {
+      const sealed = await sealPassword(values.password);
+      const { firstName, lastName } = splitPersonFullName(values.fullName);
+      const response = await apiFetch<{ message: string }>("/auth/signup", {
+        method: "POST",
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email: values.email,
+          phone: values.phone,
+          birthDate: values.birthDate,
+          username: values.username,
+          password: sealed,
+          legalAcceptances: values.legalAcceptances,
+          acceptTerms: Boolean(values.legalAcceptances?.["DOC-03"]),
+          acceptPrivacy: Boolean(values.legalAcceptances?.["DOC-01"]),
+        }),
+      });
+      onSuccess(response.message);
+    } catch (caught) {
+      setError(userFacingError(caught));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <FormProvider {...form}>
+      <form className="mt-6 space-y-6" onSubmit={form.handleSubmit(onSubmit)} noValidate>
+        <div className="space-y-1">
+          {STAGES.map((stage, index) => (
+            <FormStageBlock
+              key={stage.title}
+              id={`form-stage-${index}`}
+              number={index + 1}
+              title={stage.title}
+              description={stage.description}
+              surface="plain"
+            >
+              <div className="grid grid-cols-1 gap-x-4 gap-y-6 pt-2 sm:grid-cols-2">
+                {stage.fields.map((field) => (
+                  <FormStageField<SignupFormValues>
+                    key={field.name}
+                    {...field}
+                    onEdit={() => setError(null)}
+                  />
+                ))}
+              </div>
+            </FormStageBlock>
+          ))}
+        </div>
+        <LegalAcceptanceCheckboxes policies={signupPolicies} loading={policiesLoading} />
+        <FormFeedback error={error} notice={notice} picture={googlePicture} />
+        <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="m-0 text-xs leading-5 text-[var(--muted)]">
+            Os campos com * são obrigatórios. Menores de idade devem fazer o cadastro pela secretaria.
+          </p>
+          <button
+            type="submit"
+            className="btn-primary min-h-11 w-full px-5 sm:w-auto"
+            disabled={busy || policiesLoading}
+          >
+            {busy ? "Enviando…" : "Enviar cadastro"}
+          </button>
+        </div>
+      </form>
+    </FormProvider>
+  );
+}
+
+export default function CadastroPage() {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const signupOptionsRef = useRef<HTMLDivElement>(null);
+  const auth = useAuth();
+  const router = useRouter();
+  const [signupPolicies, setSignupPolicies] = useState<PublicLegalAcceptancePolicy[]>(
+    [],
+  );
+  const [policiesLoading, setPoliciesLoading] = useState(true);
+  const legalCodes = useMemo(
+    () =>
+      signupPolicies.length > 0
+        ? signupPolicies.map((policy) => policy.code)
+        : [...FALLBACK_SIGNUP_LEGAL_CODES],
+    [signupPolicies],
+  );
+  const formKey = legalCodes.join("|");
+
+  useEffect(() => {
+    let active = true;
+    void loadSignupLegalPolicies()
+      .then((rows) => {
+        if (!active) return;
+        setSignupPolicies(rows);
+      })
+      .finally(() => {
+        if (active) setPoliciesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const [message, setMessage] = useState<string | null>(null);
+  const [googleError, setGoogleError] = useState<string | null>(null);
   const [googlePicture] = useState<string | null>(null);
   const googleBusy = auth.googleSignInPending;
-  const busy = saving || form.formState.isSubmitting || googleBusy;
+  const busy = googleBusy;
 
   useEffect(() => {
     if (!Element.prototype.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -242,36 +377,12 @@ export default function CadastroPage() {
   }, []);
 
   const onGoogleCredential = async (credential: string) => {
-    setError(null);
-    setNotice(null);
+    setGoogleError(null);
     try {
       const session = await auth.loginWithGoogle(credential, true);
       router.push(postLoginRoute(session));
     } catch (caught) {
-      setError(userFacingError(caught));
-    }
-  };
-
-  const onSubmit = async (values: SignupFormValues) => {
-    setError(null);
-    try {
-      const sealed = await sealPassword(values.password);
-      const { firstName, lastName } = splitPersonFullName(values.fullName);
-      const response = await apiFetch<{ message: string }>("/auth/signup", {
-        method: "POST",
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          email: values.email,
-          phone: values.phone,
-          birthDate: values.birthDate,
-          username: values.username,
-          password: sealed,
-        }),
-      });
-      setMessage(response.message);
-    } catch (caught) {
-      setError(userFacingError(caught));
+      setGoogleError(userFacingError(caught));
     }
   };
 
@@ -292,6 +403,11 @@ export default function CadastroPage() {
           <>
             <div ref={signupOptionsRef}>
               <div className="mt-8 lg:mt-6">
+                {googleError ? (
+                  <p className="mb-3 text-sm text-[var(--destructive)]" role="alert">
+                    {googleError}
+                  </p>
+                ) : null}
                 <GoogleSignInButton
                   text="continue_with"
                   onCredential={(credential) => void onGoogleCredential(credential)}
@@ -306,46 +422,19 @@ export default function CadastroPage() {
                 ou
                 <span className="h-px flex-1 bg-[var(--border)]" />
               </div>
-              <FormProvider {...form}>
-                <form className="mt-6 space-y-6" onSubmit={form.handleSubmit(onSubmit)} noValidate>
-                <div className="space-y-1">
-                  {STAGES.map((stage, index) => (
-                    <FormStageBlock
-                      key={stage.title}
-                      id={`form-stage-${index}`}
-                      number={index + 1}
-                      title={stage.title}
-                      description={stage.description}
-                      surface="plain"
-                    >
-                      <div className="grid grid-cols-1 gap-x-4 gap-y-6 pt-2 sm:grid-cols-2">
-                        {stage.fields.map((field) => (
-                          <FormStageField<SignupFormValues> key={field.name} {...field} onEdit={() => setError(null)} />
-                        ))}
-                      </div>
-                    </FormStageBlock>
-                  ))}
-                </div>
-                <FormFeedback error={error} notice={notice} picture={googlePicture} />
-                <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="m-0 text-xs leading-5 text-[var(--muted)]">
-                    Os campos com * são obrigatórios. Menores de idade devem fazer o cadastro pela secretaria.
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="btn-primary inline-flex min-h-12 w-full items-center justify-center rounded-xl px-5 text-sm font-semibold transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 sm:w-auto"
-                  >
-                    {busy ? <MusicLoader compact label="Enviando…" /> : "Enviar cadastro"}
-                  </button>
-                </div>
-                <div className="flex justify-center">
-                  <Link href="/login" className="inline-flex min-h-11 items-center justify-center text-sm">
-                    Já tenho conta
-                  </Link>
-                </div>
-                </form>
-              </FormProvider>
+              <CadastroEmailSignupForm
+                key={formKey}
+                legalCodes={legalCodes}
+                signupPolicies={signupPolicies}
+                policiesLoading={policiesLoading}
+                onSuccess={setMessage}
+                googlePicture={googlePicture}
+              />
+              <div className="mt-4 flex justify-center">
+                <Link href="/login" className="inline-flex min-h-11 items-center justify-center text-sm">
+                  Já tenho conta
+                </Link>
+              </div>
             </div>
           </>
         )}

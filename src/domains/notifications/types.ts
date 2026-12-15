@@ -18,6 +18,7 @@ export const NOTIFICATION_TYPES = [
   "registration_expiring",
   "registration_expired",
   "registration_inactive",
+  "privacy_request_received",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -43,6 +44,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   registration_expiring: "Cadastro",
   registration_expired: "Cadastro",
   registration_inactive: "Cadastro",
+  privacy_request_received: "LGPD",
 };
 
 export function notificationTypeLabel(

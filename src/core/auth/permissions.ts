@@ -18,6 +18,8 @@ export const RESOURCES = [
   "homepage",
   "blogpage",
   "documents",
+  "document_templates",
+  "privacy",
   "polls",
   "internal_agenda",
 ] as const;
@@ -37,6 +39,7 @@ export const ACTIONS = [
   "manage_roles",
   "assign_admin",
   "manage_links",
+  "publish",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -53,6 +56,8 @@ export type CrudResource = Exclude<
   | "games_catalog"
   | "notifications"
   | "documents"
+  | "document_templates"
+  | "privacy"
   | "polls"
   | "internal_agenda"
 >;
@@ -72,6 +77,7 @@ export const ACTION_LABEL: Record<Action, string> = {
   manage_roles: "Gerir papéis",
   assign_admin: "Atribuir administrador",
   manage_links: "Gerir links",
+  publish: "Publicar",
 };
 
 const FULL_CRUD: Action[] = ["read", "create", "update", "delete"];
@@ -122,6 +128,8 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     notifications: ["read", "create"],
     media: ["read"],
     documents: FULL_CRUD,
+    document_templates: [...FULL_CRUD, "publish"],
+    privacy: FULL_CRUD,
     polls: FULL_CRUD,
     internal_agenda: FULL_CRUD,
   },
@@ -139,6 +147,8 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     board: FULL_CRUD,
     users: FULL_CRUD,
     documents: FULL_CRUD,
+    document_templates: [...FULL_CRUD, "publish"],
+    privacy: FULL_CRUD,
     internal_agenda: ["read", "update"],
   },
   /**
@@ -162,6 +172,8 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     homepage: ["read", "update"],
     blogpage: ["read", "update"],
     documents: FULL_CRUD,
+    document_templates: [...FULL_CRUD, "publish"],
+    privacy: FULL_CRUD,
     polls: FULL_CRUD,
     internal_agenda: FULL_CRUD,
   },
@@ -194,7 +206,11 @@ export function can(
   if (permissions != null) {
     if (permissions.includes(key)) return true;
     // Recurso novo: matriz local até a API devolver as chaves (ex.: migração V32 pendente).
-    if (resource === "documents") {
+    if (
+      resource === "documents" ||
+      resource === "document_templates" ||
+      resource === "privacy"
+    ) {
       return roleMatrixAllows(roles, resource, action);
     }
     return false;

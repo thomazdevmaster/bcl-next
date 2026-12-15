@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import { LegalAcceptanceCheckboxes } from "@/components/auth/LegalAcceptanceCheckboxes";
 import { GoogleProfileAddressFields } from "@/components/auth/GoogleProfileAddressFields";
 import { FormStageActions } from "@/components/forms/FormStageActions";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
@@ -14,9 +15,18 @@ import { UserAvatar } from "@/components/auth/UserAvatar";
 import { useAuth, type SessionUser } from "@/contexts/AuthContext";
 import { postLoginRoute } from "@/core/auth/postLoginRoute";
 import {
+  loadSignupLegalPolicies,
+  recordSignupLegalAcceptances,
+} from "@/domains/privacy/legalAcceptanceFlow";
+import {
+  emptyLegalAcceptanceValues,
+  FALLBACK_SIGNUP_LEGAL_CODES,
+} from "@/domains/privacy/schemas/legalAcceptance.schema";
+import type { PublicLegalAcceptancePolicy } from "@/domains/privacy/types";
+import {
+  buildGoogleCompletionSchema,
   GOOGLE_COMPLETION_DEFAULTS,
   googleCompletionPayload,
-  googleCompletionSchema,
   type GoogleCompletionFormValues,
 } from "@/domains/users/schemas/google-completion.schema";
 import { apiFetch } from "@/lib/api";
@@ -30,12 +40,42 @@ export default function CompletarCadastroPage() {
   const exitStarted = useRef(false);
   const backTrapInstalled = useRef(false);
   const [error, setError] = useState<string | null>(null);
+  const [signupPolicies, setSignupPolicies] = useState<PublicLegalAcceptancePolicy[]>(
+    [],
+  );
+  const [policiesLoading, setPoliciesLoading] = useState(true);
+  const legalCodes = useMemo(
+    () =>
+      signupPolicies.length > 0
+        ? signupPolicies.map((policy) => policy.code)
+        : [...FALLBACK_SIGNUP_LEGAL_CODES],
+    [signupPolicies],
+  );
+  const googleCompletionSchema = useMemo(
+    () => buildGoogleCompletionSchema(legalCodes),
+    [legalCodes],
+  );
   const form = useForm<GoogleCompletionFormValues>({
     defaultValues: GOOGLE_COMPLETION_DEFAULTS,
     resolver: zodResolver(googleCompletionSchema),
     mode: "onChange",
   });
   const { reset } = form;
+
+  useEffect(() => {
+    let active = true;
+    void loadSignupLegalPolicies()
+      .then((rows) => {
+        if (!active) return;
+        setSignupPolicies(rows);
+      })
+      .finally(() => {
+        if (active) setPoliciesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!auth.isHydrated) return;
@@ -53,10 +93,11 @@ export default function CompletarCadastroPage() {
         : "";
     reset({
       ...GOOGLE_COMPLETION_DEFAULTS,
+      ...emptyLegalAcceptanceValues(legalCodes),
       username: auth.user.username ?? "",
       phone,
     });
-  }, [auth.isHydrated, auth.isLoggedIn, auth.user, reset, router]);
+  }, [auth.isHydrated, auth.isLoggedIn, auth.user, legalCodes, reset, router]);
 
   const exitToLogin = useCallback(async () => {
     if (exitStarted.current) return;
@@ -87,6 +128,7 @@ export default function CompletarCadastroPage() {
   const onSubmit = async (values: GoogleCompletionFormValues) => {
     setError(null);
     try {
+      await recordSignupLegalAcceptances(signupPolicies);
       const updated = await apiFetch<SessionUser>("/auth/me", {
         method: "PATCH",
         body: JSON.stringify(googleCompletionPayload(values)),
@@ -177,6 +219,11 @@ export default function CompletarCadastroPage() {
           >
             <GoogleProfileAddressFields />
           </FormStageBlock>
+
+          <LegalAcceptanceCheckboxes
+            policies={signupPolicies}
+            loading={policiesLoading}
+          />
 
           {error ? (
             <p

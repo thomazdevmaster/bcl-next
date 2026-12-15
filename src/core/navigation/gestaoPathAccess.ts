@@ -53,6 +53,36 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
     return { kind: "deny", resource: "media", action: "read" };
   }
 
+  if (
+    path === "/gestao/secretaria/documentos/novo" ||
+    path === "/gestao/secretaria/documentos/gerar"
+  ) {
+    return { kind: "deny", resource: "documents", action: "create" };
+  }
+
+  if (
+    path === "/gestao/secretaria/documentos/templates/novo" ||
+    path === "/gestao/secretaria/documentos/cabecalhos/novo" ||
+    path === "/gestao/secretaria/documentos/rodapes/novo"
+  ) {
+    return { kind: "deny", resource: "document_templates", action: "create" };
+  }
+
+  if (
+    /^\/gestao\/secretaria\/documentos\/templates\/\d+$/.test(path) ||
+    /^\/gestao\/secretaria\/documentos\/cabecalhos\/\d+$/.test(path) ||
+    /^\/gestao\/secretaria\/documentos\/rodapes\/\d+$/.test(path)
+  ) {
+    return { kind: "deny", resource: "document_templates", action: "update" };
+  }
+
+  if (
+    /^\/gestao\/secretaria\/documentos\/\d+\/editar$/.test(path) ||
+    /^\/gestao\/secretaria\/documentos\/\d+\/editar-template$/.test(path)
+  ) {
+    return { kind: "deny", resource: "documents", action: "update" };
+  }
+
   if (matchesGestaoSubpath(path, "/gestao/blog")) {
     return { kind: "deny", resource: "blogpage", action: "read" };
   }

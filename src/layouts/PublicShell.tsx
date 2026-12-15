@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useState, type ReactNode } from 'react';
+import { LegalFooterLinks } from '@/components/public/LegalFooterLinks';
 import { PUBLIC_NAV } from '@/core/navigation/menus';
 
 export function PublicShell({ children }: { children: ReactNode }) {
@@ -144,23 +145,26 @@ export function PublicShell({ children }: { children: ReactNode }) {
             <p className="font-semibold text-[var(--foreground)]">Banda Carmelitana Luminarense</p>
             <p className="mt-2 max-w-sm">Portal público · Luminárias, Minas Gerais</p>
           </div>
-          <nav className="grid grid-cols-2 gap-x-6 gap-y-1 sm:flex sm:flex-wrap" aria-label="Links do portal">
-            {PUBLIC_NAV.map((item) => (
+          <div className="space-y-4">
+            <nav className="grid grid-cols-2 gap-x-6 gap-y-1 sm:flex sm:flex-wrap" aria-label="Links do portal">
+              {PUBLIC_NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="inline-flex min-h-11 items-center text-[var(--muted)] no-underline hover:text-[var(--foreground)]"
+                >
+                  {item.label}
+                </Link>
+              ))}
               <Link
-                key={item.href}
-                href={item.href}
-                className="inline-flex min-h-11 items-center text-[var(--muted)] no-underline hover:text-[var(--foreground)]"
+                href="/login"
+                className="inline-flex min-h-11 items-center font-medium text-[var(--color-brand-strong)] no-underline"
               >
-                {item.label}
+                Entrar
               </Link>
-            ))}
-            <Link
-              href="/login"
-              className="inline-flex min-h-11 items-center font-medium text-[var(--color-brand-strong)] no-underline"
-            >
-              Entrar
-            </Link>
-          </nav>
+            </nav>
+            <LegalFooterLinks />
+          </div>
         </div>
       </footer>
     </div>

@@ -33,6 +33,7 @@ import { userFacingError } from "@/lib/userMessages";
 
 import { DocumentPdfCanvasPreview } from "./DocumentPdfCanvasPreview";
 import { DocumentRecipientsPanel } from "./DocumentRecipientsPanel";
+import { DocumentVersionHistoryPanel } from "./DocumentVersionHistoryPanel";
 
 function DocumentViewerMetadata({
   record,
@@ -460,6 +461,12 @@ export function DocumentViewerDialog({
               Baixar arquivo
             </button>
           </div>
+        ) : null}
+        {activeRecord ? (
+          <DocumentVersionHistoryPanel
+            documentId={activeRecord.id}
+            currentVersionCode={activeRecord.currentVersionCode}
+          />
         ) : null}
         {activeRecord ? (
           <DocumentViewerMetadata

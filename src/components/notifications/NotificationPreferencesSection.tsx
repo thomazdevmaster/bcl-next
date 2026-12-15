@@ -45,12 +45,14 @@ const NOTIFICATION_MODULES: Record<NotificationType, string> = {
   registration_expiring: "Conta",
   registration_expired: "Conta",
   registration_inactive: "Conta",
+  privacy_request_received: "Secretaria",
 };
 
 type PreferenceVisibility =
   | "account"
   | "users:approve"
   | "associates:update"
+  | "privacy:read"
   | "admin"
   | "required";
 
@@ -77,6 +79,7 @@ const NOTIFICATION_PREFERENCE_VISIBILITY: Record<
   registration_expiring: "account",
   registration_expired: "account",
   registration_inactive: "account",
+  privacy_request_received: "privacy:read",
 };
 
 function defaults(): Values {
@@ -110,12 +113,14 @@ export function NotificationPreferencesSection() {
     "update",
     auth.permissions,
   );
+  const canReadPrivacy = can(auth.roles, "privacy", "read", auth.permissions);
   const visibleTypes = NOTIFICATION_TYPES.filter((type) => {
     const visibility = NOTIFICATION_PREFERENCE_VISIBILITY[type];
     if (visibility === "required") return false;
     if (isAdmin) return true;
     if (visibility === "users:approve") return canApproveUsers;
     if (visibility === "associates:update") return canUpdateAssociates;
+    if (visibility === "privacy:read") return canReadPrivacy;
     return visibility === "account";
   });
   const [values, setValues] = useState<Values | null>(null);

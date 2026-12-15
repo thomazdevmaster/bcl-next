@@ -48,6 +48,37 @@ describe("gestaoPathAccess associates", () => {
     ).toBe(false);
   });
 
+  it("gatesDocumentCreateAndEditRoutesOnWritePermissions", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/documentos/novo", [
+        "secretario",
+      ]).allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/documentos/novo", ["aluno"], [
+        "documents:read",
+      ]).allowed,
+    ).toBe(false);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/documentos/42/editar", [
+        "secretario",
+      ]).allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess(
+        "/gestao/secretaria/documentos/templates/novo",
+        ["secretario"],
+      ).allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess(
+        "/gestao/secretaria/documentos/templates/3",
+        ["aluno"],
+        ["document_templates:read"],
+      ).allowed,
+    ).toBe(false);
+  });
+
   it("allowsInternalAgendaForSecretario", () => {
     expect(
       resolveGestaoPathAccess("/gestao/secretaria/agenda-interna", [

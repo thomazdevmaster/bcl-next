@@ -10,6 +10,9 @@ import type {
   DocumentRecipientsResponse,
   DocumentRecord,
   DocumentStatus,
+  DocumentVersionRecord,
+  DocumentVisibility,
+  PublicTransparencyDocument,
 } from "./types";
 
 export type DocumentListFilters = {
@@ -18,6 +21,7 @@ export type DocumentListFilters = {
   from?: string;
   to?: string;
   internalAgendaItemId?: number | null;
+  visibility?: DocumentVisibility | null;
 };
 
 function filtersQuery(filters: DocumentListFilters): string {
@@ -36,6 +40,9 @@ function filtersQuery(filters: DocumentListFilters): string {
   }
   if (filters.internalAgendaItemId) {
     params.set("internalAgendaItemId", String(filters.internalAgendaItemId));
+  }
+  if (filters.visibility) {
+    params.set("visibility", filters.visibility);
   }
   const query = params.toString();
   return query ? `?${query}` : "";
@@ -77,6 +84,24 @@ export function listDocuments(
 
 export function getDocument(id: number): Promise<DocumentRecord> {
   return apiFetch<DocumentRecord>(`/documents/${id}`);
+}
+
+export function patchDocumentPublicationFields(
+  id: number,
+  patch: {
+    visibility?: DocumentVisibility;
+    documentCode?: string;
+    title?: string;
+  },
+): Promise<DocumentRecord> {
+  const body: Record<string, string> = {};
+  if (patch.visibility) body.visibility = patch.visibility;
+  if (patch.documentCode?.trim()) body.documentCode = patch.documentCode.trim();
+  if (patch.title?.trim()) body.title = patch.title.trim();
+  return apiFetch<DocumentRecord>(`/documents/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
 }
 
 export function listDocumentRecipients(
@@ -292,6 +317,108 @@ export async function uploadDocumentsBatch(
     throw new ApiError(failureMessage(undefined, text), response.status);
   }
   return (await response.json()) as DocumentRecord[];
+}
+
+export type DocumentFromTemplatePayload = {
+  templateId?: number;
+  templateVersionId?: number;
+  title: string;
+  categoryId?: number;
+  documentCode?: string;
+  visibility?: DocumentVisibility;
+  description?: string;
+  notes?: string;
+  referenceYear?: number;
+  effectiveFrom?: string;
+  effectiveUntil?: string;
+  internalAgendaItemId?: number;
+  bodyHtml?: string;
+  formValues?: Record<string, unknown>;
+  context?: Record<string, unknown>;
+};
+
+export function createDocumentFromTemplate(
+  payload: DocumentFromTemplatePayload,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>("/documents/from-template", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export type DocumentGenerationContext = {
+  documentId: number;
+  templateId: number;
+  templateVersionId?: number | null;
+  title: string;
+  categoryId: number;
+  visibility: DocumentVisibility;
+  documentCode?: string | null;
+  referenceYear?: number | null;
+  bodyHtml?: string | null;
+  /** Corpo já interpolado; na regeneração não reaplica variáveis do template. */
+  bodyHtmlIsFinal?: boolean;
+  formValues?: Record<string, unknown> | null;
+};
+
+export function getDocumentGenerationContext(
+  documentId: number,
+): Promise<DocumentGenerationContext> {
+  return apiFetch<DocumentGenerationContext>(
+    `/documents/${documentId}/generation-context`,
+  );
+}
+
+export type RegenerateDocumentFromTemplatePayload = Omit<
+  DocumentFromTemplatePayload,
+  "templateId"
+> & {
+  bump?: "major" | "minor" | "patch";
+  changeReason?: string;
+};
+
+export function regenerateDocumentFromTemplate(
+  documentId: number,
+  payload: RegenerateDocumentFromTemplatePayload,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(
+    `/documents/${documentId}/regenerate-from-template`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function listDocumentVersions(
+  documentId: number,
+): Promise<DocumentVersionRecord[]> {
+  return apiFetch<DocumentVersionRecord[]>(`/documents/${documentId}/versions`);
+}
+
+export function listPublicTransparencyDocuments(filters?: {
+  referenceYear?: number;
+  categorySlug?: string;
+}): Promise<PublicTransparencyDocument[]> {
+  const params = new URLSearchParams();
+  if (filters?.referenceYear) {
+    params.set("referenceYear", String(filters.referenceYear));
+  }
+  if (filters?.categorySlug?.trim()) {
+    params.set("categorySlug", filters.categorySlug.trim());
+  }
+  const query = params.toString();
+  return apiFetch<PublicTransparencyDocument[]>(
+    `/public/transparency/documents${query ? `?${query}` : ""}`,
+  );
+}
+
+export function listPublicLegalDocuments(
+  code: string,
+): Promise<PublicTransparencyDocument[]> {
+  return apiFetch<PublicTransparencyDocument[]>(
+    `/public/legal/${encodeURIComponent(code)}`,
+  );
 }
 
 export async function replaceDocumentFile(

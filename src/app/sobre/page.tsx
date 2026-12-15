@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Playfair_Display } from 'next/font/google';
+import { SobreInteractiveMap } from '@/components/public/SobreInteractiveMap';
 import { SobreAssociadosDialog } from '@/components/public/SobreAssociadosDialog';
 import { SobreBoardSection } from '@/components/public/SobreBoardSection';
 import { buildShareMetadata } from '@/lib/shareMetadata';
@@ -519,18 +520,15 @@ export default async function SobrePage() {
               </ul>
             </div>
 
-            <div className="w-full shrink-0 lg:w-64 xl:w-72">
-              <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/15 shadow-lg sm:aspect-[16/9] lg:aspect-[4/3]">
-                <iframe
-                  title="Mapa da sede da Banda Carmelitana Luminarense"
-                  src={MAP_EMBED_URL}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  className="absolute inset-0 h-full w-full border-0"
-                  allowFullScreen
-                />
-              </div>
-            </div>
+            <SobreInteractiveMap
+              embedUrl={MAP_EMBED_URL}
+              addressLines={[
+                ADDRESS.street,
+                ADDRESS.district,
+                ADDRESS.city,
+                ADDRESS.zip,
+              ]}
+            />
           </div>
         </div>
       </section>

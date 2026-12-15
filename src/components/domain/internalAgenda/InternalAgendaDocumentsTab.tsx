@@ -1,19 +1,19 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { DocumentFormDialog } from "@/components/domain/documents/DocumentFormDialog";
 import { DocumentPublishDialog } from "@/components/domain/documents/DocumentPublishDialog";
 import { DocumentRowActions } from "@/components/domain/documents/DocumentRowActions";
 import { DocumentViewerDialog } from "@/components/domain/documents/DocumentViewerDialog";
 import { MusicLoader } from "@/components/MusicLoader";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
-import { deleteDocument, listDocumentCategories, listDocuments } from "@/domains/documents/api";
+import { deleteDocument, listDocuments } from "@/domains/documents/api";
 import { updateInternalAgendaItem } from "@/domains/internalAgenda/api";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
 import {
   DOCUMENT_STATUS_LABEL,
-  type DocumentCategory,
   type DocumentRecord,
 } from "@/domains/documents/types";
 import {
@@ -63,29 +63,15 @@ export function InternalAgendaDocumentsTab({
   onDocumentsChange,
   onItemUpdated,
 }: Props) {
-  const [categories, setCategories] = useState<DocumentCategory[]>([]);
+  const router = useRouter();
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editing, setEditing] = useState<DocumentRecord | null>(null);
   const [viewing, setViewing] = useState<DocumentRecord | null>(null);
   const [publishing, setPublishing] = useState<DocumentRecord | null>(null);
   const [deleting, setDeleting] = useState<DocumentRecord | null>(null);
   const [deletePending, setDeletePending] = useState(false);
   const [skipBusy, setSkipBusy] = useState(false);
-
-  const categoryOptions = useMemo(
-    () =>
-      categories
-        .filter((row) => row.active)
-        .map((row) => ({
-          value: String(row.id),
-          label: row.name,
-          icon: "folder" as const,
-        })),
-    [categories],
-  );
 
   const defaultPublishAudience = useMemo((): PollEventAudienceFormValues => {
     return pollEventAudienceFromSnapshot(
@@ -99,11 +85,7 @@ export function InternalAgendaDocumentsTab({
     setLoading(true);
     setError(null);
     try {
-      const [cats, docs] = await Promise.all([
-        listDocumentCategories(),
-        listDocuments({ internalAgendaItemId: itemId }),
-      ]);
-      setCategories(cats);
+      const docs = await listDocuments({ internalAgendaItemId: itemId });
       setDocuments(docs);
     } catch (caught) {
       setError(
@@ -162,17 +144,17 @@ export function InternalAgendaDocumentsTab({
             label="Não enviar documentos"
             onChange={(checked) => void persistSkip(checked)}
           />
-          <button
-            type="button"
-            className="btn-primary min-h-11 px-4"
-            disabled={skipBusy || Boolean(item.documentsSkipped)}
-            onClick={() => {
-              setEditing(null);
-              setFormOpen(true);
-            }}
+          <Link
+            href={`/gestao/secretaria/documentos/novo?agendaItemId=${itemId}`}
+            className={`btn-primary inline-flex min-h-11 items-center px-4 ${
+              skipBusy || Boolean(item.documentsSkipped)
+                ? "pointer-events-none opacity-50"
+                : ""
+            }`}
+            aria-disabled={skipBusy || Boolean(item.documentsSkipped)}
           >
             Anexar documento
-          </button>
+          </Link>
         </>
       ) : null}
 
@@ -245,10 +227,11 @@ export function InternalAgendaDocumentsTab({
                           allowStatusOverride={allowStatusOverride}
                           deleteLabel="Remover"
                           onView={setViewing}
-                          onEdit={(row) => {
-                            setEditing(row);
-                            setFormOpen(true);
-                          }}
+                          onEdit={(row) =>
+                            router.push(
+                              `/gestao/secretaria/documentos/${row.id}/editar`,
+                            )
+                          }
                           onDelete={setDeleting}
                           onPublish={setPublishing}
                           onNotify={setPublishing}
@@ -282,25 +265,6 @@ export function InternalAgendaDocumentsTab({
         onCancel={onCancel}
         onSaveDraftClose={onSaveDraftClose}
         onAdvance={onAdvance}
-      />
-
-      <DocumentFormDialog
-        open={formOpen}
-        mode={editing ? "edit" : "create-single"}
-        editing={editing}
-        categoryOptions={categoryOptions}
-        attachFlow={editing ? undefined : "internalAgenda"}
-        defaultPublishAudience={defaultPublishAudience}
-        internalAgendaItemId={itemId}
-        allowStatusOverride={allowStatusOverride}
-        onClose={() => {
-          setFormOpen(false);
-          setEditing(null);
-        }}
-        onSaved={async () => {
-          await load();
-          await onDocumentsChange?.();
-        }}
       />
 
       {publishing ? (

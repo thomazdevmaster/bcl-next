@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { applyStructuredAddressToPayload } from "@/domains/people/structuredAddress";
 import { isValidCpf } from "@/domains/people/types";
+import { buildLegalAcceptancesSchema } from "@/domains/privacy/schemas/legalAcceptance.schema";
 
 const dateIsNotFuture = (value: string) => {
   if (!value) return false;
@@ -13,8 +14,7 @@ const brazilianStates = [
   "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 ] as const;
 
-export const googleCompletionSchema = z
-  .object({
+const googleCompletionBaseSchema = z.object({
     username: z
       .string()
       .trim()
@@ -44,8 +44,12 @@ export const googleCompletionSchema = z
     neighborhood: z.string().trim().min(1, "Informe o bairro."),
     city: z.string().trim().min(1, "Informe a cidade."),
     state: z.enum(brazilianStates, { error: "Selecione a UF." }),
-  })
-  .superRefine(({ birthDate, cpf, rg }, context) => {
+  });
+
+export function buildGoogleCompletionSchema(requiredLegalCodes: readonly string[]) {
+  return googleCompletionBaseSchema
+    .merge(buildLegalAcceptancesSchema(requiredLegalCodes))
+    .superRefine(({ birthDate, cpf, rg }, context) => {
     const parsed = z.iso.date().safeParse(birthDate);
     if (parsed.success) {
       const today = new Date();
@@ -79,6 +83,9 @@ export const googleCompletionSchema = z
       });
     }
   });
+}
+
+export const googleCompletionSchema = buildGoogleCompletionSchema(["DOC-03", "DOC-01"]);
 
 export type GoogleCompletionFormValues = z.infer<typeof googleCompletionSchema>;
 
@@ -110,4 +117,8 @@ export const GOOGLE_COMPLETION_DEFAULTS: GoogleCompletionFormValues = {
   neighborhood: "",
   city: "",
   state: "MG",
+  legalAcceptances: {
+    "DOC-03": false,
+    "DOC-01": false,
+  },
 };

@@ -1,17 +1,23 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
-import { EntityDialog } from "@/components/shared/EntityDialog";
+import { DestructiveAlert } from "@/components/shared/DestructiveAlert";
 import { IconSelect } from "@/components/shared/IconSelect";
 import type { IconSelectOption } from "@/components/shared/IconSelect";
+import { InfoCallout } from "@/components/shared/InfoCallout";
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
+import { MusicLoader } from "@/components/MusicLoader";
 import {
+  getDocument,
+  listDocumentCategories,
   publishDocument,
   replaceDocumentFile,
   saveDocument,
@@ -19,6 +25,7 @@ import {
   uploadDocument,
   uploadDocumentsBatch,
 } from "@/domains/documents/api";
+import { navigateBackOr } from "@/lib/navigateBack";
 import {
   pollEventAudienceDefaultValues,
   pollEventAudienceFromSnapshot,
@@ -47,6 +54,11 @@ import {
   parseOptionalAgendaItemId,
 } from "@/domains/internalAgenda/agendaLinkOptions";
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
+import {
+  PRIVACY_POLICIES_TAB_HREF,
+  type LegalPolicyAttach,
+  finalizeLegalPolicyDocumentLink,
+} from "@/domains/privacy/legalPolicyDocumentAttach";
 import { userFacingError } from "@/lib/userMessages";
 
 import {
@@ -58,7 +70,9 @@ export type DocumentFormMode = "create-single" | "create-batch" | "edit";
 
 type DocumentFormTab = "document" | "notification";
 
-function scrollEntityDialogToTop(start: HTMLElement | null) {
+const DOCUMENTS_LIST_HREF = "/gestao/secretaria/documentos?aba=documentos";
+
+function scrollFormToTop(start: HTMLElement | null) {
   let element = start?.parentElement ?? null;
   while (element) {
     const { overflowY } = window.getComputedStyle(element);
@@ -71,6 +85,7 @@ function scrollEntityDialogToTop(start: HTMLElement | null) {
     }
     element = element.parentElement;
   }
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 const documentFormTabs = [
@@ -138,33 +153,36 @@ const emptyMetadata: DocumentFormValues = {
   internalAgendaItemId: "",
 };
 
-export function DocumentFormDialog({
-  open,
+export function DocumentFormEditor({
   mode,
-  editing,
-  categoryOptions,
+  documentId,
   defaultCategoryId,
-  onClose,
-  onSaved,
   internalAgendaItemId,
   attachFlow,
+  legalPolicyAttach,
   defaultPublishAudience,
   allowStatusOverride = false,
+  returnHref,
 }: {
-  open: boolean;
   mode: DocumentFormMode;
-  editing: DocumentRecord | null;
-  categoryOptions: readonly IconSelectOption<string>[];
+  documentId?: number;
   defaultCategoryId?: string;
   internalAgendaItemId?: number;
-  attachFlow?: "internalAgenda";
+  attachFlow?: "internalAgenda" | "legalPolicy";
+  legalPolicyAttach?: LegalPolicyAttach;
   defaultPublishAudience?: PollEventAudienceFormValues;
   /** Admin: abre abas de composição mesmo fora de rascunho. */
   allowStatusOverride?: boolean;
-  onClose: () => void;
-  onSaved: () => void | Promise<void>;
+  returnHref?: string;
 }) {
+  const router = useRouter();
   const fileInputId = useId();
+  const [bootLoading, setBootLoading] = useState(true);
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [categoryOptions, setCategoryOptions] = useState<
+    IconSelectOption<string>[]
+  >([]);
+  const [editing, setEditing] = useState<DocumentRecord | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [batchItems, setBatchItems] = useState<BatchFileItem[]>([]);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -181,10 +199,24 @@ export function DocumentFormDialog({
   const isEdit = mode === "edit";
   const isInternalAgendaAttach =
     attachFlow === "internalAgenda" && !isEdit && !isBatch;
-  const showAgendaLinkSelect = !isInternalAgendaAttach;
+  const isLegalPolicyAttach =
+    attachFlow === "legalPolicy" &&
+    legalPolicyAttach != null &&
+    !isEdit &&
+    !isBatch;
+
+  const fallbackHref =
+    returnHref ??
+    (isLegalPolicyAttach
+      ? PRIVACY_POLICIES_TAB_HREF
+      : internalAgendaItemId != null
+        ? `/gestao/secretaria/agenda-interna/${internalAgendaItemId}`
+        : DOCUMENTS_LIST_HREF);
+  const showAgendaLinkSelect = !isInternalAgendaAttach && !isLegalPolicyAttach;
   const showComposeTabs =
     isInternalAgendaAttach ||
-    (!isBatch &&
+    (!isLegalPolicyAttach &&
+      !isBatch &&
       (!isEdit || editing?.status === "draft" || allowStatusOverride));
   const allowPublishInModal = !isEdit;
   const notificationTabSaveOnly = isInternalAgendaAttach || isEdit;
@@ -204,57 +236,103 @@ export function DocumentFormDialog({
   });
 
   useEffect(() => {
-    if (!open) return;
+    let cancelled = false;
+    setBootLoading(true);
+    setBootError(null);
     setFiles([]);
     setBatchItems([]);
     setFileError(null);
     setSubmitError(null);
     setActiveTab("document");
     setPendingRecords([]);
-    if (isEdit && editing) {
-      const metadata = {
-        title: editing.title,
-        categoryId: String(editing.categoryId),
-        description: editing.description ?? "",
-        notes: editing.notes ?? "",
-        internalAgendaItemId:
-          editing.internalAgendaItemId != null
-            ? String(editing.internalAgendaItemId)
-            : "",
-      };
-      form.reset(metadata);
-      publishForm.reset(
-        buildPublishDefaults(
-          editing,
-          metadata,
-          editing.title,
-          defaultPublishAudience,
-        ),
-      );
-      return;
-    }
-    const metadata = {
-      ...emptyMetadata,
-      categoryId: defaultCategoryId || categoryOptions[0]?.value || "",
+
+    void (async () => {
+      try {
+        const categories = await listDocumentCategories();
+        if (cancelled) return;
+        const options = categories
+          .filter((item) => item.active)
+          .map((item) => ({
+            value: String(item.id),
+            label: item.name,
+            icon: "folder",
+          }));
+        setCategoryOptions(options);
+
+        let record: DocumentRecord | null = null;
+        if (isEdit) {
+          if (documentId == null) {
+            throw new Error("Documento não informado.");
+          }
+          record = await getDocument(documentId);
+          if (cancelled) return;
+          setEditing(record);
+          const metadata = {
+            title: record.title,
+            categoryId: String(record.categoryId),
+            description: record.description ?? "",
+            notes: record.notes ?? "",
+            internalAgendaItemId:
+              record.internalAgendaItemId != null
+                ? String(record.internalAgendaItemId)
+                : "",
+          };
+          form.reset(metadata);
+          publishForm.reset(
+            buildPublishDefaults(
+              record,
+              metadata,
+              record.title,
+              defaultPublishAudience,
+            ),
+          );
+        } else {
+          setEditing(null);
+          const metadata = {
+            ...emptyMetadata,
+            title: legalPolicyAttach?.title?.trim() ?? "",
+            categoryId: defaultCategoryId || options[0]?.value || "",
+            internalAgendaItemId:
+              internalAgendaItemId != null ? String(internalAgendaItemId) : "",
+          };
+          form.reset(metadata);
+          publishForm.reset(
+            buildPublishDefaults(null, metadata, "", defaultPublishAudience),
+          );
+        }
+      } catch (caught) {
+        if (!cancelled) {
+          setBootError(
+            userFacingError(caught, "Não foi possível abrir o formulário."),
+          );
+        }
+      } finally {
+        if (!cancelled) setBootLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
     };
-    form.reset(metadata);
-    publishForm.reset(
-      buildPublishDefaults(null, metadata, "", defaultPublishAudience),
-    );
   }, [
-    open,
     mode,
-    editing,
+    documentId,
     isEdit,
     defaultCategoryId,
-    categoryOptions,
+    internalAgendaItemId,
+    legalPolicyAttach,
     defaultPublishAudience,
     form,
     publishForm,
   ]);
 
+  const linkLegalPolicyDocument = async (record: DocumentRecord) => {
+    if (!legalPolicyAttach) return;
+    await finalizeLegalPolicyDocumentLink(record.id, legalPolicyAttach);
+  };
+
   useEffect(() => {
-    if (!open || !showAgendaLinkSelect) return;
+    if (!showAgendaLinkSelect || bootLoading) return;
     let cancelled = false;
     void listInternalAgendaItems()
       .then((items) => {
@@ -266,7 +344,16 @@ export function DocumentFormDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, showAgendaLinkSelect]);
+  }, [showAgendaLinkSelect, bootLoading]);
+
+  const onClose = () => {
+    if (saving) return;
+    navigateBackOr(router, fallbackHref);
+  };
+
+  const onSaved = async () => {
+    router.replace(fallbackHref);
+  };
 
   const agendaLinkOptions = useMemo(
     () => internalAgendaLinkSelectOptions(agendaItems),
@@ -284,8 +371,9 @@ export function DocumentFormDialog({
     if (isEdit) return "Editar documento";
     if (isBatch) return "Envio em lote";
     if (isInternalAgendaAttach) return "Anexar documento";
+    if (isLegalPolicyAttach) return "Enviar documento para aceite legal";
     return "Novo documento";
-  }, [isEdit, isBatch, isInternalAgendaAttach]);
+  }, [isEdit, isBatch, isInternalAgendaAttach, isLegalPolicyAttach]);
 
   const dialogDescription = useMemo(() => {
     if (isEdit) {
@@ -300,8 +388,19 @@ export function DocumentFormDialog({
     if (isInternalAgendaAttach) {
       return "Informe os metadados, selecione um ou mais arquivos e avance para configurar a notificação.";
     }
+    if (isLegalPolicyAttach && legalPolicyAttach) {
+      return `O arquivo será vinculado à política ${legalPolicyAttach.code} como documento jurídico público. Depois, publique a versão em «Editar documento» para exigir reaceite.`;
+    }
     return "Preencha os dados, configure a notificação se quiser e escolha salvar como rascunho ou publicar.";
-  }, [isEdit, isBatch, isInternalAgendaAttach, editing?.status, allowStatusOverride]);
+  }, [
+    isEdit,
+    isBatch,
+    isInternalAgendaAttach,
+    isLegalPolicyAttach,
+    legalPolicyAttach,
+    editing?.status,
+    allowStatusOverride,
+  ]);
 
   const onPickFiles = (list: FileList | null) => {
     setFileError(null);
@@ -413,15 +512,15 @@ export function DocumentFormDialog({
         }
       } else {
         const file = files[0];
-        await uploadDocument(file, categoryId, {
+        const record = await uploadDocument(file, categoryId, {
           title: values.title.trim() || titleFromFilename(file.name),
           description: values.description,
           notes: values.notes,
           ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
         });
+        await linkLegalPolicyDocument(record);
       }
       await onSaved();
-      onClose();
     } catch (caught) {
       setSubmitError(
         userFacingError(caught, "Não foi possível salvar o documento."),
@@ -521,7 +620,6 @@ export function DocumentFormDialog({
         await publishDocument(target.id, payload);
       }
       await onSaved();
-      onClose();
     } catch (caught) {
       setSubmitError(
         userFacingError(caught, "Não foi possível salvar e publicar o documento."),
@@ -571,7 +669,6 @@ export function DocumentFormDialog({
         await updateDocumentDraftPublication(target.id, payload);
       }
       await onSaved();
-      onClose();
     } catch (caught) {
       setSubmitError(
         userFacingError(caught, "Não foi possível salvar a notificação."),
@@ -630,15 +727,15 @@ export function DocumentFormDialog({
   };
 
   useEffect(() => {
-    if (!open || !showComposeTabs || activeTab !== "notification") {
+    if (!showComposeTabs || activeTab !== "notification") {
       return;
     }
     const frame = window.requestAnimationFrame(() => {
-      scrollEntityDialogToTop(composeTabsRef.current);
+      scrollFormToTop(composeTabsRef.current);
       composeTabsRef.current?.scrollIntoView({ block: "start" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [open, showComposeTabs, activeTab]);
+  }, [showComposeTabs, activeTab]);
 
   const metadataBlock = (
     <>
@@ -828,19 +925,76 @@ export function DocumentFormDialog({
     </>
   );
 
+  if (bootLoading) {
+    return <MusicLoader label="Carregando formulário…" />;
+  }
+
+  if (bootError) {
+    return (
+      <section className="mx-auto w-full max-w-3xl space-y-4">
+        <p role="alert" className="text-sm text-[var(--destructive)]">
+          {bootError}
+        </p>
+        <Link
+          href={fallbackHref}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+        >
+          ← Voltar
+        </Link>
+      </section>
+    );
+  }
+
   return (
-    <EntityDialog
-      open={open}
-      title={dialogTitle}
-      description={dialogDescription}
-      size="lg"
-      placement="mobile-full"
-      confirmBeforeClose
-      onClose={onClose}
-    >
+    <section className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
+      <header className="space-y-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+        >
+          ← Voltar
+        </button>
+        <div>
+          {isLegalPolicyAttach ? (
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
+              Secretaria · Privacidade
+            </p>
+          ) : null}
+          <h1
+            className={`font-semibold text-[var(--foreground)] ${
+              isLegalPolicyAttach
+                ? "mt-1 text-3xl tracking-tight"
+                : "text-2xl"
+            }`}
+          >
+            {dialogTitle}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+            {dialogDescription}
+          </p>
+          {isLegalPolicyAttach && legalPolicyAttach ? (
+            <InfoCallout className="mt-3">
+              Política <span className="font-mono font-semibold">{legalPolicyAttach.code}</span>
+              {" · "}
+              visibilidade pública legal. Após o envio, publique a versão para o texto aparecer no
+              portal e nos aceites.
+            </InfoCallout>
+          ) : null}
+          {isEdit && editing?.source === "generated" && documentId ? (
+            <Link
+              href={`/gestao/secretaria/documentos/${documentId}/editar-template`}
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+            >
+              Editar conteúdo do template (nova versão do PDF)
+            </Link>
+          ) : null}
+        </div>
+      </header>
+
       <FormProvider {...form}>
         <form
-          className="space-y-5 px-4 pb-6 pt-2 sm:px-6"
+          className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)] sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             void saveComposeDraft();
@@ -848,12 +1002,7 @@ export function DocumentFormDialog({
           noValidate
         >
           {submitError ? (
-            <p
-              className="rounded-xl bg-[var(--destructive)]/10 p-3 text-sm text-[var(--destructive)]"
-              role="alert"
-            >
-              {submitError}
-            </p>
+            <DestructiveAlert>{submitError}</DestructiveAlert>
           ) : null}
 
           {showComposeTabs ? (
@@ -958,6 +1107,6 @@ export function DocumentFormDialog({
           </div>
         </form>
       </FormProvider>
-    </EntityDialog>
+    </section>
   );
 }

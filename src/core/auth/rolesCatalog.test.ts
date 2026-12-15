@@ -29,12 +29,20 @@ describe("rolesCatalog", () => {
 
   it("includesScreenAndCrudActionsForSecretariaModules", () => {
     const keys = new Set(allPermissionKeys());
-    for (const resource of ["documents", "polls", "internal_agenda", "associates"]) {
+    for (const resource of [
+      "documents",
+      "document_templates",
+      "privacy",
+      "polls",
+      "internal_agenda",
+      "associates",
+    ]) {
       expect(keys.has(`${resource}:read`)).toBe(true);
       expect(keys.has(`${resource}:create`)).toBe(true);
       expect(keys.has(`${resource}:update`)).toBe(true);
       expect(keys.has(`${resource}:delete`)).toBe(true);
     }
+    expect(keys.has("document_templates:publish")).toBe(true);
   });
 
   it("givesAdministratorEveryCatalogKeyAndCanBypass", () => {
