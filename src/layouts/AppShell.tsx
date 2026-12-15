@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { RegistrationUpdateButton } from "@/components/auth/RegistrationUpdateButton";
+import { LegalFooterLinks } from "@/components/public/LegalFooterLinks";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
@@ -821,6 +822,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {children}
         </main>
+        <footer
+          className={`border-t border-[var(--border)] bg-[var(--card)] py-6 text-sm text-[var(--muted)] pb-[max(1.5rem,env(safe-area-inset-bottom))] ${
+            desktop ? "ml-[var(--content-margin)]" : ""
+          }`}
+        >
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4">
+            <p className="font-medium text-[var(--foreground)]">Documentos legais</p>
+            <LegalFooterLinks />
+          </div>
+        </footer>
       </div>
       <NotificationInbox
         open={notificationsOpen && auth.isLoggedIn}
