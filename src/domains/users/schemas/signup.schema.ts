@@ -4,11 +4,11 @@ import { hasValidPhoneNumber } from "../../people/formatting";
 import { personFullNameSchema } from "../../people/personName";
 import { isPersonUnderage } from "../../people/types";
 import { isValidUsername } from "../username";
+import { legalAcceptanceCheckboxSchema } from "../../privacy/schemas/privacyRequest.schema";
 
 const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
-export const signupSchema = z
-  .object({
+const signupBaseSchema = z.object({
     fullName: personFullNameSchema,
     email: z.string().trim().email("Informe um e-mail válido."),
     phone: z
@@ -33,7 +33,10 @@ export const signupSchema = z
       ),
     password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres."),
     confirmPassword: z.string().min(1, "Confirme sua senha."),
-  })
+  });
+
+export const signupSchema = signupBaseSchema
+  .merge(legalAcceptanceCheckboxSchema)
   .superRefine(({ password, confirmPassword }, context) => {
     if (password !== confirmPassword) {
       context.addIssue({

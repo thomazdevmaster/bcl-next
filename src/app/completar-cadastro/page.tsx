@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
+import { LegalAcceptanceCheckboxes } from "@/components/auth/LegalAcceptanceCheckboxes";
 import { GoogleProfileAddressFields } from "@/components/auth/GoogleProfileAddressFields";
 import { FormStageActions } from "@/components/forms/FormStageActions";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
@@ -19,6 +20,7 @@ import {
   googleCompletionSchema,
   type GoogleCompletionFormValues,
 } from "@/domains/users/schemas/google-completion.schema";
+import { recordSignupLegalAcceptances } from "@/domains/privacy/legalAcceptanceFlow";
 import { apiFetch } from "@/lib/api";
 import { formatPhoneNumber } from "@/lib/formatPhone";
 import { userFacingError } from "@/lib/userMessages";
@@ -92,6 +94,11 @@ export default function CompletarCadastroPage() {
         body: JSON.stringify(googleCompletionPayload(values)),
       });
       auth.updateProfile(updated);
+      try {
+        await recordSignupLegalAcceptances();
+      } catch {
+        // Aceite pode ser registrado depois; não bloqueia conclusão do cadastro.
+      }
       router.replace(postLoginRoute(updated));
     } catch (caught) {
       setError(userFacingError(caught));
@@ -177,6 +184,8 @@ export default function CompletarCadastroPage() {
           >
             <GoogleProfileAddressFields />
           </FormStageBlock>
+
+          <LegalAcceptanceCheckboxes />
 
           {error ? (
             <p

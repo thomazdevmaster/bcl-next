@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
+import { LegalAcceptanceCheckboxes } from "@/components/auth/LegalAcceptanceCheckboxes";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { MusicLoader } from "@/components/MusicLoader";
@@ -35,6 +36,8 @@ const SIGNUP_INITIAL_VALUES: SignupFormValues = {
   username: "",
   password: "",
   confirmPassword: "",
+  acceptTerms: false,
+  acceptPrivacy: false,
 };
 
 function formatPhoneNumber(value: string): string {
@@ -326,6 +329,7 @@ export default function CadastroPage() {
                     </FormStageBlock>
                   ))}
                 </div>
+                <LegalAcceptanceCheckboxes />
                 <FormFeedback error={error} notice={notice} picture={googlePicture} />
                 <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
                   <p className="m-0 text-xs leading-5 text-[var(--muted)]">
