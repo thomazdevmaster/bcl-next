@@ -133,6 +133,17 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
   },
   {
+    id: "privacy",
+    label: "Privacidade",
+    description:
+      "Solicitações LGPD, consentimentos e canal de titulares.",
+    path: "/gestao/privacidade",
+    icon: "shield",
+    apiResource: "privacy",
+    navGroup: "management",
+    navSection: "secretaria",
+  },
+  {
     id: "documents",
     label: "Documentos e arquivos",
     description:

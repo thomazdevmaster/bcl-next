@@ -41,6 +41,14 @@ const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Agenda e eventos",
     hint: "Secretaria — convocações e reuniões internas.",
   },
+  document_templates: {
+    label: "Templates de documentos",
+    hint: "Modelos versionados na secretaria.",
+  },
+  privacy: {
+    label: "Privacidade",
+    hint: "Solicitações LGPD e consentimentos.",
+  },
 };
 
 const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
@@ -55,6 +63,14 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
   polls: {
     label: "Enquetes",
     hint: "Votações com audiência e notificação.",
+  },
+  document_templates: {
+    label: "Templates de documentos",
+    hint: "Criar, editar e publicar modelos.",
+  },
+  privacy: {
+    label: "Privacidade",
+    hint: "Canal LGPD e tratamento de solicitações.",
   },
 };
 
@@ -76,6 +92,8 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   blogpage: ["read"],
   notifications: ["read"],
   documents: ["read"],
+  document_templates: ["read"],
+  privacy: ["read"],
   polls: ["read"],
   internal_agenda: ["read"],
 };
@@ -95,6 +113,8 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   homepage: ["update"],
   blogpage: ["update"],
   documents: ["create", "update", "delete"],
+  document_templates: ["create", "update", "delete", "publish"],
+  privacy: ["create", "update", "delete"],
   polls: ["create", "update", "delete"],
   internal_agenda: ["create", "update", "delete"],
 };

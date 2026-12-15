@@ -34,9 +34,27 @@ export const PUBLIC_NAV: NavItem[] = [
   { href: "/", label: "Início", icon: "home" },
   { href: "/agenda", label: "Agenda", icon: "event" },
   { href: "/blog", label: "Blog", icon: "article" },
+  { href: "/transparencia", label: "Transparência", icon: "visibility" },
   { href: "/sobre", label: "Sobre", icon: "info" },
   { href: "/historia", label: "História", icon: "auto_stories" },
 ];
+
+export const LEGAL_FOOTER_NAV: NavItem[] = [
+  { href: "/privacidade", label: "Privacidade", icon: "policy" },
+  { href: "/termos", label: "Termos de uso", icon: "gavel" },
+  { href: "/privacidade/menores", label: "Privacidade — menores", icon: "child_care" },
+  { href: "/cookies", label: "Cookies", icon: "cookie" },
+  { href: "/conduta", label: "Conduta digital", icon: "verified_user" },
+  { href: "/direitos-autorais", label: "Direitos autorais", icon: "copyright" },
+  { href: "/retencao", label: "Retenção de dados", icon: "schedule" },
+  { href: "/privacidade/solicitacoes", label: "Direitos LGPD", icon: "contact_mail" },
+];
+
+const DEPENDENTS_NAV: NavItem = {
+  href: "/meus-dependentes",
+  label: "Meus dependentes",
+  icon: "family_restroom",
+};
 
 const PENDENCIES_NAV: NavItem = {
   href: "/minhas-pendencias",
@@ -84,6 +102,7 @@ const NOTIFICATIONS_ADMIN_NAV: NavItem = {
 const SECRETARIA_NAV_RESOURCES: Resource[] = [
   "internal_agenda",
   "documents",
+  "privacy",
   "polls",
   "media",
   "associates",
@@ -176,7 +195,7 @@ function getMyAreaItems(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
-  const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV];
+  const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV, DEPENDENTS_NAV];
   if (canAccessStudyModule(roles, permissions)) {
     items.push(STUDY_NAV);
   }
@@ -338,9 +357,49 @@ export function titleForPath(pathname: string): string {
     return labels[categorySlug ?? ""] ?? "Jogos";
   }
   if (path.startsWith("/gestao/jogos")) return "Gestão de jogos";
+  if (path === "/gestao/secretaria/documentos/cabecalhos/novo") {
+    return "Novo cabeçalho";
+  }
+  if (/^\/gestao\/secretaria\/documentos\/cabecalhos\/\d+$/.test(path)) {
+    return "Editar cabeçalho";
+  }
+  if (path === "/gestao/secretaria/documentos/rodapes/novo") {
+    return "Novo rodapé";
+  }
+  if (/^\/gestao\/secretaria\/documentos\/rodapes\/\d+$/.test(path)) {
+    return "Editar rodapé";
+  }
+  if (path === "/gestao/secretaria/documentos/templates/novo") {
+    return "Novo template";
+  }
+  if (/^\/gestao\/secretaria\/documentos\/templates\/\d+$/.test(path)) {
+    return "Editar template";
+  }
+  if (path === "/gestao/secretaria/documentos/gerar") {
+    return "Gerar documento";
+  }
+  if (path === "/gestao/secretaria/documentos/novo") {
+    return "Novo documento";
+  }
+  if (/^\/gestao\/secretaria\/documentos\/\d+\/editar$/.test(path)) {
+    return "Editar documento";
+  }
   if (path.startsWith("/gestao/secretaria/documentos")) {
     return "Documentos e arquivos";
   }
+  if (path.startsWith("/gestao/privacidade")) {
+    return "Privacidade";
+  }
+  if (path === "/transparencia") return "Transparência";
+  if (path === "/meus-dependentes") return "Meus dependentes";
+  if (path === "/privacidade") return "Política de privacidade";
+  if (path === "/privacidade/menores") return "Privacidade — menores";
+  if (path === "/privacidade/solicitacoes") return "Direitos LGPD";
+  if (path === "/termos") return "Termos de uso";
+  if (path === "/cookies") return "Cookies";
+  if (path === "/conduta") return "Conduta digital";
+  if (path === "/direitos-autorais") return "Direitos autorais";
+  if (path === "/retencao") return "Retenção de dados";
   if (path.startsWith("/gestao/secretaria/agenda-interna")) {
     return "Agenda e eventos";
   }

@@ -34,6 +34,7 @@ describe("menu público", () => {
       "/",
       "/agenda",
       "/blog",
+      "/transparencia",
       "/sobre",
       "/historia",
     ]);
