@@ -22,8 +22,21 @@ export const legalAcceptancePolicySchema = z.object({
   documentId: z.string().trim(),
   requiredOnSignup: z.boolean(),
   active: z.boolean(),
-  sortOrder: z.coerce.number().int().min(0).max(9999),
+  sortOrder: z
+    .union([z.number(), z.string()])
+    .transform((value) => {
+      const parsed =
+        typeof value === "number"
+          ? value
+          : Number(String(value).trim() || "0");
+      return Number.isFinite(parsed) ? Math.trunc(parsed) : 0;
+    })
+    .pipe(z.number().int().min(0).max(9999)),
 });
+
+export type LegalAcceptancePolicyFormInput = z.input<
+  typeof legalAcceptancePolicySchema
+>;
 
 export type LegalAcceptancePolicyFormValues = z.infer<
   typeof legalAcceptancePolicySchema

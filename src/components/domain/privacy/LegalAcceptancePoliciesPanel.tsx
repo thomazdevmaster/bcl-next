@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { FormStageField } from "@/components/forms/FormStageField";
 import { MusicLoader } from "@/components/MusicLoader";
@@ -14,7 +14,6 @@ import { EntityDialog } from "@/components/shared/EntityDialog";
 import { StatusPill } from "@/components/shared/StatusPill";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
-import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import { DocumentViewerDialog } from "@/components/domain/documents/DocumentViewerDialog";
@@ -32,6 +31,7 @@ import {
 } from "@/domains/privacy/api";
 import {
   legalAcceptancePolicySchema,
+  type LegalAcceptancePolicyFormInput,
   type LegalAcceptancePolicyFormValues,
 } from "@/domains/privacy/schemas/legalPolicy.schema";
 import type { LegalAcceptancePolicyRecord } from "@/domains/privacy/types";
@@ -90,7 +90,11 @@ export function LegalAcceptancePoliciesPanel() {
     useState<LegalAcceptancePolicyRecord | null>(null);
   const [publishPending, setPublishPending] = useState(false);
 
-  const form = useForm<LegalAcceptancePolicyFormValues>({
+  const form = useForm<
+    LegalAcceptancePolicyFormInput,
+    unknown,
+    LegalAcceptancePolicyFormValues
+  >({
     resolver: zodResolver(legalAcceptancePolicySchema),
     defaultValues: emptyPolicy,
     mode: "onTouched",
@@ -483,23 +487,35 @@ export function LegalAcceptancePoliciesPanel() {
               label="Caminho da página pública"
               optionalMessage="Ex.: /termos ou /privacidade"
             />
-            <FormFieldValidationShell
-              label="Documento jurídico vinculado"
-              optionalMessage="Somente documentos com visibilidade pública legal."
-            >
-              <IconSelect
-                value={form.watch("documentId")}
-                onChange={(value) =>
-                  form.setValue("documentId", value, {
-                    shouldValidate: true,
-                    shouldTouch: true,
-                  })
-                }
-                options={documentOptions}
-                placeholder="Selecione…"
-                icon="description"
-              />
-            </FormFieldValidationShell>
+            <Controller
+              name="documentId"
+              control={form.control}
+              render={({ field, fieldState }) => (
+                <IconSelect
+                  label="Documento jurídico vinculado"
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  options={documentOptions}
+                  invalid={Boolean(fieldState.error)}
+                  describedBy={
+                    fieldState.error ? `${field.name}-error` : undefined
+                  }
+                />
+              )}
+            />
+            {form.formState.errors.documentId ? (
+              <p
+                id="documentId-error"
+                className="text-sm text-[var(--destructive)]"
+                role="alert"
+              >
+                {form.formState.errors.documentId.message}
+              </p>
+            ) : null}
+            <p className="text-sm text-[var(--muted)]">
+              Somente documentos com visibilidade pública legal.
+            </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <IconCheckbox
                 checked={form.watch("requiredOnSignup")}
@@ -558,15 +574,12 @@ export function LegalAcceptancePoliciesPanel() {
             <span className="font-mono">{linking?.code}</span> ou ficar vazio para ser preenchido
             automaticamente.
           </p>
-          <FormFieldValidationShell label="Documento">
-            <IconSelect
-              value={linkDocumentId}
-              onChange={setLinkDocumentId}
-              options={documentOptions}
-              placeholder="Selecione…"
-              icon="description"
-            />
-          </FormFieldValidationShell>
+          <IconSelect
+            label="Documento"
+            value={linkDocumentId}
+            onChange={setLinkDocumentId}
+            options={documentOptions}
+          />
           {linkError ? <DestructiveAlert>{linkError}</DestructiveAlert> : null}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button
@@ -599,9 +612,9 @@ export function LegalAcceptancePoliciesPanel() {
         title="Publicar documento legal?"
         description={`O PDF ficará acessível no rodapé (${publishingPolicy?.portalPath?.trim() || (publishingPolicy ? legalPortalPathForDocumentCode(publishingPolicy.code) : undefined) || "página pública"}) e na política de aceite. Não envia notificação em massa.`}
         confirmLabel="Publicar"
-        pending={publishPending}
+        busy={publishPending}
         onConfirm={() => void confirmPublish()}
-        onCancel={() => setPublishingPolicy(null)}
+        onClose={() => setPublishingPolicy(null)}
       />
 
       <ConfirmationDialog
@@ -609,9 +622,10 @@ export function LegalAcceptancePoliciesPanel() {
         title="Excluir política?"
         description="Usuários deixarão de ver este aceite. Aceites já registrados permanecem no histórico."
         confirmLabel="Excluir"
-        pending={deletePending}
+        danger
+        busy={deletePending}
         onConfirm={() => void confirmDelete()}
-        onCancel={() => setDeleting(null)}
+        onClose={() => setDeleting(null)}
       />
     </div>
   );
