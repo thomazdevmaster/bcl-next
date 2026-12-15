@@ -178,6 +178,12 @@ export function DocumentsPanel() {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-1 text-sm">
+            <label
+              htmlFor="documents-filter-agenda"
+              className="font-medium text-[var(--foreground)]"
+            >
+              Evento da agenda
+            </label>
             <IconSelect
               id="documents-filter-agenda"
               label="Evento da agenda"

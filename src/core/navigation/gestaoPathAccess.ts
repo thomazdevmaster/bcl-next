@@ -76,7 +76,10 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
     return { kind: "deny", resource: "document_templates", action: "update" };
   }
 
-  if (/^\/gestao\/secretaria\/documentos\/\d+\/editar$/.test(path)) {
+  if (
+    /^\/gestao\/secretaria\/documentos\/\d+\/editar$/.test(path) ||
+    /^\/gestao\/secretaria\/documentos\/\d+\/editar-template$/.test(path)
+  ) {
     return { kind: "deny", resource: "documents", action: "update" };
   }
 

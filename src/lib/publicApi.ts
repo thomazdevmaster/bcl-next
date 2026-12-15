@@ -44,7 +44,12 @@ export async function fetchPublicJson<T>(
         Accept: "application/json",
         ...(init?.headers ?? {}),
       },
-      next: init?.cache ? undefined : { revalidate: 60 },
+      next:
+        init?.cache === "no-store"
+          ? { revalidate: 0 }
+          : init?.cache
+            ? undefined
+            : { revalidate: 60 },
     });
     if (!response.ok) return null;
     return (await response.json()) as T;

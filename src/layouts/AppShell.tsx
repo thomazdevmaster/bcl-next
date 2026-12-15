@@ -12,6 +12,8 @@ import { needsRegistrationRenewalStatus } from "@/domains/associates/registratio
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
 import { NotificationInbox } from "@/components/notifications/NotificationInbox";
 import { PushPermissionPromptDialog } from "@/components/notifications/PushPermissionPromptDialog";
+import { LegalReacceptanceDialog } from "@/components/auth/LegalReacceptanceDialog";
+import { useLegalReacceptanceGate } from "@/components/auth/useLegalReacceptanceGate";
 import { usePushPermissionOnLogin } from "@/components/notifications/usePushPermissionOnLogin";
 import { useMyPendenciesCount } from "@/components/pendencies/useMyPendenciesCount";
 import { useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
@@ -113,6 +115,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     dismissNewAlert: dismissNewNotificationAlert,
   } = useUnreadNotifications(auth.isHydrated && auth.isLoggedIn, auth.user?.id);
   const pushPrompt = usePushPermissionOnLogin(
+    auth.isHydrated && auth.isLoggedIn,
+  );
+  const legalReaccept = useLegalReacceptanceGate(
     auth.isHydrated && auth.isLoggedIn,
   );
 
@@ -849,6 +854,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           void pushPrompt.onAllow();
         }}
         onDismiss={pushPrompt.onDismiss}
+      />
+      <LegalReacceptanceDialog
+        open={legalReaccept.open}
+        onResolved={legalReaccept.onResolved}
       />
     </div>
   );

@@ -66,7 +66,7 @@ describe("MinhasPendenciasPage", () => {
     expect(pollLink.getAttribute("href")).toBe("/enquetes/13");
     expect(
       screen.getByText(
-        /Documentos e enquetes que aguardam sua ciência, presença ou voto/,
+        /Documentos, enquetes e solicitações LGPD que aguardam sua ação/,
       ),
     ).toBeTruthy();
   });

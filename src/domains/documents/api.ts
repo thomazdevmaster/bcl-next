@@ -86,6 +86,24 @@ export function getDocument(id: number): Promise<DocumentRecord> {
   return apiFetch<DocumentRecord>(`/documents/${id}`);
 }
 
+export function patchDocumentPublicationFields(
+  id: number,
+  patch: {
+    visibility?: DocumentVisibility;
+    documentCode?: string;
+    title?: string;
+  },
+): Promise<DocumentRecord> {
+  const body: Record<string, string> = {};
+  if (patch.visibility) body.visibility = patch.visibility;
+  if (patch.documentCode?.trim()) body.documentCode = patch.documentCode.trim();
+  if (patch.title?.trim()) body.title = patch.title.trim();
+  return apiFetch<DocumentRecord>(`/documents/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
 export function listDocumentRecipients(
   id: number,
 ): Promise<DocumentRecipientsResponse> {
@@ -326,6 +344,50 @@ export function createDocumentFromTemplate(
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+export type DocumentGenerationContext = {
+  documentId: number;
+  templateId: number;
+  templateVersionId?: number | null;
+  title: string;
+  categoryId: number;
+  visibility: DocumentVisibility;
+  documentCode?: string | null;
+  referenceYear?: number | null;
+  bodyHtml?: string | null;
+  /** Corpo já interpolado; na regeneração não reaplica variáveis do template. */
+  bodyHtmlIsFinal?: boolean;
+  formValues?: Record<string, unknown> | null;
+};
+
+export function getDocumentGenerationContext(
+  documentId: number,
+): Promise<DocumentGenerationContext> {
+  return apiFetch<DocumentGenerationContext>(
+    `/documents/${documentId}/generation-context`,
+  );
+}
+
+export type RegenerateDocumentFromTemplatePayload = Omit<
+  DocumentFromTemplatePayload,
+  "templateId"
+> & {
+  bump?: "major" | "minor" | "patch";
+  changeReason?: string;
+};
+
+export function regenerateDocumentFromTemplate(
+  documentId: number,
+  payload: RegenerateDocumentFromTemplatePayload,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(
+    `/documents/${documentId}/regenerate-from-template`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export function listDocumentVersions(

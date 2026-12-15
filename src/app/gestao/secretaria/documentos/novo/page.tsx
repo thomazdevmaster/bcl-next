@@ -4,9 +4,11 @@ import { useSearchParams } from "next/navigation";
 
 import { DomainGuard } from "@/components/domain/DomainGuard";
 import { DocumentFormEditor } from "@/components/domain/documents/DocumentFormEditor";
+import { parseLegalPolicyAttachFromSearchParams } from "@/domains/privacy/legalPolicyDocumentAttach";
 
 export default function NovoDocumentoPage() {
   const searchParams = useSearchParams();
+  const legalPolicyAttach = parseLegalPolicyAttachFromSearchParams(searchParams);
   const modo = searchParams.get("modo");
   const agendaRaw = searchParams.get("agendaItemId");
   const agendaItemId = agendaRaw ? Number(agendaRaw) : undefined;
@@ -19,7 +21,10 @@ export default function NovoDocumentoPage() {
       <DocumentFormEditor
         mode={mode}
         internalAgendaItemId={hasAgenda ? agendaItemId : undefined}
-        attachFlow={hasAgenda ? "internalAgenda" : undefined}
+        attachFlow={
+          legalPolicyAttach ? "legalPolicy" : hasAgenda ? "internalAgenda" : undefined
+        }
+        legalPolicyAttach={legalPolicyAttach ?? undefined}
         returnHref={
           hasAgenda
             ? `/gestao/secretaria/agenda-interna/${agendaItemId}`

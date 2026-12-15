@@ -63,7 +63,10 @@ export function PublicPrivacyRequestForm() {
           </p>
         ) : null}
         {error ? (
-          <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm">
+          <p
+            role="alert"
+            className="rounded-xl border border-[color-mix(in_srgb,var(--destructive)_38%,var(--border))] bg-[color-mix(in_srgb,var(--destructive)_12%,var(--card))] p-3 text-sm text-[var(--destructive)]"
+          >
             {error}
           </p>
         ) : null}

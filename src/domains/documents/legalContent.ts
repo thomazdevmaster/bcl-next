@@ -64,3 +64,19 @@ export function legalPageByPath(path: string): LegalPageDefinition | undefined {
   }
   return LEGAL_PAGES.find((page) => page.path === path);
 }
+
+const LEGAL_PAGES_BY_CODE = new Map<string, LegalPageDefinition>();
+for (const page of [...LEGAL_PAGES, COOKIES_PAGE]) {
+  const code = page.documentCode.trim().toUpperCase();
+  if (!LEGAL_PAGES_BY_CODE.has(code)) {
+    LEGAL_PAGES_BY_CODE.set(code, page);
+  }
+}
+
+/** Rota pública do rodapé para um código (ex.: DOC-03 → /termos). */
+export function legalPortalPathForDocumentCode(
+  documentCode: string,
+): string | undefined {
+  const code = documentCode.trim().toUpperCase();
+  return LEGAL_PAGES_BY_CODE.get(code)?.path;
+}

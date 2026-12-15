@@ -5,6 +5,8 @@ import type {
   ConsentRecord,
   DataSubjectRequest,
   LegalAcceptance,
+  LegalAcceptancePolicyRecord,
+  PublicLegalAcceptancePolicy,
 } from "./types";
 
 export function listConsentDefinitions(): Promise<ConsentDefinition[]> {
@@ -73,3 +75,57 @@ export function updatePrivacyRequest(
     body: JSON.stringify(payload),
   });
 }
+
+export function listPublicSignupLegalPolicies(): Promise<
+  PublicLegalAcceptancePolicy[]
+> {
+  return apiFetch<PublicLegalAcceptancePolicy[]>(
+    "/public/legal-policies?context=signup",
+    { skipAuth: true },
+  );
+}
+
+export function listPendingLegalAcceptances(): Promise<
+  PublicLegalAcceptancePolicy[]
+> {
+  return apiFetch<PublicLegalAcceptancePolicy[]>("/legal-acceptances/pending");
+}
+
+export function listLegalAcceptancePolicies(): Promise<
+  LegalAcceptancePolicyRecord[]
+> {
+  return apiFetch<LegalAcceptancePolicyRecord[]>("/privacy/legal-policies");
+}
+
+export function createLegalAcceptancePolicy(
+  payload: LegalAcceptancePolicyPayload,
+): Promise<LegalAcceptancePolicyRecord> {
+  return apiFetch<LegalAcceptancePolicyRecord>("/privacy/legal-policies", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateLegalAcceptancePolicy(
+  id: number,
+  payload: Partial<LegalAcceptancePolicyPayload>,
+): Promise<LegalAcceptancePolicyRecord> {
+  return apiFetch<LegalAcceptancePolicyRecord>(`/privacy/legal-policies/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteLegalAcceptancePolicy(id: number): Promise<void> {
+  return apiFetch<void>(`/privacy/legal-policies/${id}`, { method: "DELETE" });
+}
+
+export type LegalAcceptancePolicyPayload = {
+  code: string;
+  title: string;
+  portalPath?: string;
+  documentId?: number | null;
+  requiredOnSignup: boolean;
+  active: boolean;
+  sortOrder: number;
+};

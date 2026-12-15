@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DocumentFromTemplateEditor } from "./DocumentFromTemplateEditor";
 
 const mockReplace = vi.fn();
 const mockBack = vi.fn();
 const mockCreateDocumentFromTemplate = vi.fn();
+const mockRegenerateDocumentFromTemplate = vi.fn();
+const mockGetDocumentGenerationContext = vi.fn();
 const mockListDocumentCategories = vi.fn();
 const mockListDocumentTemplates = vi.fn();
 const mockGetDocumentTemplate = vi.fn();
@@ -22,6 +30,10 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/domains/documents/api", () => ({
   createDocumentFromTemplate: (...args: unknown[]) =>
     mockCreateDocumentFromTemplate(...args),
+  regenerateDocumentFromTemplate: (...args: unknown[]) =>
+    mockRegenerateDocumentFromTemplate(...args),
+  getDocumentGenerationContext: (...args: unknown[]) =>
+    mockGetDocumentGenerationContext(...args),
   listDocumentCategories: (...args: unknown[]) =>
     mockListDocumentCategories(...args),
 }));
@@ -69,12 +81,17 @@ const SAMPLE_TEMPLATE = {
 };
 
 describe("DocumentFromTemplateEditor", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockListDocumentTemplates.mockResolvedValue([SAMPLE_TEMPLATE]);
     mockListDocumentCategories.mockResolvedValue([{ id: 1, name: "Ata" }]);
     mockGetDocumentTemplate.mockResolvedValue(SAMPLE_TEMPLATE);
     mockCreateDocumentFromTemplate.mockResolvedValue({ id: 55 });
+    mockRegenerateDocumentFromTemplate.mockResolvedValue({ id: 45 });
   });
 
   it("carrega o corpo do template, permite editar, restaurar e envia o bodyHtml editado ao gerar", async () => {
@@ -120,6 +137,52 @@ describe("DocumentFromTemplateEditor", () => {
           templateVersionId: 101,
           title: "ATA 28 - Editada",
           bodyHtml: "<p>Versão final ajustada</p>",
+        }),
+      );
+    });
+  });
+
+  it("no modo regeneração mostra só o corpo e envia html editado sem campos do template", async () => {
+    mockGetDocumentGenerationContext.mockResolvedValue({
+      documentId: 45,
+      templateId: 10,
+      templateVersionId: 101,
+      title: "Termo de privacidade",
+      categoryId: 1,
+      visibility: "public_legal",
+      bodyHtml: "<p>Somente o corpo publicado</p>",
+      formValues: { nome: "BCL" },
+    });
+
+    render(<DocumentFromTemplateEditor regenerateDocumentId={45} />);
+
+    await screen.findByRole("heading", {
+      name: /Editar documento do template/i,
+    });
+    expect(
+      screen.queryByRole("combobox", { name: /Template publicado/i }),
+    ).toBeNull();
+
+    const bodyEditor = (await screen.findByRole("textbox", {
+      name: "Corpo do documento",
+    })) as HTMLTextAreaElement;
+    expect(bodyEditor.value).toBe("<p>Somente o corpo publicado</p>");
+
+    fireEvent.change(bodyEditor, {
+      target: { value: "<p>Corpo revisado sem cabeçalho</p>" },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Gerar nova versão" }));
+
+    await waitFor(() => {
+      expect(mockRegenerateDocumentFromTemplate).toHaveBeenCalledWith(
+        45,
+        expect.objectContaining({
+          templateVersionId: 101,
+          title: "Termo de privacidade",
+          bodyHtml: "<p>Corpo revisado sem cabeçalho</p>",
+          formValues: { nome: "BCL" },
+          bump: "minor",
         }),
       );
     });

@@ -4,7 +4,7 @@ import { hasValidPhoneNumber } from "../../people/formatting";
 import { personFullNameSchema } from "../../people/personName";
 import { isPersonUnderage } from "../../people/types";
 import { isValidUsername } from "../username";
-import { legalAcceptanceCheckboxSchema } from "../../privacy/schemas/privacyRequest.schema";
+import { buildLegalAcceptancesSchema } from "../../privacy/schemas/legalAcceptance.schema";
 
 const todayIsoDate = () => new Date().toISOString().slice(0, 10);
 
@@ -35,16 +35,20 @@ const signupBaseSchema = z.object({
     confirmPassword: z.string().min(1, "Confirme sua senha."),
   });
 
-export const signupSchema = signupBaseSchema
-  .merge(legalAcceptanceCheckboxSchema)
-  .superRefine(({ password, confirmPassword }, context) => {
-    if (password !== confirmPassword) {
-      context.addIssue({
-        code: "custom",
-        path: ["confirmPassword"],
-        message: "A confirmação não confere com a senha.",
-      });
-    }
-  });
+export function buildSignupSchema(requiredLegalCodes: readonly string[]) {
+  return signupBaseSchema
+    .merge(buildLegalAcceptancesSchema(requiredLegalCodes))
+    .superRefine(({ password, confirmPassword }, context) => {
+      if (password !== confirmPassword) {
+        context.addIssue({
+          code: "custom",
+          path: ["confirmPassword"],
+          message: "A confirmação não confere com a senha.",
+        });
+      }
+    });
+}
+
+export const signupSchema = buildSignupSchema(["DOC-03", "DOC-01"]);
 
 export type SignupFormValues = z.infer<typeof signupSchema>;

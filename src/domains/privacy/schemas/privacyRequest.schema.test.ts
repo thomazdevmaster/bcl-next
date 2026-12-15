@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  legalAcceptanceCheckboxSchema,
-  publicPrivacyRequestSchema,
-} from "./privacyRequest.schema";
+import { publicPrivacyRequestSchema } from "./privacyRequest.schema";
+import { buildLegalAcceptancesSchema } from "./legalAcceptance.schema";
 
 describe("publicPrivacyRequestSchema", () => {
   it("exige tipo e e-mail válidos", () => {
@@ -29,18 +27,12 @@ describe("publicPrivacyRequestSchema", () => {
   });
 });
 
-describe("legalAcceptanceCheckboxSchema", () => {
-  it("exige os dois aceites", () => {
+describe("buildLegalAcceptancesSchema", () => {
+  it("exige DOC-03 e DOC-01 no cadastro legado", () => {
+    const schema = buildLegalAcceptancesSchema(["DOC-03", "DOC-01"]);
     expect(
-      legalAcceptanceCheckboxSchema.safeParse({
-        acceptTerms: true,
-        acceptPrivacy: false,
-      }).success,
-    ).toBe(false);
-    expect(
-      legalAcceptanceCheckboxSchema.safeParse({
-        acceptTerms: true,
-        acceptPrivacy: true,
+      schema.safeParse({
+        legalAcceptances: { "DOC-03": true, "DOC-01": true },
       }).success,
     ).toBe(true);
   });

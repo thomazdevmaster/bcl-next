@@ -10,12 +10,16 @@ import { z } from "zod";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { DocumentTipTapEditor } from "@/components/domain/documents/DocumentTipTapEditor";
+import { DestructiveAlert } from "@/components/shared/DestructiveAlert";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { IconSelect } from "@/components/shared/IconSelect";
+import { InfoCallout } from "@/components/shared/InfoCallout";
 import { MusicLoader } from "@/components/MusicLoader";
 import {
   createDocumentFromTemplate,
+  getDocumentGenerationContext,
   listDocumentCategories,
+  regenerateDocumentFromTemplate,
 } from "@/domains/documents/api";
 import {
   getDocumentTemplate,
@@ -27,8 +31,14 @@ import {
   DOCUMENT_VISIBILITY_OPTIONS,
   type DocumentCategory,
   type DocumentTemplate,
+  type DocumentVisibility,
   type TemplateFormField,
 } from "@/domains/documents/types";
+import {
+  PRIVACY_POLICIES_TAB_HREF,
+  type LegalPolicyAttach,
+  finalizeLegalPolicyDocumentLink,
+} from "@/domains/privacy/legalPolicyDocumentAttach";
 import { navigateBackOr } from "@/lib/navigateBack";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -71,8 +81,25 @@ function initialDynamicValues(
   return values;
 }
 
-export function DocumentFromTemplateEditor() {
+export function DocumentFromTemplateEditor({
+  legalPolicyAttach,
+  initialVisibility,
+  initialTitle,
+  initialDocumentCode,
+  regenerateDocumentId,
+  returnHref,
+}: {
+  legalPolicyAttach?: LegalPolicyAttach;
+  initialVisibility?: DocumentVisibility;
+  initialTitle?: string;
+  initialDocumentCode?: string;
+  regenerateDocumentId?: number;
+  returnHref?: string;
+} = {}) {
   const router = useRouter();
+  const listHref = returnHref ?? LIST_HREF;
+  const isRegenerate =
+    regenerateDocumentId != null && regenerateDocumentId > 0;
   const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
   const [categories, setCategories] = useState<DocumentCategory[]>([]);
   const [dynamicFields, setDynamicFields] = useState<TemplateFormField[]>([]);
@@ -81,6 +108,8 @@ export function DocumentFromTemplateEditor() {
   );
   const [bodyHtml, setBodyHtml] = useState("");
   const [originalBodyHtml, setOriginalBodyHtml] = useState("");
+  const [regenerateTemplateVersionId, setRegenerateTemplateVersionId] =
+    useState<number | null>(null);
   const [loadingFields, setLoadingFields] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -90,9 +119,9 @@ export function DocumentFromTemplateEditor() {
     resolver: zodResolver(schema),
     defaultValues: {
       templateId: "",
-      title: "",
+      title: initialTitle?.trim() ?? "",
       categoryId: "",
-      visibility: "internal",
+      visibility: initialVisibility ?? "internal",
       referenceYear: "",
     },
     mode: "onTouched",
@@ -102,6 +131,52 @@ export function DocumentFromTemplateEditor() {
     let cancelled = false;
     setLoading(true);
     setError(null);
+
+    if (isRegenerate) {
+      void getDocumentGenerationContext(regenerateDocumentId)
+        .then(async (context) => {
+          if (cancelled) return;
+          form.reset({
+            templateId: String(context.templateId),
+            title: context.title,
+            categoryId: String(context.categoryId),
+            visibility: context.visibility,
+            referenceYear: context.referenceYear
+              ? String(context.referenceYear)
+              : "",
+          });
+          setRegenerateTemplateVersionId(context.templateVersionId ?? null);
+          const nextFormValues =
+            context.formValues && typeof context.formValues === "object"
+              ? context.formValues
+              : {};
+          setDynamicValues(nextFormValues);
+          setDynamicFields([]);
+          let initialBody = context.bodyHtml?.trim() ?? "";
+          if (!initialBody) {
+            const detail = await getDocumentTemplate(context.templateId);
+            if (cancelled) return;
+            initialBody =
+              publishedTemplateVersion(detail)?.bodyHtml?.trim() ?? "";
+          }
+          setBodyHtml(initialBody);
+          setOriginalBodyHtml(initialBody);
+        })
+        .catch((caught) => {
+          if (!cancelled) {
+            setError(
+              userFacingError(caught, "Não foi possível carregar o documento."),
+            );
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
     void Promise.all([
       listDocumentTemplates({ activeOnly: true }),
       listDocumentCategories(),
@@ -126,11 +201,12 @@ export function DocumentFromTemplateEditor() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [form, isRegenerate, regenerateDocumentId]);
 
   const selectedTemplateId = form.watch("templateId");
 
   useEffect(() => {
+    if (isRegenerate) return;
     if (!selectedTemplateId) {
       setDynamicFields([]);
       setDynamicValues({});
@@ -165,7 +241,7 @@ export function DocumentFromTemplateEditor() {
     return () => {
       cancelled = true;
     };
-  }, [selectedTemplateId]);
+  }, [isRegenerate, selectedTemplateId]);
 
   const templateOptions = useMemo(
     () =>
@@ -189,7 +265,7 @@ export function DocumentFromTemplateEditor() {
 
   const goBack = () => {
     if (saving) return;
-    navigateBackOr(router, LIST_HREF);
+    navigateBackOr(router, listHref);
   };
 
   const setScalarValue = (key: string, value: unknown) => {
@@ -249,20 +325,50 @@ export function DocumentFromTemplateEditor() {
       (item) => String(item.id) === values.templateId,
     );
     const published = template ? publishedTemplateVersion(template) : null;
+    const templateVersionId =
+      isRegenerate && regenerateTemplateVersionId != null
+        ? regenerateTemplateVersionId
+        : published?.id;
+    if (!templateVersionId) {
+      setError("Versão do template não encontrada.");
+      setSaving(false);
+      return;
+    }
     try {
-      await createDocumentFromTemplate({
-        templateId: Number(values.templateId),
-        templateVersionId: published?.id,
+      const documentCode =
+        initialDocumentCode?.trim() || legalPolicyAttach?.code || undefined;
+      const sharedPayload = {
+        templateVersionId,
         title: values.title,
         categoryId: values.categoryId ? Number(values.categoryId) : undefined,
         visibility: values.visibility,
+        documentCode,
         referenceYear: values.referenceYear.trim()
           ? Number(values.referenceYear)
           : undefined,
         bodyHtml: bodyHtml.trim() ? bodyHtml : undefined,
-        formValues: dynamicFields.length > 0 ? dynamicValues : undefined,
-      });
-      router.replace(LIST_HREF);
+        formValues:
+          Object.keys(dynamicValues).length > 0 ? dynamicValues : undefined,
+      };
+      const record = isRegenerate
+        ? await regenerateDocumentFromTemplate(regenerateDocumentId, {
+            ...sharedPayload,
+            bump: "minor",
+            changeReason: "Edição pelo template",
+          })
+        : await createDocumentFromTemplate({
+            templateId: Number(values.templateId),
+            ...sharedPayload,
+          });
+      if (legalPolicyAttach) {
+        await finalizeLegalPolicyDocumentLink(record.id, legalPolicyAttach);
+      }
+      router.replace(
+        isRegenerate
+          ? (returnHref ??
+              `/gestao/secretaria/documentos/${regenerateDocumentId}/editar`)
+          : listHref,
+      );
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível gerar o documento."));
     } finally {
@@ -274,96 +380,117 @@ export function DocumentFromTemplateEditor() {
     return <MusicLoader label="Carregando templates…" />;
   }
 
+  const backLabel = legalPolicyAttach
+    ? "← Voltar aos aceites"
+    : "← Voltar aos documentos";
+
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-6">
       <header className="space-y-3">
         <button
           type="button"
           onClick={goBack}
           className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
         >
-          ← Voltar aos documentos
+          {backLabel}
         </button>
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--foreground)]">
-            Gerar documento a partir de template
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Escolha um template publicado, preencha os campos do modelo e gere o
-            rascunho em PDF.
+          <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
+            Secretaria
           </p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--foreground)]">
+            {isRegenerate
+              ? "Editar documento do template"
+              : "Gerar documento a partir de template"}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
+            {isRegenerate
+              ? "Edite somente o corpo do texto. Cabeçalho e rodapé do modelo são aplicados na geração do PDF. Ao salvar, criamos uma nova versão; se já estava publicado, republicar no portal."
+              : "Escolha um template publicado, preencha os campos do modelo e gere o rascunho em PDF."}
+          </p>
+          {isRegenerate ? (
+            <p className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--card-secondary)] px-3 py-2 text-sm font-medium text-[var(--foreground)]">
+              {form.watch("title")}
+            </p>
+          ) : null}
+          {legalPolicyAttach ? (
+            <InfoCallout className="mt-3">
+              Este rascunho será vinculado à política{" "}
+              <span className="font-mono font-semibold">{legalPolicyAttach.code}</span>.
+              Depois de gerar, publique o documento no portal para exigir reaceite.
+            </InfoCallout>
+          ) : null}
         </div>
       </header>
 
       <FormProvider {...form}>
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300"
-          >
-            {error}
-          </p>
-        ) : null}
+        {error ? <DestructiveAlert>{error}</DestructiveAlert> : null}
         <form
-          className="space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6"
+          className="space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)] sm:p-6"
           onSubmit={form.handleSubmit(submit)}
           noValidate
         >
-          <FormStageBlock title="Dados do documento" surface="plain">
-            <Controller
-              name="templateId"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <IconSelect
-                  label="Template publicado"
-                  value={field.value}
-                  onChange={field.onChange}
-                  options={[
-                    { value: "", label: "Selecione…", icon: "description" },
-                    ...templateOptions,
-                  ]}
-                  required
-                  invalid={Boolean(fieldState.error)}
-                />
-              )}
-            />
-            <FormStageField name="title" label="Título do documento" />
-            <div className="grid gap-4 sm:grid-cols-3">
+          {!isRegenerate ? (
+            <FormStageBlock title="Dados do documento" surface="plain">
               <Controller
-                name="categoryId"
+                name="templateId"
                 control={form.control}
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <IconSelect
-                    label="Categoria"
+                    label="Template publicado"
                     value={field.value}
                     onChange={field.onChange}
                     options={[
-                      { value: "", label: "Usar do template", icon: "category" },
-                      ...categoryOptions,
+                      { value: "", label: "Selecione…", icon: "description" },
+                      ...templateOptions,
                     ]}
+                    required
+                    invalid={Boolean(fieldState.error)}
                   />
                 )}
               />
-              <Controller
-                name="visibility"
-                control={form.control}
-                render={({ field }) => (
-                  <IconSelect
-                    label="Visibilidade"
-                    value={field.value}
-                    onChange={field.onChange}
-                    options={DOCUMENT_VISIBILITY_OPTIONS}
-                  />
-                )}
-              />
-              <FormStageField
-                name="referenceYear"
-                label="Ano de referência"
-                optionalMessage="Opcional"
-                inputMode="numeric"
-              />
-            </div>
-          </FormStageBlock>
+              <FormStageField name="title" label="Título do documento" />
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Controller
+                  name="categoryId"
+                  control={form.control}
+                  render={({ field }) => (
+                    <IconSelect
+                      label="Categoria"
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={[
+                        {
+                          value: "",
+                          label: "Usar do template",
+                          icon: "category",
+                        },
+                        ...categoryOptions,
+                      ]}
+                    />
+                  )}
+                />
+                <Controller
+                  name="visibility"
+                  control={form.control}
+                  render={({ field }) => (
+                    <IconSelect
+                      label="Visibilidade"
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={DOCUMENT_VISIBILITY_OPTIONS}
+                    />
+                  )}
+                />
+                <FormStageField
+                  name="referenceYear"
+                  label="Ano de referência"
+                  optionalMessage="Opcional"
+                  inputMode="numeric"
+                />
+              </div>
+            </FormStageBlock>
+          ) : null}
 
           {loadingFields ? (
             <p className="text-sm text-[var(--muted)]">
@@ -371,7 +498,7 @@ export function DocumentFromTemplateEditor() {
             </p>
           ) : null}
 
-          {!loadingFields && dynamicFields.length > 0 ? (
+          {!isRegenerate && !loadingFields && dynamicFields.length > 0 ? (
             <FormStageBlock title="Campos do template" surface="plain">
               <div className="space-y-5">
                 {dynamicFields.map((field) =>
@@ -410,16 +537,22 @@ export function DocumentFromTemplateEditor() {
             </FormStageBlock>
           ) : null}
 
-          {!loadingFields && selectedTemplateId ? (
+          {!loadingFields && (selectedTemplateId || isRegenerate) ? (
             <FormStageBlock title="Corpo do documento" surface="plain">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-[var(--muted)]">
-                  Edite o conteúdo do documento antes de gerar o PDF. Variáveis
-                  como{" "}
-                  <code className="rounded bg-[var(--background)] px-1">
-                    {"{{...}}"}
-                  </code>{" "}
-                  continuam sendo preenchidas automaticamente.
+                  {isRegenerate
+                    ? "O cabeçalho e o rodapé do template não aparecem aqui; só o conteúdo central do PDF."
+                    : (
+                        <>
+                          Edite o conteúdo do documento antes de gerar o PDF.
+                          Variáveis como{" "}
+                          <code className="rounded bg-[var(--background)] px-1">
+                            {"{{...}}"}
+                          </code>{" "}
+                          continuam sendo preenchidas automaticamente.
+                        </>
+                      )}
                 </p>
                 {bodyHtml !== originalBodyHtml ? (
                   <button
@@ -457,7 +590,13 @@ export function DocumentFromTemplateEditor() {
               disabled={saving}
               className="btn-primary min-h-12 px-5"
             >
-              {saving ? "Gerando…" : "Gerar rascunho"}
+              {saving
+                ? isRegenerate
+                  ? "Salvando…"
+                  : "Gerando…"
+                : isRegenerate
+                  ? "Gerar nova versão"
+                  : "Gerar rascunho"}
             </button>
           </div>
         </form>

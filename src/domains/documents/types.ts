@@ -260,6 +260,8 @@ export interface PublicTransparencyDocument {
   versionCode?: string | null;
   sha256?: string | null;
   fileUrl: string;
+  /** Corpo HTML da versão publicada (mesmo conteúdo base do PDF), quando disponível. */
+  bodyHtml?: string | null;
 }
 
 export interface DocumentRecipientNotificationRef {

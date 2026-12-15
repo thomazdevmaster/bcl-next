@@ -99,7 +99,7 @@ export default function MinhasPendenciasPage() {
           Minhas pendências
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Documentos e enquetes que aguardam sua ciência, presença ou voto.
+          Documentos, enquetes e solicitações LGPD que aguardam sua ação.
         </p>
       </header>
 

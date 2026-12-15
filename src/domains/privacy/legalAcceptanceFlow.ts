@@ -1,38 +1,50 @@
-import { listPublicLegalDocuments } from "@/domains/documents/api";
-import { recordLegalAcceptance } from "@/domains/privacy/api";
+import {
+  listPublicSignupLegalPolicies,
+  recordLegalAcceptance,
+} from "@/domains/privacy/api";
+import type { PublicLegalAcceptancePolicy } from "@/domains/privacy/types";
 
-/** Termos (DOC-03) e Política de Privacidade (DOC-01) exigidos no cadastro. */
-export const SIGNUP_LEGAL_CODES = ["DOC-03", "DOC-01"] as const;
+export async function loadSignupLegalPolicies(): Promise<
+  PublicLegalAcceptancePolicy[]
+> {
+  return listPublicSignupLegalPolicies();
+}
 
 /**
- * Persiste o aceite legal quando a sessão já existe (ex.: completar cadastro Google).
- * No cadastro por e-mail o backend grava em `/auth/signup` — esta função não se aplica.
+ * Persiste aceites quando a sessão já existe (ex.: completar cadastro Google).
+ * No cadastro por e-mail o backend grava em `/auth/signup`.
  */
-export async function recordSignupLegalAcceptances(): Promise<void> {
+export async function recordSignupLegalAcceptances(
+  policies?: PublicLegalAcceptancePolicy[],
+): Promise<void> {
+  const rows = policies ?? (await loadSignupLegalPolicies());
   const failures: string[] = [];
-  for (const documentCode of SIGNUP_LEGAL_CODES) {
-    const published = await listPublicLegalDocuments(documentCode);
-    const doc = published[0];
-    if (!doc?.versionCode) {
-      await recordLegalAcceptance({
-        documentCode,
-        versionCode: "portal-checkbox",
-        channel: "web_signup",
-      });
-      continue;
-    }
+  for (const policy of rows) {
     try {
       await recordLegalAcceptance({
-        documentCode,
-        versionCode: doc.versionCode,
-        documentId: doc.id,
+        documentCode: policy.code,
+        versionCode: policy.versionCode,
+        documentId: policy.documentId ?? undefined,
         channel: "web_signup",
       });
     } catch {
-      failures.push(documentCode);
+      failures.push(policy.code);
     }
   }
-  if (failures.length === SIGNUP_LEGAL_CODES.length) {
+  if (rows.length > 0 && failures.length === rows.length) {
     throw new Error("Não foi possível registrar o aceite dos documentos legais.");
+  }
+}
+
+export async function recordLegalAcceptancesForPolicies(
+  policies: PublicLegalAcceptancePolicy[],
+): Promise<void> {
+  for (const policy of policies) {
+    await recordLegalAcceptance({
+      documentCode: policy.code,
+      versionCode: policy.versionCode,
+      documentId: policy.documentId ?? undefined,
+      channel: "web_reaccept",
+    });
   }
 }

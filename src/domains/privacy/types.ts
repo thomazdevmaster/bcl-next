@@ -79,3 +79,28 @@ export interface LegalAcceptance {
   acceptedAt: string;
   channel: string;
 }
+
+export interface PublicLegalAcceptancePolicy {
+  code: string;
+  title: string;
+  portalPath?: string | null;
+  requiredOnSignup: boolean;
+  versionCode: string;
+  documentId?: number | null;
+}
+
+export interface LegalAcceptancePolicyRecord {
+  id: number;
+  code: string;
+  title: string;
+  portalPath?: string | null;
+  documentId?: number | null;
+  linkedDocumentTitle?: string | null;
+  linkedDocumentSource?: "upload" | "generated" | null;
+  requiredOnSignup: boolean;
+  active: boolean;
+  sortOrder: number;
+  publishedVersionCode?: string | null;
+  publishedDocumentId?: number | null;
+  updatedAt: string;
+}

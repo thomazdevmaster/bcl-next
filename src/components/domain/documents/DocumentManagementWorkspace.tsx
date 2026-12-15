@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { GestaoSectionHeader } from "@/components/gestao/GestaoSectionHeader";
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
 
 import { DocumentCategoriesPanel } from "./DocumentCategoriesPanel";
@@ -81,19 +82,12 @@ export function DocumentManagementWorkspace() {
     documentsTabs.find((item) => item.value === section) ?? documentsTabs[0];
 
   return (
-    <section className="mx-auto w-full space-y-5">
-      <header>
-        <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
-          Secretaria
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          Documentos e arquivos
-        </h1>
-        <p className="mt-2 max-w-2xl text-[var(--muted)]">
-          Cadastre categorias, cabeçalhos, rodapés e templates, envie PDFs e
-          imagens em lote e organize rascunhos antes da publicação.
-        </p>
-      </header>
+    <section className="mx-auto w-full space-y-5 p-4 sm:p-6">
+      <GestaoSectionHeader
+        eyebrow="Secretaria"
+        title="Documentos e arquivos"
+        description="Cadastre categorias, cabeçalhos, rodapés e templates, envie PDFs e imagens em lote e organize rascunhos antes da publicação."
+      />
 
       <ResponsiveTabs
         label="Seções de documentos"

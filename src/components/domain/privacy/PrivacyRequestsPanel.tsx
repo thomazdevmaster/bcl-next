@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
+import { CardList, CardListItem } from "@/components/shared/CardList";
+import { DestructiveAlert } from "@/components/shared/DestructiveAlert";
 import { IconSelect } from "@/components/shared/IconSelect";
 import {
   DATA_SUBJECT_REQUEST_STATUS_LABEL,
@@ -10,6 +12,7 @@ import {
   type DataSubjectRequest,
 } from "@/domains/privacy/types";
 import { listPrivacyRequests, updatePrivacyRequest } from "@/domains/privacy/api";
+import { notifyPendenciesChanged } from "@/domains/pendencies/types";
 import { userFacingError } from "@/lib/userMessages";
 
 const statusOptions = Object.entries(DATA_SUBJECT_REQUEST_STATUS_LABEL).map(
@@ -45,6 +48,7 @@ export function PrivacyRequestsPanel() {
       setRequests((current) =>
         current.map((item) => (item.id === updated.id ? updated : item)),
       );
+      notifyPendenciesChanged();
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível atualizar o status."));
     } finally {
@@ -56,17 +60,15 @@ export function PrivacyRequestsPanel() {
 
   return (
     <div className="space-y-4">
-      {error ? (
-        <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm">
-          {error}
-        </p>
-      ) : null}
+      {error ? <DestructiveAlert>{error}</DestructiveAlert> : null}
       {requests.length === 0 ? (
-        <p className="text-sm text-[var(--muted)]">Nenhuma solicitação registrada.</p>
+        <p className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] p-6 text-center text-sm text-[var(--muted)]">
+          Nenhuma solicitação registrada.
+        </p>
       ) : (
-        <ul className="divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] bg-[var(--card)]">
+        <CardList>
           {requests.map((row) => (
-            <li key={row.id} className="space-y-3 p-4">
+            <CardListItem key={row.id}>
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <p className="font-mono text-sm font-semibold">{row.protocol}</p>
@@ -91,9 +93,9 @@ export function PrivacyRequestsPanel() {
                   disabled={savingId === row.id}
                 />
               </div>
-            </li>
+            </CardListItem>
           ))}
-        </ul>
+        </CardList>
       )}
     </div>
   );

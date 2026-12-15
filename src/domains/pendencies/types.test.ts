@@ -15,6 +15,7 @@ describe("pendencies types", () => {
       "Confirmação de presença",
     );
     expect(PENDENCY_KIND_LABEL.poll_vote).toBe("Voto em enquete");
+    expect(PENDENCY_KIND_LABEL.privacy_request).toBe("Solicitação LGPD");
   });
 
   it("builds stable keys for document and poll items", () => {
@@ -32,6 +33,14 @@ describe("pendencies types", () => {
     };
     expect(pendencyItemKey(documentItem)).toBe("document_awareness-9");
     expect(pendencyItemKey(pollItem)).toBe("poll_vote-13");
+    expect(
+      pendencyItemKey({
+        kind: "privacy_request",
+        privacyRequestId: 7,
+        title: "LGPD",
+        targetUrl: "/gestao/privacidade",
+      }),
+    ).toBe("privacy_request-7");
   });
 
   it("dispatches pendencies changed event in the browser", () => {

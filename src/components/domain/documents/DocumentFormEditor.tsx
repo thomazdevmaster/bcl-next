@@ -9,8 +9,10 @@ import { Controller, FormProvider, useForm } from "react-hook-form";
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
+import { DestructiveAlert } from "@/components/shared/DestructiveAlert";
 import { IconSelect } from "@/components/shared/IconSelect";
 import type { IconSelectOption } from "@/components/shared/IconSelect";
+import { InfoCallout } from "@/components/shared/InfoCallout";
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
 import { MusicLoader } from "@/components/MusicLoader";
 import {
@@ -52,6 +54,11 @@ import {
   parseOptionalAgendaItemId,
 } from "@/domains/internalAgenda/agendaLinkOptions";
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
+import {
+  PRIVACY_POLICIES_TAB_HREF,
+  type LegalPolicyAttach,
+  finalizeLegalPolicyDocumentLink,
+} from "@/domains/privacy/legalPolicyDocumentAttach";
 import { userFacingError } from "@/lib/userMessages";
 
 import {
@@ -152,6 +159,7 @@ export function DocumentFormEditor({
   defaultCategoryId,
   internalAgendaItemId,
   attachFlow,
+  legalPolicyAttach,
   defaultPublishAudience,
   allowStatusOverride = false,
   returnHref,
@@ -160,7 +168,8 @@ export function DocumentFormEditor({
   documentId?: number;
   defaultCategoryId?: string;
   internalAgendaItemId?: number;
-  attachFlow?: "internalAgenda";
+  attachFlow?: "internalAgenda" | "legalPolicy";
+  legalPolicyAttach?: LegalPolicyAttach;
   defaultPublishAudience?: PollEventAudienceFormValues;
   /** Admin: abre abas de composição mesmo fora de rascunho. */
   allowStatusOverride?: boolean;
@@ -185,20 +194,29 @@ export function DocumentFormEditor({
     [],
   );
   const composeTabsRef = useRef<HTMLDivElement>(null);
-  const fallbackHref =
-    returnHref ??
-    (internalAgendaItemId != null
-      ? `/gestao/secretaria/agenda-interna/${internalAgendaItemId}`
-      : DOCUMENTS_LIST_HREF);
 
   const isBatch = mode === "create-batch";
   const isEdit = mode === "edit";
   const isInternalAgendaAttach =
     attachFlow === "internalAgenda" && !isEdit && !isBatch;
-  const showAgendaLinkSelect = !isInternalAgendaAttach;
+  const isLegalPolicyAttach =
+    attachFlow === "legalPolicy" &&
+    legalPolicyAttach != null &&
+    !isEdit &&
+    !isBatch;
+
+  const fallbackHref =
+    returnHref ??
+    (isLegalPolicyAttach
+      ? PRIVACY_POLICIES_TAB_HREF
+      : internalAgendaItemId != null
+        ? `/gestao/secretaria/agenda-interna/${internalAgendaItemId}`
+        : DOCUMENTS_LIST_HREF);
+  const showAgendaLinkSelect = !isInternalAgendaAttach && !isLegalPolicyAttach;
   const showComposeTabs =
     isInternalAgendaAttach ||
-    (!isBatch &&
+    (!isLegalPolicyAttach &&
+      !isBatch &&
       (!isEdit || editing?.status === "draft" || allowStatusOverride));
   const allowPublishInModal = !isEdit;
   const notificationTabSaveOnly = isInternalAgendaAttach || isEdit;
@@ -272,6 +290,7 @@ export function DocumentFormEditor({
           setEditing(null);
           const metadata = {
             ...emptyMetadata,
+            title: legalPolicyAttach?.title?.trim() ?? "",
             categoryId: defaultCategoryId || options[0]?.value || "",
             internalAgendaItemId:
               internalAgendaItemId != null ? String(internalAgendaItemId) : "",
@@ -301,10 +320,16 @@ export function DocumentFormEditor({
     isEdit,
     defaultCategoryId,
     internalAgendaItemId,
+    legalPolicyAttach,
     defaultPublishAudience,
     form,
     publishForm,
   ]);
+
+  const linkLegalPolicyDocument = async (record: DocumentRecord) => {
+    if (!legalPolicyAttach) return;
+    await finalizeLegalPolicyDocumentLink(record.id, legalPolicyAttach);
+  };
 
   useEffect(() => {
     if (!showAgendaLinkSelect || bootLoading) return;
@@ -346,8 +371,9 @@ export function DocumentFormEditor({
     if (isEdit) return "Editar documento";
     if (isBatch) return "Envio em lote";
     if (isInternalAgendaAttach) return "Anexar documento";
+    if (isLegalPolicyAttach) return "Enviar documento para aceite legal";
     return "Novo documento";
-  }, [isEdit, isBatch, isInternalAgendaAttach]);
+  }, [isEdit, isBatch, isInternalAgendaAttach, isLegalPolicyAttach]);
 
   const dialogDescription = useMemo(() => {
     if (isEdit) {
@@ -362,8 +388,19 @@ export function DocumentFormEditor({
     if (isInternalAgendaAttach) {
       return "Informe os metadados, selecione um ou mais arquivos e avance para configurar a notificação.";
     }
+    if (isLegalPolicyAttach && legalPolicyAttach) {
+      return `O arquivo será vinculado à política ${legalPolicyAttach.code} como documento jurídico público. Depois, publique a versão em «Editar documento» para exigir reaceite.`;
+    }
     return "Preencha os dados, configure a notificação se quiser e escolha salvar como rascunho ou publicar.";
-  }, [isEdit, isBatch, isInternalAgendaAttach, editing?.status, allowStatusOverride]);
+  }, [
+    isEdit,
+    isBatch,
+    isInternalAgendaAttach,
+    isLegalPolicyAttach,
+    legalPolicyAttach,
+    editing?.status,
+    allowStatusOverride,
+  ]);
 
   const onPickFiles = (list: FileList | null) => {
     setFileError(null);
@@ -475,12 +512,13 @@ export function DocumentFormEditor({
         }
       } else {
         const file = files[0];
-        await uploadDocument(file, categoryId, {
+        const record = await uploadDocument(file, categoryId, {
           title: values.title.trim() || titleFromFilename(file.name),
           description: values.description,
           notes: values.notes,
           ...(agendaId ? { internalAgendaItemId: agendaId } : {}),
         });
+        await linkLegalPolicyDocument(record);
       }
       await onSaved();
     } catch (caught) {
@@ -908,7 +946,7 @@ export function DocumentFormEditor({
   }
 
   return (
-    <section className="mx-auto w-full max-w-3xl space-y-6">
+    <section className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
       <header className="space-y-3">
         <button
           type="button"
@@ -918,16 +956,45 @@ export function DocumentFormEditor({
           ← Voltar
         </button>
         <div>
-          <h1 className="text-2xl font-semibold text-[var(--foreground)]">
+          {isLegalPolicyAttach ? (
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
+              Secretaria · Privacidade
+            </p>
+          ) : null}
+          <h1
+            className={`font-semibold text-[var(--foreground)] ${
+              isLegalPolicyAttach
+                ? "mt-1 text-3xl tracking-tight"
+                : "text-2xl"
+            }`}
+          >
             {dialogTitle}
           </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">{dialogDescription}</p>
+          <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+            {dialogDescription}
+          </p>
+          {isLegalPolicyAttach && legalPolicyAttach ? (
+            <InfoCallout className="mt-3">
+              Política <span className="font-mono font-semibold">{legalPolicyAttach.code}</span>
+              {" · "}
+              visibilidade pública legal. Após o envio, publique a versão para o texto aparecer no
+              portal e nos aceites.
+            </InfoCallout>
+          ) : null}
+          {isEdit && editing?.source === "generated" && documentId ? (
+            <Link
+              href={`/gestao/secretaria/documentos/${documentId}/editar-template`}
+              className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--primary)] underline-offset-2 hover:underline"
+            >
+              Editar conteúdo do template (nova versão do PDF)
+            </Link>
+          ) : null}
         </div>
       </header>
 
       <FormProvider {...form}>
         <form
-          className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 sm:p-6"
+          className="space-y-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)] sm:p-6"
           onSubmit={(event) => {
             event.preventDefault();
             void saveComposeDraft();
@@ -935,12 +1002,7 @@ export function DocumentFormEditor({
           noValidate
         >
           {submitError ? (
-            <p
-              className="rounded-xl bg-[var(--destructive)]/10 p-3 text-sm text-[var(--destructive)]"
-              role="alert"
-            >
-              {submitError}
-            </p>
+            <DestructiveAlert>{submitError}</DestructiveAlert>
           ) : null}
 
           {showComposeTabs ? (

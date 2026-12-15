@@ -18,6 +18,7 @@ export async function LegalDocumentPageLoader({
   const published =
     (await fetchPublicJson<PublicTransparencyDocument[]>(
       `/public/legal/${encodeURIComponent(page.documentCode)}`,
+      { cache: "no-store" },
     )) ?? [];
   return <LegalDocumentView page={page} published={published} />;
 }
