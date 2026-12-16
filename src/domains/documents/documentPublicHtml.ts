@@ -1,3 +1,5 @@
+import { normalizeDocumentHref } from "./documentLink";
+
 const ALLOWED_TAGS = new Set([
   "p",
   "div",
@@ -28,6 +30,13 @@ const ALLOWED_TAGS = new Set([
   "img",
 ]);
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;");
+}
+
 /** Higieniza HTML já sanitizado na API (templates jurídicos). */
 export function sanitizePublicDocumentHtml(html: string): string {
   const withoutDanger = html
@@ -46,14 +55,11 @@ export function sanitizePublicDocumentHtml(html: string): string {
       if (match.startsWith("</")) return `</${name}>`;
       if (name === "a") {
         const hrefMatch = attrs.match(/href\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-        const href = (hrefMatch?.[1] ?? hrefMatch?.[2] ?? "").trim();
-        if (
-          href.startsWith("https://") ||
-          href.startsWith("http://") ||
-          href.startsWith("/") ||
-          href.startsWith("mailto:")
-        ) {
-          return `<a href="${href}" rel="noopener noreferrer" target="_blank">`;
+        const href = normalizeDocumentHref(
+          hrefMatch?.[1] ?? hrefMatch?.[2] ?? "",
+        );
+        if (href) {
+          return `<a href="${escapeHtmlAttr(href)}" rel="noopener noreferrer" target="_blank">`;
         }
         return "<a>";
       }

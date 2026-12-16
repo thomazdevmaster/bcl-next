@@ -14,6 +14,8 @@ import {
   TableRowPlus,
 } from "tiptap-table-plus";
 
+import { createDocumentLinkNormalizeExtension } from "./documentTipTapLink";
+
 export const DOCUMENT_PAGE_SIZES = PAGE_SIZES;
 
 export const TEMPLATE_VARIABLE_SUGGESTIONS = [
@@ -274,7 +276,17 @@ export function createDocumentTipTapExtensions(
   const base = [
     StarterKit.configure({
       heading: { levels: [1, 2, 3] },
+      link: {
+        openOnClick: false,
+        markdownLinks: true,
+        defaultProtocol: "https",
+        HTMLAttributes: {
+          target: "_blank",
+          rel: "noopener noreferrer",
+        },
+      },
     }),
+    createDocumentLinkNormalizeExtension(),
     TextStyle,
     FontSizeExtension,
     LineHeightExtension,
@@ -307,7 +319,7 @@ export function createDocumentTipTapExtensions(
       placeholder:
         mode === "header"
           ? "Monte o cabeçalho (altura máxima de 3 cm). Insira logotipo, título ou variáveis…"
-          : "Escreva o documento… Use a barra de ferramentas para formatar, inserir imagem, tabela, variáveis ou listas repetíveis.",
+          : "Escreva o documento… Use a barra para formatar, inserir link, imagem, tabela, variáveis ou listas repetíveis. Também vale [texto](google.com).",
     }),
   ];
 

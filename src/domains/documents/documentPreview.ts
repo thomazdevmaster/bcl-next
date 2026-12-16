@@ -6,6 +6,27 @@ export function documentPdfPreviewSrc(objectUrl: string): string {
   return `${objectUrl}#view=FitH&toolbar=1`;
 }
 
+/** Garante que links da prévia HTML abram em nova guia. */
+export function withDocumentLinksOpeningInNewTab(html: string): string {
+  const withBase = /<head\b[^>]*>/i.test(html)
+    ? html.replace(
+        /<head\b[^>]*>/i,
+        (open) => `${open}<base target="_blank" />`,
+      )
+    : html;
+  return withBase.replace(/<a\b([^>]*)>/gi, (_match, attrs: string) => {
+    const withoutTarget = attrs.replace(
+      /\s+target\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      "",
+    );
+    const withoutRel = withoutTarget.replace(
+      /\s+rel\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+      "",
+    );
+    return `<a${withoutRel} target="_blank" rel="noopener noreferrer">`;
+  });
+}
+
 /** Iframes com blob PDF costumam falhar em Chrome/Android e iOS — usar abertura dedicada. */
 export function supportsEmbeddedPdfPreview(): boolean {
   if (typeof window === "undefined") return true;
