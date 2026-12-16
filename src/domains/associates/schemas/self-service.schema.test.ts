@@ -34,6 +34,15 @@ describe("associateSelfServiceSchema", () => {
     );
   });
 
+  it("acceptsDigitsOnlyCep", () => {
+    expect(
+      associateSelfServiceSchema.safeParse({
+        ...validSelfService,
+        postalCode: "37240000",
+      }).success,
+    ).toBe(true);
+  });
+
   it("rejectsInvalidPhone", () => {
     expect(
       associateSelfServiceSchema.safeParse({

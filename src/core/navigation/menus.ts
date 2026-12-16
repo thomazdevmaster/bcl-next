@@ -95,6 +95,7 @@ const NOTIFICATIONS_ADMIN_NAV: NavItem = {
 /** Ordem fixa pedida no menu Secretaria. */
 const SECRETARIA_NAV_RESOURCES: Resource[] = [
   "internal_agenda",
+  "enrollments",
   "documents",
   "privacy",
   "polls",
@@ -380,6 +381,9 @@ export function titleForPath(pathname: string): string {
   }
   if (path.startsWith("/gestao/secretaria/documentos")) {
     return "Documentos e arquivos";
+  }
+  if (path.startsWith("/gestao/secretaria/matriculas")) {
+    return "Matrículas";
   }
   if (path.startsWith("/gestao/privacidade")) {
     return "Privacidade";

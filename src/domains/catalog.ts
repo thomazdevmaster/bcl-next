@@ -175,6 +175,17 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
     navSection: "secretaria",
   },
+  {
+    id: "enrollments",
+    label: "Matrículas",
+    description:
+      "Rascunhos, efetivação e documentos jurídicos da matrícula na secretaria.",
+    path: "/gestao/secretaria/matriculas",
+    icon: "how_to_reg",
+    apiResource: "enrollments",
+    navGroup: "management",
+    navSection: "secretaria",
+  },
 ];
 
 export function getDomain(id: Resource): DomainDefinition {
@@ -198,6 +209,19 @@ export function getDomain(id: Resource): DomainDefinition {
       icon: "sports_esports",
       apiResource: "games",
       navGroup: "management",
+    };
+  }
+  if (id === "enrollment_documents") {
+    return {
+      id: "enrollment_documents",
+      label: "Documentos matrícula",
+      description:
+        "Catálogo de documentos exigidos na efetivação da matrícula.",
+      path: "/gestao/secretaria/matriculas",
+      icon: "description",
+      apiResource: "enrollments",
+      navGroup: "management",
+      navSection: "secretaria",
     };
   }
   const domain = DOMAINS.find((item) => item.id === id);

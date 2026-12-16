@@ -89,6 +89,8 @@ const RESOURCE_WORKSPACE_GROUP: Record<
   polls: "secretaria",
   media: "secretaria",
   internal_agenda: "secretaria",
+  enrollments: "secretaria",
+  enrollment_documents: "secretaria",
   study: "minha_area",
   games: "minha_area",
   songs: "minha_area",

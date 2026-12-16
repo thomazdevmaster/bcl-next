@@ -98,6 +98,10 @@ export function resolveNotificationLink(
     }
     case "associate_profile_updated":
     case "registration_expired": {
+      const enrollmentLink = enrollmentNotificationLink(item);
+      if (enrollmentLink) {
+        return enrollmentLink;
+      }
       const target = item.targetUrl?.trim();
       if (target?.includes("/atualizar-cadastro")) {
         return internalHref("/atualizar-cadastro");
@@ -109,13 +113,32 @@ export function resolveNotificationLink(
       break;
     }
     case "registration_expiring":
-    case "registration_inactive":
+    case "registration_inactive": {
+      const enrollmentLink = enrollmentNotificationLink(item);
+      if (enrollmentLink) {
+        return enrollmentLink;
+      }
       return internalHref("/atualizar-cadastro");
+    }
     default:
       break;
   }
 
   return getNotificationLink(item.targetUrl);
+}
+
+function enrollmentNotificationLink(
+  item: NotificationItem,
+): NotificationLink | null {
+  const enrollmentId = readPayloadId(item.payload, "enrollmentId");
+  if (!enrollmentId) {
+    return null;
+  }
+  const target = item.targetUrl?.trim();
+  if (target?.includes("/gestao/secretaria/matriculas")) {
+    return internalHref(`/gestao/secretaria/matriculas/${enrollmentId}`);
+  }
+  return internalHref("/profile");
 }
 
 export function getNotificationLink(

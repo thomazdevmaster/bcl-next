@@ -83,6 +83,14 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
     return { kind: "deny", resource: "documents", action: "update" };
   }
 
+  if (path === "/gestao/secretaria/matriculas/nova") {
+    return { kind: "deny", resource: "enrollments", action: "create" };
+  }
+
+  if (/^\/gestao\/secretaria\/matriculas\/\d+$/.test(path)) {
+    return { kind: "deny", resource: "enrollments", action: "read" };
+  }
+
   if (matchesGestaoSubpath(path, "/gestao/blog")) {
     return { kind: "deny", resource: "blogpage", action: "read" };
   }

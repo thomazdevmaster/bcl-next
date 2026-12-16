@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  isPostalCodeOrEmpty,
+  POSTAL_CODE_INVALID_MESSAGE,
+} from "@/domains/people/cep";
 import { personFullNameSchema } from "@/domains/people/personName";
 import { isValidCpf } from "@/domains/people/types";
 
@@ -31,10 +35,7 @@ export const personDetailsSchema = z
     photoSource: z.enum(["", "upload", "external"]),
     photoUrl: z.string().trim(),
     status: z.enum(["", "active", "inactive"]),
-    postalCode: z.string().refine(
-      (value) => value === "" || /^\d{5}-\d{3}$/.test(value),
-      "Informe um CEP no formato 00000-000.",
-    ),
+    postalCode: z.string().refine(isPostalCodeOrEmpty, POSTAL_CODE_INVALID_MESSAGE),
     street: z.string(),
     addressNumber: z.string(),
     complement: z.string(),

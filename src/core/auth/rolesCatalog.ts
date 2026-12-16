@@ -49,6 +49,14 @@ const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Privacidade",
     hint: "Solicitações LGPD e consentimentos.",
   },
+  enrollments: {
+    label: "Matrículas",
+    hint: "Secretaria — matrículas, rascunhos e documentos.",
+  },
+  enrollment_documents: {
+    label: "Documentos matrícula",
+    hint: "Catálogo de documentos exigidos na efetivação.",
+  },
 };
 
 const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
@@ -71,6 +79,14 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
   privacy: {
     label: "Privacidade",
     hint: "Canal LGPD e tratamento de solicitações.",
+  },
+  enrollments: {
+    label: "Matrículas",
+    hint: "Rascunhos, efetivação e documentos da matrícula.",
+  },
+  enrollment_documents: {
+    label: "Documentos matrícula",
+    hint: "Criar, editar e excluir o catálogo de documentos obrigatórios.",
   },
 };
 
@@ -96,6 +112,8 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   privacy: ["read"],
   polls: ["read"],
   internal_agenda: ["read"],
+  enrollments: ["read"],
+  enrollment_documents: ["read"],
 };
 
 /** CRUDs e ações especiais. A visualização da tela fica em SCREEN_ACTIONS. */
@@ -117,6 +135,8 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   privacy: ["create", "update", "delete"],
   polls: ["create", "update", "delete"],
   internal_agenda: ["create", "update", "delete"],
+  enrollments: ["create", "update", "delete"],
+  enrollment_documents: ["create", "update", "delete"],
 };
 
 const SCREEN_ORDER = Object.keys(SCREEN_ACTIONS) as Resource[];
