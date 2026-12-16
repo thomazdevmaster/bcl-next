@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPostalCode, POSTAL_CODE_INVALID_MESSAGE } from "@/domains/people/cep";
 import { applyStructuredAddressToPayload } from "@/domains/people/structuredAddress";
 import { isValidCpf } from "@/domains/people/types";
 import { buildLegalAcceptancesSchema } from "@/domains/privacy/schemas/legalAcceptance.schema";
@@ -33,10 +34,7 @@ const googleCompletionBaseSchema = z.object({
     }, "Informe um telefone com DDD."),
     cpf: z.string(),
     rg: z.string(),
-    postalCode: z.string().refine(
-      (value) => /^\d{5}-\d{3}$/.test(value.trim()),
-      "Informe um CEP no formato 00000-000.",
-    ),
+    postalCode: z.string().refine(isPostalCode, POSTAL_CODE_INVALID_MESSAGE),
     street: z.string().trim().min(1, "Informe o logradouro."),
     addressNumber: z.string().trim().min(1, "Informe o número ou S/N."),
     complement: z.string(),

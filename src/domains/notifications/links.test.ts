@@ -104,6 +104,25 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("opens enrollment expiry notices on the enrollment page for staff", () => {
+    const item: NotificationItem = {
+      id: 6,
+      type: "registration_expired",
+      title: "Matrícula vencida",
+      body: "Renove",
+      targetUrl: "/gestao/secretaria/matriculas/8",
+      payload: { enrollmentId: 8 },
+      actorUserId: null,
+      createdAt: "2026-11-07T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/gestao/secretaria/matriculas/8",
+      external: false,
+    });
+  });
+
   it("opens registration expiring on atualizar cadastro", () => {
     const item: NotificationItem = {
       id: 5,

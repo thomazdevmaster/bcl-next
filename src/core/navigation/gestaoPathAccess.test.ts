@@ -38,6 +38,29 @@ describe("gestaoPathAccess associates", () => {
     ).toBe(true);
   });
 
+  it("allowsMatriculasSecretariaWithEnrollmentsRead", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/matriculas", ["secretario"])
+        .allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/matriculas", ["aluno"]).allowed,
+    ).toBe(false);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/matriculas/nova", [
+        "secretario",
+      ]).allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/matriculas/12", ["secretario"])
+        .allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/matriculas/12", ["aluno"])
+        .allowed,
+    ).toBe(false);
+  });
+
   it("allowsDocumentosSecretariaWithDocumentsRead", () => {
     expect(
       resolveGestaoPathAccess("/gestao/secretaria/documentos", ["secretario"])

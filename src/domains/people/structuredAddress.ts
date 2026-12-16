@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { formatPostalCode } from "@/domains/people/cep";
+import {
+  formatPostalCode,
+  isPostalCodeOrEmpty,
+  POSTAL_CODE_INVALID_MESSAGE,
+} from "@/domains/people/cep";
 import {
   composeAddress,
   hasStructuredAddress,
@@ -50,10 +54,7 @@ export const brazilianStateSchema = z.enum([
 export const structuredAddressZodShape = {
   postalCode: z
     .string()
-    .refine(
-      (value) => value === "" || /^\d{5}-\d{3}$/.test(value),
-      "Informe um CEP no formato 00000-000.",
-    ),
+    .refine(isPostalCodeOrEmpty, POSTAL_CODE_INVALID_MESSAGE),
   street: z.string(),
   addressNumber: z.string(),
   complement: z.string(),

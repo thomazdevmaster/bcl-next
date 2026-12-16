@@ -69,6 +69,7 @@ describe("permissionsMatrix", () => {
       "documents",
       "polls",
       "internal_agenda",
+      "enrollment_documents",
       "users",
       "songs",
       "notifications",

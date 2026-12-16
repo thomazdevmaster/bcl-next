@@ -8,6 +8,7 @@ describe("permissões do papel", () => {
     expect(can(["admin"], "polls", "delete", [])).toBe(true);
     expect(can(["admin"], "documents", "create", [])).toBe(true);
     expect(can(["admin"], "users", "approve", [])).toBe(true);
+    expect(can(["admin"], "enrollment_documents", "delete", [])).toBe(true);
     expect(can(["admin"], "roles" as never, "read" as never, [])).toBe(true);
   });
 
@@ -16,6 +17,12 @@ describe("permissões do papel", () => {
     expect(can(["aluno"], "games_catalog", "read", ["games:read"])).toBe(false);
     expect(can(["aluno"], "games", "read", ["games:read"])).toBe(true);
     expect(can(["aluno"], "internal_agenda", "read", [])).toBe(false);
+    expect(can(["maestro"], "enrollment_documents", "delete", [])).toBe(false);
+    expect(
+      can(["secretario"], "enrollment_documents", "delete", [
+        "enrollment_documents:delete",
+      ]),
+    ).toBe(true);
   });
 
   it("keepsTheMatrixOnlyWhenTheSessionHasNoPermissionList", () => {

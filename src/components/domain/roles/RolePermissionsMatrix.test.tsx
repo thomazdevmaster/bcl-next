@@ -39,6 +39,12 @@ describe("RolePermissionsMatrix", () => {
     expect(screen.getByRole("tab", { name: /Secretaria/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Minha área/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Gestão/i })).toBeTruthy();
+    expect(
+      screen.getByRole("switch", { name: "Documentos matrícula: Acessar tela" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: "Documentos matrícula: Excluir" }),
+    ).toBeTruthy();
 
     await user.click(screen.getByRole("tab", { name: /Gestão/i }));
 

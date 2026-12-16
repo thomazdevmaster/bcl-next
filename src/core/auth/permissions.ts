@@ -22,6 +22,8 @@ export const RESOURCES = [
   "privacy",
   "polls",
   "internal_agenda",
+  "enrollments",
+  "enrollment_documents",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];
@@ -60,6 +62,8 @@ export type CrudResource = Exclude<
   | "privacy"
   | "polls"
   | "internal_agenda"
+  | "enrollments"
+  | "enrollment_documents"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";
@@ -127,11 +131,14 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     users: ["read", "create", "update"],
     notifications: ["read", "create"],
     media: ["read"],
+    instruments: ["read"],
     documents: FULL_CRUD,
     document_templates: [...FULL_CRUD, "publish"],
     privacy: FULL_CRUD,
     polls: FULL_CRUD,
     internal_agenda: FULL_CRUD,
+    enrollments: FULL_CRUD,
+    enrollment_documents: FULL_CRUD,
   },
   maestro: {
     portal: ["read"],
@@ -176,6 +183,8 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     privacy: FULL_CRUD,
     polls: FULL_CRUD,
     internal_agenda: FULL_CRUD,
+    enrollments: FULL_CRUD,
+    enrollment_documents: FULL_CRUD,
   },
 };
 
@@ -209,7 +218,9 @@ export function can(
     if (
       resource === "documents" ||
       resource === "document_templates" ||
-      resource === "privacy"
+      resource === "privacy" ||
+      resource === "enrollments" ||
+      resource === "enrollment_documents"
     ) {
       return roleMatrixAllows(roles, resource, action);
     }

@@ -115,6 +115,15 @@ describe("domain CRUD form schemas", () => {
     expect(schema.safeParse(values).success).toBe(true);
   });
 
+  it("accepts digits-only postal code on the people form", () => {
+    expect(
+      peopleCrudFormSchema.safeParse({
+        ...validPeople,
+        postalCode: "37240000",
+      }).success,
+    ).toBe(true);
+  });
+
   it("requires cpf and rg when the person is a board member", () => {
     const result = peopleCrudFormSchema.safeParse({
       ...validPeople,

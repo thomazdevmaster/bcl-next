@@ -34,6 +34,15 @@ describe("structured address helpers", () => {
     expect(payload.address).toBeUndefined();
   });
 
+  it("sends digits-only postal code without changing persistence", () => {
+    const payload: Record<string, unknown> = {};
+    applyStructuredAddressToPayload(payload, {
+      street: "Rua B",
+      postalCode: "37240000",
+    });
+    expect(payload.postalCode).toBe("37240000");
+  });
+
   it("falls back to legacy address line when structured columns are empty", () => {
     const result = normalizeStructuredAddressFormValues({
       address: "Rua Silva Pinto, 96, Centro, Luminárias - MG, CEP 37240-000",

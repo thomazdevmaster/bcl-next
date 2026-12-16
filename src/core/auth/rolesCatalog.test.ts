@@ -35,6 +35,8 @@ describe("rolesCatalog", () => {
       "privacy",
       "polls",
       "internal_agenda",
+      "enrollments",
+      "enrollment_documents",
       "associates",
     ]) {
       expect(keys.has(`${resource}:read`)).toBe(true);

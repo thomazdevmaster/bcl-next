@@ -19,9 +19,25 @@ type ViaCepResponse = {
   erro?: unknown;
 };
 
+const POSTAL_CODE_DIGITS = /^\d{8}$/;
+const POSTAL_CODE_FORMATTED = /^\d{5}-\d{3}$/;
+
+export const POSTAL_CODE_INVALID_MESSAGE =
+  "Informe um CEP com 8 dígitos ou no formato 00000-000.";
+
 export function formatPostalCode(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 8);
   return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+}
+
+/** Aceita 8 dígitos (`37240000`) ou o formato com hífen (`37240-000`). */
+export function isPostalCode(value: string): boolean {
+  const trimmed = value.trim();
+  return POSTAL_CODE_DIGITS.test(trimmed) || POSTAL_CODE_FORMATTED.test(trimmed);
+}
+
+export function isPostalCodeOrEmpty(value: string): boolean {
+  return value.trim() === "" || isPostalCode(value);
 }
 
 export async function lookupCep(value: string, signal?: AbortSignal): Promise<CepAddress> {

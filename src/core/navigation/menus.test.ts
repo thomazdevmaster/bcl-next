@@ -136,6 +136,12 @@ describe("Associados navigation", () => {
         label: "Agenda e eventos",
       }),
     );
+    expect(secretaria?.items).toContainEqual(
+      expect.objectContaining({
+        href: "/gestao/secretaria/matriculas",
+        label: "Matrículas",
+      }),
+    );
     const hrefs = secretaria?.items.map((item) => item.href) ?? [];
     expect(hrefs.indexOf("/gestao/secretaria/agenda-interna")).toBeLessThan(
       hrefs.indexOf("/gestao/secretaria/documentos"),
