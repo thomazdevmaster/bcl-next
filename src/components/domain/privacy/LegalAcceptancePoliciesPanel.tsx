@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 
 import { FormStageField } from "@/components/forms/FormStageField";
+import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { MusicLoader } from "@/components/MusicLoader";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { CardList, CardListItem } from "@/components/shared/CardList";
@@ -47,7 +48,7 @@ const emptyPolicy: LegalAcceptancePolicyFormValues = {
   title: "",
   portalPath: "",
   documentId: "",
-  requiredOnSignup: true,
+  requiredOnSignup: false,
   active: true,
   sortOrder: 0,
 };
@@ -148,6 +149,7 @@ export function LegalAcceptancePoliciesPanel() {
     form.reset(toFormValues(row));
     setSaveError(null);
     setDialogOpen(true);
+    void form.trigger();
   };
 
   const closeDialog = () => {
@@ -284,8 +286,9 @@ export function LegalAcceptancePoliciesPanel() {
       <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)] sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <p className="flex-1 text-sm leading-6 text-[var(--muted)]">
           Vincule um documento já criado no portal, envie um arquivo (PDF/DOCX), gere a partir
-          de um template publicado ou crie o template em Documentos e depois volte aqui. Novas
-          versões publicadas exigem reaceite.
+          de um template publicado ou crie o template em Documentos e depois volte aqui.
+          Só as políticas com aceite obrigatório aparecem no cadastro e no reaceite após o
+          login. Documentos do rodapé podem ficar publicados sem essa marca.
         </p>
         {canCreate ? (
           <button type="button" className="btn-primary min-h-11 shrink-0 px-4" onClick={openCreate}>
@@ -334,8 +337,10 @@ export function LegalAcceptancePoliciesPanel() {
                     <StatusPill tone="warning">Aguardando publicação</StatusPill>
                   ) : null}
                   {row.requiredOnSignup ? (
-                    <StatusPill tone="brand">Obrigatório no cadastro</StatusPill>
-                  ) : null}
+                    <StatusPill tone="brand">Aceite obrigatório</StatusPill>
+                  ) : (
+                    <StatusPill tone="neutral">Sem aceite obrigatório</StatusPill>
+                  )}
                   <StatusPill tone={row.active ? "success" : "neutral"}>
                     {row.active ? "Ativa" : "Inativa"}
                   </StatusPill>
@@ -517,21 +522,78 @@ export function LegalAcceptancePoliciesPanel() {
               Somente documentos com visibilidade pública legal.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <IconCheckbox
-                checked={form.watch("requiredOnSignup")}
-                onChange={(checked) =>
-                  form.setValue("requiredOnSignup", checked, { shouldValidate: true })
-                }
-                label="Obrigatório ao cadastrar"
-                icon="how_to_reg"
+              <Controller
+                name="requiredOnSignup"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <FormFieldValidationShell
+                    label="Aceite obrigatório"
+                    name={field.name}
+                    description="No cadastro e no reaceite após o login. Deixe desligado para políticas só de publicação no rodapé."
+                    state={
+                      fieldState.invalid
+                        ? "invalid"
+                        : fieldState.isTouched || Boolean(editing)
+                          ? "valid"
+                          : "info"
+                    }
+                    message={fieldState.error?.message}
+                    labelForControl={false}
+                    labelClassName="sr-only"
+                    renderControl={({ id, describedBy, invalid }) => (
+                      <IconCheckbox
+                        id={id}
+                        name={field.name}
+                        inputRef={field.ref}
+                        label="Aceite obrigatório"
+                        icon="how_to_reg"
+                        checked={Boolean(field.value)}
+                        aria-describedby={describedBy}
+                        aria-invalid={invalid || undefined}
+                        onBlur={field.onBlur}
+                        onChange={(checked) => {
+                          field.onChange(checked);
+                        }}
+                      />
+                    )}
+                  />
+                )}
               />
-              <IconCheckbox
-                checked={form.watch("active")}
-                onChange={(checked) =>
-                  form.setValue("active", checked, { shouldValidate: true })
-                }
-                label="Política ativa"
-                icon="toggle_on"
+              <Controller
+                name="active"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <FormFieldValidationShell
+                    label="Política ativa"
+                    name={field.name}
+                    state={
+                      fieldState.invalid
+                        ? "invalid"
+                        : fieldState.isTouched || Boolean(editing)
+                          ? "valid"
+                          : "info"
+                    }
+                    message={fieldState.error?.message}
+                    labelForControl={false}
+                    labelClassName="sr-only"
+                    renderControl={({ id, describedBy, invalid }) => (
+                      <IconCheckbox
+                        id={id}
+                        name={field.name}
+                        inputRef={field.ref}
+                        label="Política ativa"
+                        icon="toggle_on"
+                        checked={Boolean(field.value)}
+                        aria-describedby={describedBy}
+                        aria-invalid={invalid || undefined}
+                        onBlur={field.onBlur}
+                        onChange={(checked) => {
+                          field.onChange(checked);
+                        }}
+                      />
+                    )}
+                  />
+                )}
               />
             </div>
             <FormStageField

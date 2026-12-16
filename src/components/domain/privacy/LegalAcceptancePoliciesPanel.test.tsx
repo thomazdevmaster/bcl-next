@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LegalAcceptancePoliciesPanel } from "./LegalAcceptancePoliciesPanel";
@@ -31,6 +32,16 @@ describe("LegalAcceptancePoliciesPanel", () => {
   });
 
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal ??= function showModal(
+      this: HTMLDialogElement,
+    ) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close ??= function close(
+      this: HTMLDialogElement,
+    ) {
+      this.open = false;
+    };
     vi.clearAllMocks();
     mockListPolicies.mockResolvedValue([
       {
@@ -53,5 +64,38 @@ describe("LegalAcceptancePoliciesPanel", () => {
       expect(screen.getByText("DOC-03")).toBeTruthy();
     });
     expect(screen.getByText("Termos de Uso")).toBeTruthy();
+    expect(screen.getByText("Aceite obrigatório")).toBeTruthy();
+  });
+
+  it("nova política começa sem aceite obrigatório", async () => {
+    const user = userEvent.setup();
+    render(<LegalAcceptancePoliciesPanel />);
+    await waitFor(() => {
+      expect(screen.getByText("DOC-03")).toBeTruthy();
+    });
+    await user.click(screen.getByRole("button", { name: "Nova política" }));
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "Aceite obrigatório",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(false);
+  });
+
+  it("edição preserva aceite obrigatório já marcado", async () => {
+    const user = userEvent.setup();
+    render(<LegalAcceptancePoliciesPanel />);
+    await waitFor(() => {
+      expect(screen.getByText("DOC-03")).toBeTruthy();
+    });
+    await user.click(screen.getByRole("button", { name: "Editar política" }));
+    expect(
+      (
+        screen.getByRole("checkbox", {
+          name: "Aceite obrigatório",
+        }) as HTMLInputElement
+      ).checked,
+    ).toBe(true);
   });
 });
