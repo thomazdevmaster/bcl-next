@@ -11,8 +11,11 @@ import {
 } from "react";
 
 import { EntityDialog } from "@/components/shared/EntityDialog";
+import { normalizeDocumentHref } from "@/domains/documents/documentLink";
 import { listDocumentGlobalVariables } from "@/domains/documents/globalVariableApi";
+import type { DocumentLinkFormValues } from "@/domains/documents/schemas/documentLink.schema";
 
+import { DocumentLinkDialog } from "./DocumentLinkDialog";
 import {
   createDocumentTipTapExtensions,
   DOCUMENT_PAGE_SIZES,
@@ -21,6 +24,11 @@ import {
   TEMPLATE_VARIABLE_SUGGESTIONS,
   type DocumentImageLayout,
 } from "./documentTipTapExtensions";
+import {
+  applyDocumentLink,
+  currentDocumentLinkDraft,
+  removeDocumentLink,
+} from "./documentTipTapLink";
 
 const IMAGE_LAYOUT_OPTIONS: Array<{
   value: DocumentImageLayout;
@@ -125,6 +133,12 @@ export function DocumentTipTapEditor({
   const [tableCols, setTableCols] = useState(2);
   const [tableBorderless, setTableBorderless] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkDraft, setLinkDraft] = useState({
+    text: "",
+    href: "",
+    editing: false,
+  });
   const [globalVariableKeys, setGlobalVariableKeys] = useState<string[]>([]);
 
   useEffect(() => {
@@ -213,6 +227,20 @@ export function DocumentTipTapEditor({
     event.target.value = "";
     if (!file || !editor) return;
     addImageFromFile(editor, file);
+  };
+
+  const openLinkDialog = () => {
+    if (!editor || disabled) return;
+    setLinkDraft(currentDocumentLinkDraft(editor));
+    setLinkOpen(true);
+  };
+
+  const submitLink = (values: DocumentLinkFormValues) => {
+    if (!editor) return;
+    const href = normalizeDocumentHref(values.href);
+    if (!href) return;
+    applyDocumentLink(editor, values.text.trim(), href);
+    setLinkOpen(false);
   };
 
   const insertConfiguredTable = () => {
@@ -427,6 +455,13 @@ export function DocumentTipTapEditor({
               active={editor.isActive("orderedList")}
               disabled={disabled}
               onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            />
+            <ToolbarButton
+              label={editor.isActive("link") ? "Editar link" : "Inserir link"}
+              icon="link"
+              active={editor.isActive("link")}
+              disabled={disabled}
+              onClick={openLinkDialog}
             />
             <button
               type="button"
@@ -683,7 +718,15 @@ export function DocumentTipTapEditor({
         ) : null}
 
         {isHeaderMode ? (
-          <div className="document-tiptap-editor document-tiptap-header-mode bg-[#ececec] p-4">
+          <div
+            className="document-tiptap-editor document-tiptap-header-mode bg-[#ececec] p-4"
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                openLinkDialog();
+              }
+            }}
+          >
             <div className="mx-auto max-w-[21cm] rounded-lg border border-dashed border-[var(--border)] bg-white p-2 text-neutral-900 shadow-sm">
               <div
                 ref={headerBoxRef}
@@ -704,15 +747,38 @@ export function DocumentTipTapEditor({
             </div>
           </div>
         ) : (
-          <div className="document-tiptap-editor max-h-[min(70dvh,52rem)] overflow-auto bg-[#ececec] p-3 sm:p-5">
+          <div
+            className="document-tiptap-editor max-h-[min(70dvh,52rem)] overflow-auto bg-[#ececec] p-3 sm:p-5"
+            onKeyDown={(event) => {
+              if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                openLinkDialog();
+              }
+            }}
+          >
             <EditorContent editor={editor} />
           </div>
         )}
       </div>
 
+      <DocumentLinkDialog
+        open={linkOpen}
+        editing={linkDraft.editing}
+        defaultText={linkDraft.text}
+        defaultHref={linkDraft.href}
+        onClose={() => setLinkOpen(false)}
+        onSubmit={submitLink}
+        onRemove={() => {
+          if (editor) removeDocumentLink(editor);
+          setLinkOpen(false);
+        }}
+      />
+
       {!isHeaderMode ? (
         <p className="text-xs text-[var(--muted)]">
-          Dica: para listas repetíveis (ex.: assinantes de uma ata), clique em{" "}
+          Dica: use <strong>Inserir link</strong> ou escreva{" "}
+          <code>{"[clique aqui](google.com)"}</code>. O documento mostra só o
+          texto visível e o link abre em nova guia. Para listas repetíveis, clique em{" "}
           <strong>Inserir lista</strong> ou use{" "}
           <code>{`{{#each assinantes}}...{{nome}} {{cargo}} {{cpf}}...{{/each}}`}</code>.
         </p>
@@ -788,9 +854,21 @@ Responsável legal: {{responsavel.nome}} — CPF: {{responsavel.cpf}}.
             </section>
 
             <section className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
+              <h3 className="font-semibold">3. Link com texto visível</h3>
+              <p className="text-xs text-[var(--muted)]">
+                Clique em <strong>Inserir link</strong> e preencha o texto que
+                aparece no documento e o endereço. Também é possível digitar{" "}
+                <code className="rounded bg-[var(--card)] px-1">
+                  {"[clique aqui](google.com)"}
+                </code>
+                . O endereço fica no link, não é exibido e abre em nova guia.
+              </p>
+            </section>
+
+            <section className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--background)] p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">
-                  3. Lista repetível (ex.: assinantes)
+                  4. Lista repetível (ex.: assinantes)
                 </h3>
                 <button
                   type="button"

@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   documentPdfPreviewSrc,
   supportsEmbeddedPdfPreview,
+  withDocumentLinksOpeningInNewTab,
 } from "./documentPreview";
 
 describe("documentPdfPreviewSrc", () => {
@@ -12,6 +13,19 @@ describe("documentPdfPreviewSrc", () => {
     expect(documentPdfPreviewSrc("blob:abc")).toBe(
       "blob:abc#view=FitH&toolbar=1",
     );
+  });
+});
+
+describe("withDocumentLinksOpeningInNewTab", () => {
+  it("força nova guia mesmo quando o HTML pede a mesma aba", () => {
+    const html = withDocumentLinksOpeningInNewTab(
+      '<html><head><meta charset="UTF-8"/></head><body><a href="https://google.com" target="_self">clique aqui</a></body></html>',
+    );
+    expect(html).toContain('<base target="_blank" />');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain(">clique aqui</a>");
+    expect(html).not.toContain('target="_self"');
   });
 });
 

@@ -9,6 +9,7 @@ import {
   DOCUMENT_PREVIEW_FRAME_CLASS,
   documentPdfPreviewSrc,
   supportsEmbeddedPdfPreview,
+  withDocumentLinksOpeningInNewTab,
 } from "@/domains/documents/documentPreview";
 import { previewDocumentTemplateDraft } from "@/domains/documents/templateApi";
 import { buildSampleFormValues } from "@/domains/documents/templateVersionHelpers";
@@ -88,7 +89,11 @@ export function TemplateResultPreviewDialog({
     })
       .then((response) => {
         if (cancelled) return;
-        setHtmlDoc(response.html ?? null);
+        setHtmlDoc(
+          response.html
+            ? withDocumentLinksOpeningInNewTab(response.html)
+            : null,
+        );
         if (response.pdfBase64) {
           const binary = window.atob(response.pdfBase64);
           const bytes = new Uint8Array(binary.length);

@@ -995,6 +995,13 @@
   height: auto;
 }
 
+.document-tiptap-editor .ProseMirror a {
+  color: #0b4f6c;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 .document-tiptap-header-mode .ProseMirror img {
   max-height: 2.4cm !important;
   width: auto !important;
