@@ -186,6 +186,17 @@ export const DOMAINS: DomainDefinition[] = [
     navGroup: "management",
     navSection: "secretaria",
   },
+  {
+    id: "whatsapp",
+    label: "WhatsApp",
+    description:
+      "Canal da Cloud API: webhook, testes de envio e conferência dos eventos recebidos.",
+    path: "/gestao/secretaria/whatsapp",
+    icon: "chat",
+    apiResource: "whatsapp",
+    navGroup: "management",
+    navSection: "secretaria",
+  },
 ];
 
 export function getDomain(id: Resource): DomainDefinition {

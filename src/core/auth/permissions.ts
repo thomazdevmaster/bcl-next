@@ -24,6 +24,7 @@ export const RESOURCES = [
   "internal_agenda",
   "enrollments",
   "enrollment_documents",
+  "whatsapp",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];
@@ -64,6 +65,7 @@ export type CrudResource = Exclude<
   | "internal_agenda"
   | "enrollments"
   | "enrollment_documents"
+  | "whatsapp"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";
@@ -139,6 +141,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     internal_agenda: FULL_CRUD,
     enrollments: FULL_CRUD,
     enrollment_documents: FULL_CRUD,
+    whatsapp: ["read", "create"],
   },
   maestro: {
     portal: ["read"],
@@ -185,6 +188,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     internal_agenda: FULL_CRUD,
     enrollments: FULL_CRUD,
     enrollment_documents: FULL_CRUD,
+    whatsapp: ["read", "create"],
   },
 };
 
@@ -220,7 +224,8 @@ export function can(
       resource === "document_templates" ||
       resource === "privacy" ||
       resource === "enrollments" ||
-      resource === "enrollment_documents"
+      resource === "enrollment_documents" ||
+      resource === "whatsapp"
     ) {
       return roleMatrixAllows(roles, resource, action);
     }

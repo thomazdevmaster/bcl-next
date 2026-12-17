@@ -130,6 +130,16 @@ describe("gestaoPathAccess associates", () => {
     ).toBe(true);
   });
 
+  it("allowsWhatsAppSecretariaWithWhatsappRead", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/whatsapp", ["secretario"])
+        .allowed,
+    ).toBe(true);
+    expect(
+      resolveGestaoPathAccess("/gestao/secretaria/whatsapp", ["aluno"]).allowed,
+    ).toBe(false);
+  });
+
   it("deniesSocioOnAssociadosManagement", () => {
     expect(
       resolveGestaoPathAccess("/gestao/associados", ["socio", "amigos"]).allowed,

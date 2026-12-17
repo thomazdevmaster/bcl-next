@@ -70,6 +70,7 @@ describe("permissionsMatrix", () => {
       "polls",
       "internal_agenda",
       "enrollment_documents",
+      "whatsapp",
       "users",
       "songs",
       "notifications",

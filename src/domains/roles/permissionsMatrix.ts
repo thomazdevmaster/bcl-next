@@ -91,6 +91,7 @@ const RESOURCE_WORKSPACE_GROUP: Record<
   internal_agenda: "secretaria",
   enrollments: "secretaria",
   enrollment_documents: "secretaria",
+  whatsapp: "secretaria",
   study: "minha_area",
   games: "minha_area",
   songs: "minha_area",

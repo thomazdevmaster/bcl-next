@@ -146,6 +146,13 @@ describe("Associados navigation", () => {
     expect(hrefs.indexOf("/gestao/secretaria/agenda-interna")).toBeLessThan(
       hrefs.indexOf("/gestao/secretaria/documentos"),
     );
+    expect(secretaria?.items).toContainEqual(
+      expect.objectContaining({
+        href: "/gestao/secretaria/whatsapp",
+        label: "WhatsApp",
+      }),
+    );
+    expect(titleForPath("/gestao/secretaria/whatsapp")).toBe("WhatsApp");
     expect(
       getManagementNav(["aluno"]).some(
         (item) => item.href === "/gestao/secretaria/documentos",
