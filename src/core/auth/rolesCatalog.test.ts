@@ -44,6 +44,8 @@ describe("rolesCatalog", () => {
       expect(keys.has(`${resource}:update`)).toBe(true);
       expect(keys.has(`${resource}:delete`)).toBe(true);
     }
+    expect(keys.has("whatsapp:read")).toBe(true);
+    expect(keys.has("whatsapp:create")).toBe(true);
     expect(keys.has("document_templates:publish")).toBe(true);
   });
 

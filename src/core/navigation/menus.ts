@@ -101,6 +101,7 @@ const SECRETARIA_NAV_RESOURCES: Resource[] = [
   "polls",
   "media",
   "associates",
+  "whatsapp",
 ];
 
 /** Ordem fixa pedida no menu Gestão (sem Papéis/notificações — inseridos à parte). */
@@ -384,6 +385,9 @@ export function titleForPath(pathname: string): string {
   }
   if (path.startsWith("/gestao/secretaria/matriculas")) {
     return "Matrículas";
+  }
+  if (path.startsWith("/gestao/secretaria/whatsapp")) {
+    return "WhatsApp";
   }
   if (path.startsWith("/gestao/privacidade")) {
     return "Privacidade";
