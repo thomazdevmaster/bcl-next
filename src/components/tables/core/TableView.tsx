@@ -26,7 +26,18 @@ import { TablePinnedRow, rowSelectionKey } from "../cells/TablePinnedRows";
 import { useTableCellSelectionHotkeys } from "../cells/useTableCellSelectionHotkeys";
 import { TableHeader } from "../columns/TableHeader";
 import { useTableColumnDnd } from "../columns/useTableColumnDnd";
+import { TableExportColumnsDialog } from "../dialogs/TableExportColumnsDialog";
+import type { TableExportMode } from "../dialogs/TableExportColumnsDialog";
 import { TableResetConfirmationDialog } from "../dialogs/TableResetConfirmationDialog";
+import {
+  buildCsvContent,
+  buildExportMatrix,
+  defaultExportColumnIds,
+  downloadCsv,
+  exportFilename,
+  listExportableColumns,
+  printExportTable,
+} from "../export/tableExport";
 import { TablePagination } from "../pagination/TablePagination";
 import { TableActionButton } from "../toolbar/TableActionButton";
 import { TableCheckbox } from "../toolbar/TableCheckbox";
@@ -42,8 +53,10 @@ import type { TableColumnPresentation } from "./tableColumnPresentation";
 import { getExpandedColumnSizes } from "./tableColumnSizing";
 import { tableButtonMotion, tableIconMotion } from "./tableMotion";
 
-const ROW_CONTROLS_ID = "__table_row_controls";
-const ROW_ACTIONS_ID = "__table_row_actions";
+import {
+  TABLE_ROW_ACTIONS_COLUMN_ID as ROW_ACTIONS_ID,
+  TABLE_ROW_CONTROLS_COLUMN_ID as ROW_CONTROLS_ID,
+} from "./tableInternalColumns";
 const DEFAULT_PAGE_SIZES = [10, 20, 30, 50, 100, Infinity];
 const TABLE_PREFERENCES_VERSION = 1;
 
@@ -183,6 +196,7 @@ export interface TableViewFeatures {
   grouping?: boolean;
   globalFilter?: boolean;
   columnFilters?: boolean;
+  export?: boolean;
 }
 
 export interface TableViewProps<TData extends RowData> {
@@ -218,6 +232,8 @@ export interface TableViewProps<TData extends RowData> {
     onChange: (updater: Updater<PaginationState>) => void;
   };
   serverSearch?: { value: string; onChange: (value: string) => void };
+  /** Título do relatório na impressão e no nome sugerido do CSV. */
+  exportReportTitle?: string;
 }
 
 interface PinnedOffsets {
@@ -281,6 +297,7 @@ export function TableView<TData extends RowData>({
   onRowClick,
   serverPagination,
   serverSearch,
+  exportReportTitle,
 }: TableViewProps<TData>) {
   const rowControlsEnabled =
     features?.rowControls !== false &&
@@ -292,6 +309,7 @@ export function TableView<TData extends RowData>({
   const columnReorderingEnabled = features?.columnReordering !== false;
   const globalFilterEnabled = features?.globalFilter !== false;
   const columnVisibilityEnabled = features?.columnVisibility !== false;
+  const exportEnabled = features?.export !== false;
   const tableColumns = useMemo(() => {
     const columnHelper = createColumnHelper<typeof tableFeatures, TData>();
     const result: TableColumnDef<TData>[] = [];
@@ -492,6 +510,8 @@ export function TableView<TData extends RowData>({
   });
   const [resetKey, setResetKey] = useState(0);
   const [resetConfirmationOpen, setResetConfirmationOpen] = useState(false);
+  const [exportDialogMode, setExportDialogMode] =
+    useState<TableExportMode | null>(null);
   const [availableTableWidth, setAvailableTableWidth] = useState(0);
   const [columnPresentations, setColumnPresentations] = useState<
     Record<string, TableColumnPresentation>
@@ -746,6 +766,30 @@ export function TableView<TData extends RowData>({
     selectableFilteredRows.length > 0 &&
     selectableFilteredRows.every((row) => row.getIsSelected());
   const noData = data.length === 0;
+  const exportColumnOptions = useMemo(
+    () => listExportableColumns(table),
+    [table, table.state.columnOrder, tableColumns],
+  );
+  const defaultExportColumns = useMemo(
+    () => defaultExportColumnIds(table),
+    [table, table.state.columnVisibility, tableColumns],
+  );
+  const resolvedExportTitle =
+    exportReportTitle?.trim() ||
+    toolbarLabels?.section?.replace(/^Controles de\s+/i, "") ||
+    tableId;
+
+  const runExport = (mode: TableExportMode, columnIds: string[]) => {
+    const { headers, rows } = buildExportMatrix(table, columnIds);
+    if (mode === "csv") {
+      downloadCsv(
+        exportFilename(tableId, "csv"),
+        buildCsvContent(headers, rows),
+      );
+      return;
+    }
+    printExportTable(resolvedExportTitle, headers, rows);
+  };
 
   return (
     <section
@@ -804,6 +848,25 @@ export function TableView<TData extends RowData>({
         cellSelectionEnabled={cellSelectionEnabled}
         columnVisibilityEnabled={columnVisibilityEnabled}
         mobilePrimaryAction={mobilePrimaryAction}
+        exportEnabled={exportEnabled}
+        onExportCsv={
+          exportEnabled ? () => setExportDialogMode("csv") : undefined
+        }
+        onPrint={
+          exportEnabled ? () => setExportDialogMode("print") : undefined
+        }
+      />
+      <TableExportColumnsDialog
+        open={exportDialogMode !== null}
+        mode={exportDialogMode ?? "csv"}
+        columns={exportColumnOptions}
+        initialSelectedIds={defaultExportColumns}
+        onClose={() => setExportDialogMode(null)}
+        onConfirm={(columnIds) => {
+          const mode = exportDialogMode ?? "csv";
+          setExportDialogMode(null);
+          runExport(mode, columnIds);
+        }}
       />
       <TableOverflowFullscreen
         containerRef={fullscreenContainerRef}

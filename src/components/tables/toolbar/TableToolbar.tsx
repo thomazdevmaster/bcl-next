@@ -49,6 +49,9 @@ interface TableToolbarProps {
   cellSelectionEnabled?: boolean;
   columnVisibilityEnabled?: boolean;
   mobilePrimaryAction?: ReactNode;
+  exportEnabled?: boolean;
+  onExportCsv?: () => void;
+  onPrint?: () => void;
 }
 
 export function TableToolbar({
@@ -75,6 +78,9 @@ export function TableToolbar({
   cellSelectionEnabled = false,
   columnVisibilityEnabled = true,
   mobilePrimaryAction,
+  exportEnabled = true,
+  onExportCsv,
+  onPrint,
 }: TableToolbarProps) {
   return (
     <section
@@ -129,18 +135,31 @@ export function TableToolbar({
         )}
 
         <div className="flex items-center justify-between gap-2 sm:ml-auto sm:justify-end">
-          <button
-            type="button"
-            disabled
-            aria-label="Imprimir relatório (em breve)"
-            title="Em breve"
-            className="inline-flex min-h-11 min-w-11 cursor-not-allowed items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--info)] px-3 text-sm font-medium text-[var(--info)] disabled:cursor-not-allowed disabled:opacity-65"
-          >
-            <span className="material-icons text-base" aria-hidden="true">
-              print
-            </span>
-            Imprimir
-          </button>
+          {exportEnabled && onExportCsv ? (
+            <button
+              type="button"
+              onClick={onExportCsv}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--info)] px-3 text-sm font-medium text-[var(--info)] hover:bg-[var(--info)] hover:text-[var(--info-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${tableButtonMotion}`}
+            >
+              <span className="material-icons text-base" aria-hidden="true">
+                download
+              </span>
+              CSV
+            </button>
+          ) : null}
+          {exportEnabled && onPrint ? (
+            <button
+              type="button"
+              onClick={onPrint}
+              aria-label="Imprimir relatório"
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] border border-[var(--info)] px-3 text-sm font-medium text-[var(--info)] hover:bg-[var(--info)] hover:text-[var(--info-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${tableButtonMotion}`}
+            >
+              <span className="material-icons text-base" aria-hidden="true">
+                print
+              </span>
+              Imprimir
+            </button>
+          ) : null}
 
           {columnVisibilityEnabled && (
             <details className="group relative text-sm">

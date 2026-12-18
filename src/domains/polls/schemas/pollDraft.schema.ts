@@ -1,14 +1,12 @@
 import { z } from "zod";
 
-import {
-  POLL_OTHER_DEFAULT_LABEL,
-  pollDraftHasOtherOption,
-} from "../pollOptionKind";
+import { pollDraftHasOtherOption } from "../pollOptionKind";
 import type { PollRecord } from "../types";
 
 const optionSchema = z.object({
   label: z.string(),
   imageUrl: z.string().optional(),
+  audioUrl: z.string().optional(),
   optionKind: z.enum(["standard", "other"]).optional(),
 });
 
@@ -63,6 +61,15 @@ export const pollDraftSchema = z
           path: ["options", index, "label"],
         });
       }
+      const hasImage = Boolean(item.imageUrl?.trim());
+      const hasAudio = Boolean(item.audioUrl?.trim());
+      if (hasImage && hasAudio) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Use imagem ou áudio, não os dois na mesma alternativa.",
+          path: ["options", index, "audioUrl"],
+        });
+      }
     });
   });
 
@@ -76,7 +83,10 @@ export function pollDraftDefaultValues(): PollDraftFormValues {
     responseRequired: true,
     answerKind: "choice",
     selectionMode: "single",
-    options: [{ label: "" }, { label: "" }],
+    options: [
+      { label: "", imageUrl: "", audioUrl: "" },
+      { label: "", imageUrl: "", audioUrl: "" },
+    ],
   };
 }
 
@@ -104,6 +114,7 @@ export function pollRecordToDraftForm(record: PollRecord): PollDraftFormValues {
         ? record.options.map((item) => ({
             label: item.label,
             imageUrl: item.imageUrl ?? "",
+            audioUrl: item.audioUrl ?? "",
             optionKind: item.optionKind ?? "standard",
           }))
         : [{ label: "" }, { label: "" }],
@@ -111,7 +122,7 @@ export function pollRecordToDraftForm(record: PollRecord): PollDraftFormValues {
 }
 
 export function toPollDraftPayload(values: PollDraftFormValues) {
-  return {
+  const base = {
     title: values.title.trim() || undefined,
     question: values.question.trim(),
     secretBallot: values.secretBallot,
@@ -119,16 +130,20 @@ export function toPollDraftPayload(values: PollDraftFormValues) {
     answerKind: values.answerKind,
     selectionMode:
       values.answerKind === "choice" ? values.selectionMode : undefined,
-    options:
-      values.answerKind === "choice"
-        ? values.options
-            .map((item) => ({
-              label: item.label.trim(),
-              imageUrl: item.imageUrl?.trim() || undefined,
-              optionKind: item.optionKind ?? "standard",
-            }))
-            .filter((item) => item.label.length > 0)
-        : [],
+  };
+  if (values.answerKind === "text") {
+    return base;
+  }
+  return {
+    ...base,
+    options: values.options
+      .map((item) => ({
+        label: item.label.trim(),
+        imageUrl: item.imageUrl?.trim() || undefined,
+        audioUrl: item.audioUrl?.trim() || undefined,
+        optionKind: item.optionKind ?? "standard",
+      }))
+      .filter((item) => item.label.length > 0),
   };
 }
 

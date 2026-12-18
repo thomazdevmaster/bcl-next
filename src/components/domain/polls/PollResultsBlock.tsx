@@ -59,6 +59,17 @@ export function PollResultsBlock({ results }: { results: PollResults }) {
                   className="object-cover"
                 />
               </div>
+            ) : choice.audioUrl ? (
+              <div className="flex aspect-[4/3] w-full max-w-[180px] shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-2">
+                <audio
+                  controls
+                  preload="metadata"
+                  className="w-full max-w-full"
+                  src={choice.audioUrl}
+                >
+                  Áudio
+                </audio>
+              </div>
             ) : null}
             <p className="font-medium">
               {choice.letter}) {choice.label}

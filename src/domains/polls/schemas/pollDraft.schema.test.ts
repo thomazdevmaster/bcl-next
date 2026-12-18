@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pollDraftSchema } from "./pollDraft.schema";
+import { pollDraftSchema, toPollDraftPayload } from "./pollDraft.schema";
 
 describe("pollDraftSchema", () => {
   it("exige duas alternativas em múltipla escolha", () => {
@@ -38,5 +38,18 @@ describe("pollDraftSchema", () => {
       options: [{ label: "" }, { label: "" }],
     });
     expect(result.success).toBe(true);
+  });
+
+  it("não envia alternativas no payload de resposta textual", () => {
+    const payload = toPollDraftPayload({
+      title: "",
+      question: "Comentário?",
+      secretBallot: true,
+      responseRequired: true,
+      answerKind: "text",
+      options: [],
+    });
+    expect(payload).not.toHaveProperty("options");
+    expect(payload.answerKind).toBe("text");
   });
 });
