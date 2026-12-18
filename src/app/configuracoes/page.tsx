@@ -2,6 +2,7 @@
 
 import { NotificationPreferencesSection } from "@/components/notifications/NotificationPreferencesSection";
 import { NotificationPushDeviceSection } from "@/components/notifications/NotificationPushDeviceSection";
+import { WhatsAppDeviceSection } from "@/components/notifications/WhatsAppDeviceSection";
 import { useTheme } from "@/contexts/ThemeContext";
 
 export default function ConfiguracoesPage() {
@@ -92,6 +93,7 @@ export default function ConfiguracoesPage() {
         </section>
       </div>
       <NotificationPushDeviceSection />
+      <WhatsAppDeviceSection />
       <NotificationPreferencesSection />
     </div>
   );

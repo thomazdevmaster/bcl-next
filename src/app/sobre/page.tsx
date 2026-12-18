@@ -33,7 +33,7 @@ const ADDRESS = {
 const CONTACT = {
   cnpj: '20.408.324/0001-70',
   phone: '(35) 99727-5401',
-  whatsapp: '(35) 99727-5401',
+  whatsapp: '(35) 9888-7088',
   email: 'bandacarmelitanalms@gmail.com',
   instagram: 'https://www.instagram.com/carmelitana.luminarias/',
   facebook: 'https://www.facebook.com/bandacarmelitanalms',

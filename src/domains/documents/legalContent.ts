@@ -53,9 +53,9 @@ export const LEGAL_PAGES: LegalPageDefinition[] = [
 export const COOKIES_PAGE = {
   path: "/cookies",
   title: "Política de Cookies",
-  documentCode: "DOC-01",
+  documentCode: "DOC-08",
   draftIntro:
-    "Explicação sobre cookies essenciais, preferências e métricas no portal público. Quando houver documento publicado na API, ele substituirá este rascunho.",
+    "Explicação sobre cookies essenciais e preferências no portal público. Quando houver documento publicado na API, ele substituirá este rascunho.",
 };
 
 export function legalPageByPath(path: string): LegalPageDefinition | undefined {

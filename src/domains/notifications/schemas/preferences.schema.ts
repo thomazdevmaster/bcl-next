@@ -5,6 +5,7 @@ const preferenceSchema = z.object({
   portalEnabled: z.boolean(),
   emailEnabled: z.boolean(),
   pushEnabled: z.boolean(),
+  whatsappEnabled: z.boolean(),
 });
 
 export const notificationPreferencesSchema = z.object(

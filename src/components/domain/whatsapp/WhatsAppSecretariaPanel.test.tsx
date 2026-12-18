@@ -15,9 +15,20 @@ vi.mock("@/contexts/AuthContext", () => ({
   }),
 }));
 
+vi.mock("@/domains/notifications/api", () => ({
+  findNotificationRecipients: vi.fn(async () => []),
+}));
+
 vi.mock("@/domains/whatsapp/api", () => ({
+  getWhatsAppConversations: vi.fn(async () => []),
+  getWhatsAppConversationContext: vi.fn(),
+  getWhatsAppConversationMessages: vi.fn(),
+  sendWhatsAppConversationMessage: vi.fn(),
+  getUserWhatsAppSession: vi.fn(),
   getWhatsAppStatus: vi.fn(async () => ({
     enabled: true,
+    dryRun: false,
+    outboundConfigured: true,
     sendConfigured: true,
     verifyConfigured: true,
     signatureConfigured: true,
@@ -49,12 +60,14 @@ afterEach(() => {
 
 describe("WhatsAppSecretariaPanel", () => {
   it("showsWebhookSetupLocalhostHintAndRecentEvents", async () => {
+    const user = userEvent.setup();
     render(<WhatsAppSecretariaPanel />);
 
     expect(
       await screen.findByRole("heading", { name: "WhatsApp" }),
     ).toBeTruthy();
-    expect(screen.getByText("Webhook em localhost")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: "Integração" }));
+    expect(await screen.findByText("Webhook em localhost")).toBeTruthy();
     expect(
       screen.getByText("http://localhost:8080/webhooks/whatsapp"),
     ).toBeTruthy();
@@ -70,6 +83,7 @@ describe("WhatsAppSecretariaPanel", () => {
     });
     const user = userEvent.setup();
     render(<WhatsAppSecretariaPanel />);
+    await user.click(screen.getByRole("tab", { name: "Integração" }));
 
     const phone = await screen.findByRole("textbox", {
       name: /Telefone de destino/,

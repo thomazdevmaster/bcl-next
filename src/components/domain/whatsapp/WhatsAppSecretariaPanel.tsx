@@ -11,6 +11,8 @@ import { FormView } from "@/components/forms/core/FormView";
 import { FIELD_STATUS, type ValidationState } from "@/components/forms/core";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { GestaoSectionHeader } from "@/components/gestao/GestaoSectionHeader";
+import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
+import { WhatsAppInboxPanel } from "@/components/domain/whatsapp/WhatsAppInboxPanel";
 import {
   IconSelect,
   type IconSelectOption,
@@ -59,6 +61,23 @@ const defaults: WhatsAppTestMessageValues = {
   body: "Olá! Esta é uma mensagem de teste da secretaria da Banda Carmelitana.",
 };
 
+const SECRETARIA_TAB_OPTIONS = [
+  {
+    value: "conversas",
+    label: "Conversas",
+    icon: "forum",
+    tabId: "whatsapp-tab-conversas",
+    panelId: "whatsapp-panel-conversas",
+  },
+  {
+    value: "integracao",
+    label: "Integração",
+    icon: "settings",
+    tabId: "whatsapp-tab-integracao",
+    panelId: "whatsapp-panel-integracao",
+  },
+] as const;
+
 function flagLabel(ok: boolean, on: string, off: string): string {
   return ok ? on : off;
 }
@@ -92,6 +111,7 @@ export function WhatsAppSecretariaPanel() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendSuccess, setSendSuccess] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"conversas" | "integracao">("conversas");
 
   const reload = useCallback(async () => {
     setLoading(true);
@@ -146,9 +166,13 @@ export function WhatsAppSecretariaPanel() {
         body: values.body,
       });
       setSendSuccess(
-        `Teste aceito pela Meta para ${result.to}${
-          result.messageId ? ` (id ${result.messageId})` : ""
-        }. A entrega aparece nos eventos do webhook quando o número responder.`,
+        result.dryRun
+          ? `Simulação local para ${result.to}${
+              result.messageId ? ` (id ${result.messageId})` : ""
+            }. Nenhuma mensagem foi enviada à Meta.`
+          : `Teste aceito pela Meta para ${result.to}${
+              result.messageId ? ` (id ${result.messageId})` : ""
+            }. A entrega aparece nos eventos do webhook quando o número responder.`,
       );
       void reload();
     } catch (caught) {
@@ -161,13 +185,28 @@ export function WhatsAppSecretariaPanel() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-5 p-4 sm:p-6">
+    <section className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
       <GestaoSectionHeader
         eyebrow="Secretaria"
         title="WhatsApp"
-        description="Configure o webhook da Cloud API e envie uma mensagem de teste pelo número da banda."
+        description="Conversas com associados e configuração do canal Cloud API."
       />
 
+      <ResponsiveTabs
+        label="Áreas do WhatsApp"
+        options={SECRETARIA_TAB_OPTIONS}
+        value={activeTab}
+        onChange={setActiveTab}
+        variant="embedded"
+        className="border-0 bg-transparent shadow-none"
+      >
+        <div className="space-y-5 pt-2">
+          {activeTab === "conversas" ? (
+            <WhatsAppInboxPanel canSend={canSend} />
+          ) : null}
+
+          {activeTab === "integracao" ? (
+            <>
       {loading ? (
         <p className="text-sm text-[var(--muted)]" role="status">
           Carregando configuração…
@@ -182,6 +221,17 @@ export function WhatsAppSecretariaPanel() {
         </p>
       ) : null}
 
+      {status?.dryRun ? (
+        <p
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-[var(--text)]"
+          role="status"
+        >
+          <strong>Modo simulação ativo.</strong> A API grava fila e thread com o JSON que iria à
+          Cloud API, sem chamar a Meta. Veja{" "}
+          <code className="text-xs">docs/dev-whatsapp-dry-run.md</code>.
+        </p>
+      ) : null}
+
       {status ? (
         <div className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)] sm:p-6">
           <h2 className="text-lg font-semibold">Estado da integração</h2>
@@ -189,11 +239,13 @@ export function WhatsAppSecretariaPanel() {
             <li>
               Envio:{" "}
               <strong>
-                {flagLabel(
-                  status.sendConfigured,
-                  "token e número configurados",
-                  "faltam token ou ID do número",
-                )}
+                {status.dryRun
+                  ? "simulação (dry-run)"
+                  : flagLabel(
+                      status.sendConfigured,
+                      "token e número configurados",
+                      "faltam token ou ID do número",
+                    )}
               </strong>
             </li>
             <li>
@@ -275,7 +327,7 @@ export function WhatsAppSecretariaPanel() {
                 Endereço local da API: {status.localWebhookUrl}
               </p>
               <pre className="mt-3 overflow-x-auto rounded-lg bg-[var(--card)] p-3 text-xs">
-{`cloudflared tunnel --url http://127.0.0.1:8080`}
+                {`cloudflared tunnel --url http://127.0.0.1:8080\n# URL na Meta e em WHATSAPP_WEBHOOK_PUBLIC_URL:\n# https://<host>.trycloudflare.com/webhooks/whatsapp`}
               </pre>
               <p className="mt-2 text-[var(--muted)]">
                 Depois cole no painel da Meta a URL{" "}
@@ -436,6 +488,10 @@ export function WhatsAppSecretariaPanel() {
           </ul>
         )}
       </div>
+            </>
+          ) : null}
+        </div>
+      </ResponsiveTabs>
     </section>
   );
 }

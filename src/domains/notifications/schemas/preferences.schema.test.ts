@@ -7,7 +7,7 @@ describe("notificationPreferencesSchema", () => {
     const values = Object.fromEntries(
       notificationPreferencesSchema.keyof().options.map((type) => [
         type,
-        { portalEnabled: true, emailEnabled: false, pushEnabled: true },
+        { portalEnabled: true, emailEnabled: false, pushEnabled: true, whatsappEnabled: false },
       ]),
     );
     expect(notificationPreferencesSchema.safeParse(values).success).toBe(true);
