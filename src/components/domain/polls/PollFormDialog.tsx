@@ -23,11 +23,16 @@ import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { createPoll, updatePoll } from "@/domains/polls/api";
 import { addPollEventQuestion } from "@/domains/polls/eventApi";
 import {
+  POLL_OTHER_DEFAULT_LABEL,
+} from "@/domains/polls/pollOptionKind";
+import {
+  pollDraftCanAddOtherOption,
   pollDraftDefaultValues,
   pollDraftSchema,
   pollRecordToDraftForm,
   type PollDraftFormValues,
 } from "@/domains/polls/schemas/pollDraft.schema";
+import { PollOptionImageField } from "@/components/domain/polls/PollOptionImageField";
 import type { PollRecord } from "@/domains/polls/types";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -86,6 +91,7 @@ export function PollFormDialog({
   });
 
   const answerKind = form.watch("answerKind");
+  const canAddOther = pollDraftCanAddOtherOption(form.watch());
   const stagesForProgress = useMemo(
     () =>
       answerKind === "text"
@@ -272,6 +278,20 @@ export function PollFormDialog({
                   form.setValue("secretBallot", value, { shouldTouch: true })
                 }
               />
+              <IconCheckbox
+                name="responseRequired"
+                label="Resposta obrigatória para quem recebe a pergunta"
+                icon="priority_high"
+                checked={form.watch("responseRequired")}
+                onChange={(value) =>
+                  form.setValue("responseRequired", value, { shouldTouch: true })
+                }
+              />
+              <p className="text-sm text-[var(--muted)]">
+                Desmarcado: o participante pode pular sem responder (não gera
+                pendência). Em eventos obrigatórios, perguntas opcionais ainda
+                podem ser ignoradas.
+              </p>
               <p className="text-sm text-[var(--muted)]">
                 Desmarcado: após revelar os resultados, cada voto fica associado
                 ao nome de quem respondeu.
@@ -354,37 +374,81 @@ export function PollFormDialog({
           {stage === "options" && answerKind === "choice" ? (
             <FormStageBlock title="Alternativas" surface="plain">
               <ul className="flex flex-col gap-3">
-                {fields.map((field, index) => (
-                  <li key={field.id} className="flex items-start gap-2">
-                    <span className="mt-3 min-w-6 text-sm font-semibold text-[var(--muted)]">
-                      {optionLetter(index)})
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <FormStageField<PollDraftFormValues>
-                        name={`options.${index}.label`}
-                        label={`Alternativa ${optionLetter(index)}`}
-                        type="text"
+                {fields.map((field, index) => {
+                  const optionKind =
+                    form.watch(`options.${index}.optionKind`) ?? "standard";
+                  const isOther = optionKind === "other";
+                  return (
+                    <li
+                      key={field.id}
+                      className="flex flex-col gap-3 rounded-xl border border-[var(--border)] p-3"
+                    >
+                      <div className="flex items-start gap-2">
+                        <span className="mt-3 min-w-6 text-sm font-semibold text-[var(--muted)]">
+                          {optionLetter(index)})
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <FormStageField<PollDraftFormValues>
+                            name={`options.${index}.label`}
+                            label={
+                              isOther
+                                ? `Alternativa ${optionLetter(index)} (Outra)`
+                                : `Alternativa ${optionLetter(index)}`
+                            }
+                            type="text"
+                            infoMessage={
+                              isOther
+                                ? "O participante verá um campo para descrever a escolha."
+                                : undefined
+                            }
+                          />
+                          {isOther ? (
+                            <p className="text-xs text-[var(--muted)]">
+                              Tipo: opção «Outra» com texto livre.
+                            </p>
+                          ) : null}
+                        </div>
+                        {fields.length > 2 ? (
+                          <button
+                            type="button"
+                            className="mt-2 min-h-11 rounded-lg px-3 text-sm text-[var(--destructive)]"
+                            onClick={() => remove(index)}
+                          >
+                            Remover
+                          </button>
+                        ) : null}
+                      </div>
+                      <PollOptionImageField<PollDraftFormValues>
+                        name={`options.${index}.imageUrl`}
                       />
-                    </div>
-                    {fields.length > 2 ? (
-                      <button
-                        type="button"
-                        className="mt-2 min-h-11 rounded-lg px-3 text-sm text-[var(--destructive)]"
-                        onClick={() => remove(index)}
-                      >
-                        Remover
-                      </button>
-                    ) : null}
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
-              <button
-                type="button"
-                className="min-h-11 rounded-lg border border-[var(--border)] px-4 text-sm font-medium"
-                onClick={() => append({ label: "" })}
-              >
-                Adicionar alternativa
-              </button>
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                <button
+                  type="button"
+                  className="min-h-11 rounded-lg border border-[var(--border)] px-4 text-sm font-medium"
+                  onClick={() => append({ label: "", imageUrl: "", optionKind: "standard" })}
+                >
+                  Adicionar alternativa
+                </button>
+                {canAddOther ? (
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-lg border border-[var(--border)] px-4 text-sm font-medium"
+                    onClick={() =>
+                      append({
+                        label: POLL_OTHER_DEFAULT_LABEL,
+                        imageUrl: "",
+                        optionKind: "other",
+                      })
+                    }
+                  >
+                    Adicionar opção «Outra»
+                  </button>
+                ) : null}
+              </div>
             </FormStageBlock>
           ) : null}
 

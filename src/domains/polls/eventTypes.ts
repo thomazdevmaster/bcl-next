@@ -31,6 +31,7 @@ export type PollEventSummary = {
   id: number;
   title: string;
   description: string | null;
+  responseRequired?: boolean;
   status: PollEventStatus;
   recipientCount: number;
   questionsCount: number;
@@ -89,6 +90,7 @@ export type PollEventShowcase = PollEventDetail & {
     pollId: number;
     question: string;
     status: PollStatus;
+    responseRequired?: boolean;
     results?: PollResults;
   }>;
   participation?: PollParticipationView;

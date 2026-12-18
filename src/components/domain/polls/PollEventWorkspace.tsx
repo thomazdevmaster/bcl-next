@@ -45,6 +45,10 @@ import {
   type PollEventAudienceFormValues,
 } from "@/domains/polls/schemas/pollEventAudience.schema";
 import {
+  pollEventMetaSchema,
+  type PollEventMetaFormValues,
+} from "@/domains/polls/schemas/pollEventMeta.schema";
+import {
   POLL_STATUS_LABEL,
   type PollRecord,
   type PollStatus,
@@ -140,8 +144,9 @@ export function PollEventWorkspace({
   const [cancelEventPending, setCancelEventPending] = useState(false);
   const [rowPublishBusy, setRowPublishBusy] = useState<number | null>(null);
 
-  const metaForm = useForm<{ title: string; description: string }>({
-    defaultValues: { title: "", description: "" },
+  const metaForm = useForm<PollEventMetaFormValues>({
+    resolver: zodResolver(pollEventMetaSchema),
+    defaultValues: { title: "", description: "", responseRequired: true },
   });
 
   const audienceForm = useForm<PollEventAudienceFormValues>({
@@ -156,6 +161,7 @@ export function PollEventWorkspace({
       metaForm.reset({
         title: detail.title,
         description: detail.description ?? "",
+        responseRequired: detail.responseRequired !== false,
       });
       audienceForm.reset(pollEventAudienceFromSnapshot(detail.audience));
       setError(null);
@@ -303,6 +309,7 @@ export function PollEventWorkspace({
       const updated = await updatePollEvent(eventId, {
         title: values.title.trim(),
         description: values.description.trim() || undefined,
+        responseRequired: values.responseRequired,
       });
       setEvent(updated);
     } catch (caught) {
@@ -401,6 +408,20 @@ export function PollEventWorkspace({
               label="Descrição"
               type="textarea"
             />
+            <IconCheckbox
+              name="event-response-required"
+              label="Participação obrigatória no evento"
+              icon="how_to_vote"
+              checked={metaForm.watch("responseRequired")}
+              onChange={(value) =>
+                metaForm.setValue("responseRequired", value, { shouldTouch: true })
+              }
+            />
+            <p className="text-sm text-[var(--muted)]">
+              Desmarcado: nenhuma pergunta deste evento gera pendência de voto.
+              Perguntas individuais ainda podem exigir resposta quando o evento
+              é obrigatório.
+            </p>
             <button
               type="submit"
               className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"

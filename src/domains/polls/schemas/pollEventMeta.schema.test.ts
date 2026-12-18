@@ -7,6 +7,7 @@ describe("pollEventMetaSchema", () => {
     const result = pollEventMetaSchema.safeParse({
       title: "",
       description: "opcional",
+      responseRequired: true,
     });
     expect(result.success).toBe(false);
   });
@@ -15,6 +16,7 @@ describe("pollEventMetaSchema", () => {
     const result = pollEventMetaSchema.safeParse({
       title: "Votação de diretoria",
       description: "",
+      responseRequired: true,
     });
     expect(result.success).toBe(true);
     if (result.success) {
