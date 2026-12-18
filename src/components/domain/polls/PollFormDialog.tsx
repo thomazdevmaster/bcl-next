@@ -32,7 +32,7 @@ import {
   pollRecordToDraftForm,
   type PollDraftFormValues,
 } from "@/domains/polls/schemas/pollDraft.schema";
-import { PollOptionImageField } from "@/components/domain/polls/PollOptionImageField";
+import { PollOptionMediaField } from "@/components/domain/polls/PollOptionMediaField";
 import type { PollRecord } from "@/domains/polls/types";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -336,9 +336,19 @@ export function PollFormDialog({
                   const kind = value === "text" ? "text" : "choice";
                   form.setValue("answerKind", kind, { shouldTouch: true });
                   if (kind === "text") {
-                    form.setValue("options", [], { shouldTouch: true });
+                    form.setValue("options", [], {
+                      shouldTouch: true,
+                      shouldValidate: true,
+                    });
                   } else if (fields.length < 2) {
-                    form.setValue("options", [{ label: "" }, { label: "" }]);
+                    form.setValue(
+                      "options",
+                      [
+                        { label: "", imageUrl: "", audioUrl: "" },
+                        { label: "", imageUrl: "", audioUrl: "" },
+                      ],
+                      { shouldTouch: true },
+                    );
                   }
                 }}
                 options={[
@@ -418,8 +428,9 @@ export function PollFormDialog({
                           </button>
                         ) : null}
                       </div>
-                      <PollOptionImageField<PollDraftFormValues>
-                        name={`options.${index}.imageUrl`}
+                      <PollOptionMediaField<PollDraftFormValues>
+                        imageUrlName={`options.${index}.imageUrl`}
+                        audioUrlName={`options.${index}.audioUrl`}
                       />
                     </li>
                   );
@@ -429,7 +440,14 @@ export function PollFormDialog({
                 <button
                   type="button"
                   className="min-h-11 rounded-lg border border-[var(--border)] px-4 text-sm font-medium"
-                  onClick={() => append({ label: "", imageUrl: "", optionKind: "standard" })}
+                  onClick={() =>
+                    append({
+                      label: "",
+                      imageUrl: "",
+                      audioUrl: "",
+                      optionKind: "standard",
+                    })
+                  }
                 >
                   Adicionar alternativa
                 </button>
@@ -441,6 +459,7 @@ export function PollFormDialog({
                       append({
                         label: POLL_OTHER_DEFAULT_LABEL,
                         imageUrl: "",
+                        audioUrl: "",
                         optionKind: "other",
                       })
                     }

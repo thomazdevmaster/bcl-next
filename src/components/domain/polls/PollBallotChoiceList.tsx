@@ -43,6 +43,17 @@ export function PollBallotChoiceList({
                     className="object-cover"
                   />
                 </div>
+              ) : option.audioUrl ? (
+                <div className="mx-auto flex aspect-[4/3] w-full max-w-[220px] shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--muted)]/10 p-2 sm:mx-0">
+                  <audio
+                    controls
+                    preload="metadata"
+                    className="w-full max-w-full"
+                    src={option.audioUrl}
+                  >
+                    Áudio da alternativa
+                  </audio>
+                </div>
               ) : null}
               <div className="min-w-0 flex-1 space-y-3">
                 <IconCheckbox

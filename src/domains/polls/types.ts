@@ -22,6 +22,7 @@ export type PollOption = {
   label: string;
   sortOrder: number;
   imageUrl?: string | null;
+  audioUrl?: string | null;
   optionKind?: PollOptionKind;
 };
 
@@ -91,6 +92,7 @@ export type PollResultsChoice = {
   letter: string;
   label: string;
   imageUrl?: string;
+  audioUrl?: string;
   optionKind?: PollOptionKind;
   count: number;
   voters?: Array<{
