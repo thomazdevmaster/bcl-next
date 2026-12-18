@@ -101,4 +101,26 @@ describe("recipientAwarenessSituation", () => {
     const older = rows.find((row) => row.notification?.notificationId === 1);
     expect(recipientAwarenessSituation(older!, true)).toBe("unanswered");
   });
+
+  it("marca recusa na notificação mais recente", () => {
+    const declinedRecipient: DocumentRecipientStatus = {
+      ...recipient,
+      aware: false,
+      awarenessDeclined: true,
+      awarenessDeclineJustification: "Não concordo com a cláusula 4.",
+      notifications: [
+        {
+          notificationId: 2,
+          title: "Segunda",
+          sentAt: "2026-02-01T10:00:00Z",
+          awarenessDeclined: true,
+          awarenessDeclineJustification: "Não concordo com a cláusula 4.",
+        },
+      ],
+    };
+    const rows = buildRecipientNotificationHistory([declinedRecipient]);
+    const latest = rows.find((row) => row.notification?.notificationId === 2);
+    expect(recipientAwarenessSituation(latest!, true)).toBe("declined");
+    expect(recipientAwarenessSituationLabel("declined")).toBe("Não concordou");
+  });
 });

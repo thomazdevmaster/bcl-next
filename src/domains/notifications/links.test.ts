@@ -162,6 +162,26 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("opens document awareness decline on gestão viewer", () => {
+    const item: NotificationItem = {
+      id: 20,
+      type: "admin_message",
+      title: "Ciência não aceita",
+      body: "Thomaz não concordou.",
+      targetUrl: "/gestao/secretaria/documentos/57/editar",
+      payload: { documentId: 57, userId: 3 },
+      actorUserId: 3,
+      createdAt: "2026-12-18T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/gestao/secretaria/documentos?aba=documentos&documento=57",
+      external: false,
+    });
+  });
+
   it("opens repertoire notifications in the score playground", () => {
     const item: NotificationItem = {
       id: 2,

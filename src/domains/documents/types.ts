@@ -78,6 +78,8 @@ export interface DocumentRecord {
   audience?: DocumentAudienceSnapshot;
   aware?: boolean;
   awarenessIgnored?: boolean;
+  awarenessDeclined?: boolean;
+  awarenessDeclineJustification?: string | null;
   pendingAwareness?: boolean;
   attendanceConfirmed?: boolean;
   pendingAttendance?: boolean;
@@ -85,6 +87,7 @@ export interface DocumentRecord {
   awarenessConfirmedCount?: number;
   awarenessPendingCount?: number;
   awarenessIgnoredCount?: number;
+  awarenessDeclinedCount?: number;
   attendanceTotal?: number;
   attendanceConfirmedCount?: number;
   attendancePendingCount?: number;
@@ -274,6 +277,9 @@ export interface DocumentRecipientNotificationRef {
   awarenessIgnored?: boolean;
   awarenessIgnoreJustification?: string | null;
   awarenessIgnoredAt?: string | null;
+  awarenessDeclined?: boolean;
+  awarenessDeclineJustification?: string | null;
+  awarenessDeclinedAt?: string | null;
 }
 
 export interface DocumentRecipientStatus {
@@ -287,6 +293,9 @@ export interface DocumentRecipientStatus {
   awarenessIgnored?: boolean;
   awarenessIgnoreJustification?: string | null;
   awarenessIgnoredAt?: string | null;
+  awarenessDeclined?: boolean;
+  awarenessDeclineJustification?: string | null;
+  awarenessDeclinedAt?: string | null;
   requiresAttendance?: boolean;
   attendanceConfirmed?: boolean;
   attendanceConfirmedAt?: string | null;
@@ -297,6 +306,7 @@ export interface DocumentRecipientsResponse {
   awarenessPending?: number;
   awarenessConfirmed?: number;
   awarenessIgnored?: number;
+  awarenessDeclined?: number;
   attendancePending?: number;
   attendanceConfirmed?: number;
 }

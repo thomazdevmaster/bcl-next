@@ -86,6 +86,7 @@ export function groupRecipientNotificationHistory(
 export type RecipientAwarenessSituation =
   | "pending"
   | "aware"
+  | "declined"
   | "ignored"
   | "unanswered"
   | "none";
@@ -102,14 +103,19 @@ export function recipientAwarenessSituation(
     return row.isLatestForRecipient &&
       row.recipient.awarenessIgnored
       ? "ignored"
-      : row.isLatestForRecipient && row.recipient.aware
-        ? "aware"
-        : row.isLatestForRecipient
-          ? "pending"
-          : "none";
+      : row.isLatestForRecipient && row.recipient.awarenessDeclined
+        ? "declined"
+        : row.isLatestForRecipient && row.recipient.aware
+          ? "aware"
+          : row.isLatestForRecipient
+            ? "pending"
+            : "none";
   }
   if (notification.awarenessIgnored) {
     return "ignored";
+  }
+  if (notification.awarenessDeclined) {
+    return "declined";
   }
   if (notification.aware) {
     return "aware";
@@ -128,6 +134,8 @@ export function recipientAwarenessSituationLabel(
       return "Aguardando ciência";
     case "aware":
       return "Ciente";
+    case "declined":
+      return "Não concordou";
     case "ignored":
       return "Ciência ignorada";
     case "unanswered":
