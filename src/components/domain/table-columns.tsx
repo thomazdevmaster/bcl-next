@@ -41,7 +41,7 @@ export function createDomainTableColumns(
         header: column.label,
         meta: {
           filterVariant,
-          exportValue: (row) => formatCell(row, column),
+          exportValue: (row) => formatCell(row as TableRecord, column),
         },
         ...(filterVariant === "select"
           ? { filterFn: "includesAnyString" as const }
