@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildDocumentModalHostPath,
   buildDocumentShareUrl,
+  buildGestaoDocumentViewerPath,
   documentCanShareLink,
   documentSharePath,
   parseDocumentIdFromModalHost,
@@ -17,6 +18,12 @@ describe("documentShareUrl", () => {
     const url = buildDocumentShareUrl(15);
     expect(url).toMatch(/\/documentos\/15$/);
     expect(() => new URL(url)).not.toThrow();
+  });
+
+  it("monta host da modal na gestão de documentos", () => {
+    expect(buildGestaoDocumentViewerPath(57)).toBe(
+      "/gestao/secretaria/documentos?aba=documentos&documento=57",
+    );
   });
 
   it("monta host da modal em minhas pendências", () => {

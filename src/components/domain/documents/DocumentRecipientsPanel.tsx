@@ -51,15 +51,27 @@ function awarenessAtForRow(
   if (!requiresAwareness) {
     return "—";
   }
-  const awareAt = row.notification?.awareAt ?? (row.isLatestForRecipient ? row.recipient.awareAt : null);
-  if (row.notification?.aware || (row.isLatestForRecipient && row.recipient.aware)) {
+  const situation = recipientAwarenessSituation(row, requiresAwareness);
+  if (situation === "aware") {
+    const awareAt =
+      row.notification?.awareAt ??
+      (row.isLatestForRecipient ? row.recipient.awareAt : null);
     return awareAt ? formatDocumentDateTime(awareAt) : "—";
+  }
+  if (situation === "declined") {
+    const declinedAt =
+      row.notification?.awarenessDeclinedAt ??
+      (row.isLatestForRecipient ? row.recipient.awarenessDeclinedAt : null);
+    return declinedAt ? formatDocumentDateTime(declinedAt) : "—";
   }
   return "—";
 }
 
 function situationClass(situation: ReturnType<typeof recipientAwarenessSituation>) {
   if (situation === "pending") {
+    return "font-medium text-[var(--destructive)]";
+  }
+  if (situation === "declined") {
     return "font-medium text-[var(--destructive)]";
   }
   if (situation === "ignored" || situation === "unanswered") {
@@ -162,6 +174,16 @@ function HistoryTableRow({
           <p className="mt-1 text-xs text-[var(--muted)]">
             {row.notification?.awarenessIgnoreJustification ??
               row.recipient.awarenessIgnoreJustification}
+          </p>
+        ) : null}
+        {(row.notification?.awarenessDeclineJustification ||
+          (row.isLatestForRecipient && row.recipient.awarenessDeclineJustification)) ? (
+          <p className="mt-1 text-xs text-[var(--muted)]">
+            <span className="font-medium text-[var(--foreground)]">
+              Justificativa:{" "}
+            </span>
+            {row.notification?.awarenessDeclineJustification ??
+              row.recipient.awarenessDeclineJustification}
           </p>
         ) : null}
       </td>
@@ -268,6 +290,16 @@ function HistoryMobileNotificationRow({
           {row.recipient.awarenessIgnoreJustification}
         </p>
       ) : null}
+      {(row.notification?.awarenessDeclineJustification ||
+        (row.isLatestForRecipient && row.recipient.awarenessDeclineJustification)) ? (
+        <p className="mt-2 text-xs text-[var(--muted)]">
+          <span className="font-medium text-[var(--foreground)]">
+            Justificativa:{" "}
+          </span>
+          {row.notification?.awarenessDeclineJustification ??
+            row.recipient.awarenessDeclineJustification}
+        </p>
+      ) : null}
     </li>
   );
 }
@@ -340,6 +372,7 @@ export function DocumentRecipientsPanel({
     awarenessPending?: number;
     awarenessConfirmed?: number;
     awarenessIgnored?: number;
+    awarenessDeclined?: number;
     attendancePending?: number;
     attendanceConfirmed?: number;
   }>({});
@@ -380,6 +413,7 @@ export function DocumentRecipientsPanel({
           awarenessPending: response.awarenessPending,
           awarenessConfirmed: response.awarenessConfirmed,
           awarenessIgnored: response.awarenessIgnored,
+          awarenessDeclined: response.awarenessDeclined,
           attendancePending: response.attendancePending,
           attendanceConfirmed: response.attendanceConfirmed,
         });
@@ -438,6 +472,9 @@ export function DocumentRecipientsPanel({
           {requiresAwareness ? (
             <span>
               Ciência: {summary.awarenessConfirmed ?? 0} cientes
+              {(summary.awarenessDeclined ?? 0) > 0
+                ? `, ${summary.awarenessDeclined} não concordaram`
+                : ""}
               {(summary.awarenessIgnored ?? 0) > 0
                 ? `, ${summary.awarenessIgnored} ignoradas`
                 : ""}

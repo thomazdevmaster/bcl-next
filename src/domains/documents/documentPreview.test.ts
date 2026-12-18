@@ -9,10 +9,30 @@ import {
 } from "./documentPreview";
 
 describe("documentPdfPreviewSrc", () => {
-  it("ajusta visualização do PDF no leitor embutido", () => {
+  it("usa zoom 100% no desktop com leitor embutido", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    expect(documentPdfPreviewSrc("blob:abc")).toBe(
+      "blob:abc#zoom=100&toolbar=1",
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("ajusta visualização em viewport estreita", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     expect(documentPdfPreviewSrc("blob:abc")).toBe(
       "blob:abc#view=FitH&toolbar=1",
     );
+    vi.unstubAllGlobals();
   });
 });
 

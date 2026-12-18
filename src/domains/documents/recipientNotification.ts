@@ -7,7 +7,10 @@ export function canResendNotificationToRecipient(
   if (!options.canManage || !options.publishedWithFile) {
     return false;
   }
-  if (recipient.requiresAwareness && recipient.aware) {
+  if (
+    recipient.requiresAwareness &&
+    (recipient.aware || recipient.awarenessDeclined)
+  ) {
     return false;
   }
   return true;

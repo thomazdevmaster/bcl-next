@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
@@ -11,9 +11,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import {
   deleteDocument,
+  getDocument,
   listDocumentCategories,
   listDocuments,
 } from "@/domains/documents/api";
+import {
+  DOCUMENT_MODAL_QUERY_PARAM,
+  parseDocumentIdFromModalHost,
+} from "@/domains/documents/documentShareUrl";
 import type { DocumentListFilters } from "@/domains/documents/api";
 import {
   DOCUMENT_STATUS_LABEL,
@@ -32,6 +37,7 @@ import {
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
 import { userFacingError } from "@/lib/userMessages";
 
+import { DocumentAwarenessDeclineBadge } from "./DocumentAwarenessDeclineBadge";
 import { DocumentRowActions } from "./DocumentRowActions";
 import { DocumentPublishDialog } from "./DocumentPublishDialog";
 import { DocumentViewerDialog } from "./DocumentViewerDialog";
@@ -59,6 +65,10 @@ function documentAgendaLabel(record: DocumentRecord): string {
 
 export function DocumentsPanel() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const documentModalId = parseDocumentIdFromModalHost(
+    searchParams.get(DOCUMENT_MODAL_QUERY_PARAM),
+  );
   const { roles, permissions } = useAuth();
   const canCreate = can(roles, "documents", "create", permissions);
   const canUpdate = can(roles, "documents", "update", permissions);
@@ -139,6 +149,42 @@ export function DocumentsPanel() {
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (documentModalId == null) {
+      return;
+    }
+    let active = true;
+    void getDocument(documentModalId)
+      .then((record) => {
+        if (active) setViewing(record);
+      })
+      .catch((caught) => {
+        if (!active) return;
+        setError(userFacingError(caught, "Não foi possível abrir o documento."));
+      });
+    return () => {
+      active = false;
+    };
+  }, [documentModalId]);
+
+  const closeViewer = useCallback(() => {
+    setViewing(null);
+    if (documentModalId == null) {
+      return;
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete(DOCUMENT_MODAL_QUERY_PARAM);
+    if (!params.get("aba")) {
+      params.set("aba", "documentos");
+    }
+    const query = params.toString();
+    router.replace(
+      query
+        ? `/gestao/secretaria/documentos?${query}`
+        : "/gestao/secretaria/documentos?aba=documentos",
+    );
+  }, [documentModalId, router, searchParams]);
 
   const confirmDelete = async () => {
     if (!deleting) return;
@@ -303,7 +349,12 @@ export function DocumentsPanel() {
                     key={record.id}
                     className="border-b border-[var(--border)] last:border-0"
                   >
-                    <td className="px-4 py-3 font-medium">{record.title}</td>
+                    <td className="px-4 py-3 font-medium">
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="min-w-0 break-words">{record.title}</span>
+                        <DocumentAwarenessDeclineBadge record={record} />
+                      </span>
+                    </td>
                     <td className="px-4 py-3">{record.categoryName ?? "—"}</td>
                     <td className="px-4 py-3">
                       {DOCUMENT_STATUS_LABEL[record.status]}
@@ -360,7 +411,10 @@ export function DocumentsPanel() {
                 key={record.id}
                 className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4"
               >
-                <h3 className="font-semibold">{record.title}</h3>
+                <h3 className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
+                  <span className="min-w-0 break-words">{record.title}</span>
+                  <DocumentAwarenessDeclineBadge record={record} />
+                </h3>
                 <p className="mt-1 text-sm text-[var(--muted)]">
                   {record.categoryName ?? "Sem categoria"} ·{" "}
                   {DOCUMENT_STATUS_LABEL[record.status]}
@@ -407,7 +461,7 @@ export function DocumentsPanel() {
 
       <DocumentViewerDialog
         record={viewing}
-        onClose={() => setViewing(null)}
+        onClose={closeViewer}
         onRecordChange={(next) => {
           setViewing(next);
           setDocuments((current) =>

@@ -6,6 +6,11 @@ import { useEffect, useState } from "react";
 import { GestaoSectionHeader } from "@/components/gestao/GestaoSectionHeader";
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
 
+import {
+  DOCUMENT_MODAL_QUERY_PARAM,
+  parseDocumentIdFromModalHost,
+} from "@/domains/documents/documentShareUrl";
+
 import { DocumentCategoriesPanel } from "./DocumentCategoriesPanel";
 import { DocumentFragmentsPanel } from "./DocumentFragmentsPanel";
 import { DocumentGlobalVariablesPanel } from "./DocumentGlobalVariablesPanel";
@@ -72,6 +77,10 @@ export function DocumentManagementWorkspace() {
   );
 
   useEffect(() => {
+    if (parseDocumentIdFromModalHost(searchParams.get(DOCUMENT_MODAL_QUERY_PARAM))) {
+      setSection("documents");
+      return;
+    }
     const param = searchParams.get("aba");
     if (param) {
       setSection(parseSection(param));

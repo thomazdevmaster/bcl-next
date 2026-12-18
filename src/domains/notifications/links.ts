@@ -1,3 +1,5 @@
+import { buildGestaoDocumentViewerPath } from "@/domains/documents/documentShareUrl";
+
 import type { NotificationItem, NotificationType } from "./types";
 
 const NOTIFICATION_LINK_BASE = "https://portal.invalid";
@@ -119,6 +121,26 @@ export function resolveNotificationLink(
         return enrollmentLink;
       }
       return internalHref("/atualizar-cadastro");
+    }
+    case "admin_message": {
+      const documentId = readPayloadId(payload, "documentId");
+      if (documentId) {
+        const id = Number(documentId);
+        if (Number.isFinite(id) && id > 0) {
+          return internalHref(buildGestaoDocumentViewerPath(id));
+        }
+      }
+      const target = item.targetUrl?.trim() ?? "";
+      const legacyEdit = target.match(
+        /^\/gestao\/secretaria\/documentos\/(\d+)\/editar$/,
+      );
+      if (legacyEdit?.[1]) {
+        const id = Number(legacyEdit[1]);
+        if (Number.isFinite(id) && id > 0) {
+          return internalHref(buildGestaoDocumentViewerPath(id));
+        }
+      }
+      break;
     }
     default:
       break;

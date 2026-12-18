@@ -10,8 +10,14 @@ import { can } from "@/core/auth/permissions";
 import {
   confirmDocumentAttendance,
   confirmDocumentAwareness,
+  declineDocumentAwareness,
   getDocument,
 } from "@/domains/documents/api";
+import {
+  canSubmitDocumentAwarenessChoice,
+  DOCUMENT_AWARENESS_READ_SECONDS,
+} from "@/domains/documents/documentAwarenessReadDelay";
+import { viewerHasPersonalDocumentResponse } from "@/domains/documents/documentViewerPersonalResponse";
 import {
   formatDocumentActor,
   formatDocumentDateTime,
@@ -148,6 +154,14 @@ function DocumentResponseSection({
   onRecordChange?: (next: DocumentRecord) => void;
 }) {
   const [awareChecked, setAwareChecked] = useState(false);
+  const [awarenessChoice, setAwarenessChoice] = useState<
+    "accept" | "decline" | null
+  >(null);
+  const [declineJustification, setDeclineJustification] = useState("");
+  const [readSecondsLeft, setReadSecondsLeft] = useState(
+    DOCUMENT_AWARENESS_READ_SECONDS,
+  );
+  const [readTimerDone, setReadTimerDone] = useState(false);
   const [attendanceChecked, setAttendanceChecked] = useState(false);
   const [submitting, setSubmitting] = useState<"awareness" | "attendance" | null>(
     null,
@@ -156,12 +170,39 @@ function DocumentResponseSection({
 
   const showAwareness = Boolean(record.pendingAwareness);
   const showAttendance = Boolean(record.pendingAttendance);
+  const hasPersonalResponse = viewerHasPersonalDocumentResponse(record);
 
   useEffect(() => {
     setAwareChecked(false);
+    setAwarenessChoice(null);
+    setDeclineJustification("");
+    setReadSecondsLeft(DOCUMENT_AWARENESS_READ_SECONDS);
+    setReadTimerDone(!showAwareness);
     setAttendanceChecked(false);
     setError(null);
   }, [record.id, record.pendingAwareness, record.pendingAttendance]);
+
+  useEffect(() => {
+    if (!showAwareness || readTimerDone) {
+      return;
+    }
+    setReadSecondsLeft(DOCUMENT_AWARENESS_READ_SECONDS);
+    const tick = window.setInterval(() => {
+      setReadSecondsLeft((left) => {
+        if (left <= 1) {
+          window.clearInterval(tick);
+          setReadTimerDone(true);
+          return 0;
+        }
+        return left - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(tick);
+  }, [record.id, showAwareness, readTimerDone]);
+
+  if (!hasPersonalResponse) {
+    return null;
+  }
 
   if (!showAwareness && !showAttendance) {
     if (record.awarenessIgnored) {
@@ -177,11 +218,25 @@ function DocumentResponseSection({
         </p>
       );
     }
-    if (record.aware || record.attendanceConfirmed) {
+    if (
+      record.aware ||
+      record.awarenessDeclined === true ||
+      record.attendanceConfirmed
+    ) {
       return (
         <p className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 text-sm text-[var(--foreground)]" role="status">
           {record.aware ? "Você já declarou ciência deste documento." : null}
-          {record.aware && record.attendanceConfirmed ? " " : null}
+          {record.aware &&
+          (record.attendanceConfirmed || record.awarenessDeclined === true)
+            ? " "
+            : null}
+          {record.awarenessDeclined === true
+            ? "Você registrou que não concorda com este documento. A gestão foi notificada."
+            : null}
+          {(record.aware || record.awarenessDeclined === true) &&
+          record.attendanceConfirmed
+            ? " "
+            : null}
           {record.attendanceConfirmed
             ? "Você já confirmou presença para este documento."
             : null}
@@ -191,19 +246,38 @@ function DocumentResponseSection({
     return null;
   }
 
+  const awarenessCanSubmit = canSubmitDocumentAwarenessChoice(
+    awarenessChoice,
+    awareChecked,
+    declineJustification,
+  );
+
   const submitAwareness = async () => {
-    if (!awareChecked) {
-      setError("Marque a declaração para confirmar a ciência.");
+    if (!awarenessCanSubmit || !awarenessChoice) {
+      setError("Escolha aceitar ou não concordar e preencha o que for necessário.");
       return;
     }
     setSubmitting("awareness");
     setError(null);
     try {
-      const updated = await confirmDocumentAwareness(record.id);
+      const updated =
+        awarenessChoice === "accept"
+          ? await confirmDocumentAwareness(record.id)
+          : await declineDocumentAwareness(
+              record.id,
+              declineJustification.trim(),
+            );
       onRecordChange?.(updated);
       notifyPendenciesChanged();
     } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível registrar a ciência."));
+      setError(
+        userFacingError(
+          caught,
+          awarenessChoice === "accept"
+            ? "Não foi possível registrar a ciência."
+            : "Não foi possível registrar sua resposta.",
+        ),
+      );
     } finally {
       setSubmitting(null);
     }
@@ -244,20 +318,95 @@ function DocumentResponseSection({
       ) : null}
       {showAwareness ? (
         <div className="space-y-3">
-          <IconCheckbox
-            checked={awareChecked}
-            icon="fact_check"
-            label="Declaro que recebi e estou ciente"
-            onChange={setAwareChecked}
-          />
-          <button
-            type="button"
-            className="btn-primary min-h-11 w-full px-4 sm:w-auto"
-            disabled={submitting != null}
-            onClick={() => void submitAwareness()}
-          >
-            {submitting === "awareness" ? "Registrando…" : "Registrar ciência"}
-          </button>
+          {!readTimerDone ? (
+            <p className="text-sm text-[var(--muted)]" role="status">
+              Leia o documento com atenção. As opções de resposta aparecem em{" "}
+              <strong className="text-[var(--foreground)]">
+                {readSecondsLeft}s
+              </strong>
+              .
+            </p>
+          ) : (
+            <div className="space-y-3">
+              <IconCheckbox
+                checked={awareChecked && awarenessChoice === "accept"}
+                icon="fact_check"
+                label="Declaro que recebi e estou ciente"
+                onChange={(checked) => {
+                  if (checked) {
+                    setAwarenessChoice("accept");
+                    setAwareChecked(true);
+                    setDeclineJustification("");
+                  } else {
+                    setAwareChecked(false);
+                    if (awarenessChoice === "accept") {
+                      setAwarenessChoice(null);
+                    }
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className={`btn-outline-primary min-h-11 w-full px-4 sm:w-auto ${
+                  awarenessChoice === "decline"
+                    ? "ring-2 ring-[var(--primary)] ring-offset-2 ring-offset-[var(--card)]"
+                    : ""
+                }`}
+                onClick={() => {
+                  setAwarenessChoice("decline");
+                  setAwareChecked(false);
+                }}
+              >
+                Não concordo
+              </button>
+              {awarenessChoice === "decline" ? (
+                <div className="space-y-2">
+                  <label
+                    className="block text-sm font-medium text-[var(--foreground)]"
+                    htmlFor={`decline-justification-${record.id}`}
+                  >
+                    Justificativa do não aceite
+                  </label>
+                  <textarea
+                    id={`decline-justification-${record.id}`}
+                    className="min-h-[6rem] w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm text-[var(--foreground)]"
+                    value={declineJustification}
+                    maxLength={500}
+                    rows={4}
+                    aria-describedby={
+                      error ? `decline-error-${record.id}` : undefined
+                    }
+                    aria-invalid={
+                      declineJustification.length > 0 &&
+                      declineJustification.trim().length < 10
+                    }
+                    placeholder="Explique por que não concorda com o documento (mínimo 10 caracteres)."
+                    onChange={(event) =>
+                      setDeclineJustification(event.target.value)
+                    }
+                  />
+                  {declineJustification.trim().length > 0 &&
+                  declineJustification.trim().length < 10 ? (
+                    <p className="text-sm text-[var(--destructive)]" role="alert">
+                      Informe pelo menos 10 caracteres.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[var(--muted)]">
+                      Obrigatória para registrar o não aceite.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="btn-primary min-h-11 w-full px-4 sm:w-auto"
+                disabled={submitting != null || !awarenessCanSubmit}
+                onClick={() => void submitAwareness()}
+              >
+                {submitting === "awareness" ? "Enviando…" : "Enviar"}
+              </button>
+            </div>
+          )}
         </div>
       ) : null}
       {showAttendance ? (
@@ -463,6 +612,15 @@ export function DocumentViewerDialog({
           </div>
         ) : null}
         {activeRecord ? (
+          <DocumentResponseSection
+            record={activeRecord}
+            onRecordChange={(next) => {
+              setViewerRecord(next);
+              onRecordChange?.(next);
+            }}
+          />
+        ) : null}
+        {activeRecord ? (
           <DocumentVersionHistoryPanel
             documentId={activeRecord.id}
             currentVersionCode={activeRecord.currentVersionCode}
@@ -472,15 +630,6 @@ export function DocumentViewerDialog({
           <DocumentViewerMetadata
             record={activeRecord}
             defaultOpen={!showFilePreview}
-          />
-        ) : null}
-        {activeRecord ? (
-          <DocumentResponseSection
-            record={activeRecord}
-            onRecordChange={(next) => {
-              setViewerRecord(next);
-              onRecordChange?.(next);
-            }}
           />
         ) : null}
         {activeRecord && canTrackRecipients ? (

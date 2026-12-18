@@ -9,6 +9,14 @@ export function documentSharePath(documentId: number): string {
 }
 
 /** Página com lista + modal do documento (sem depender do histórico do navegador). */
+/** Lista da secretaria com o modal de visualização (inclui histórico de destinatários). */
+export function buildGestaoDocumentViewerPath(documentId: number): string {
+  const params = new URLSearchParams();
+  params.set("aba", "documentos");
+  params.set(DOCUMENT_MODAL_QUERY_PARAM, String(documentId));
+  return `/gestao/secretaria/documentos?${params.toString()}`;
+}
+
 export function buildDocumentModalHostPath(
   documentId: number,
   returnPath?: string | null,

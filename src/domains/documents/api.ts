@@ -119,6 +119,16 @@ export function confirmDocumentAwareness(
   });
 }
 
+export function declineDocumentAwareness(
+  id: number,
+  justification: string,
+): Promise<DocumentRecord> {
+  return apiFetch<DocumentRecord>(`/documents/${id}/awareness-decline`, {
+    method: "POST",
+    body: JSON.stringify({ justification }),
+  });
+}
+
 export function ignoreDocumentRecipientAwareness(
   documentId: number,
   userId: number,

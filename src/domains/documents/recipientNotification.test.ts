@@ -31,6 +31,15 @@ describe("canResendNotificationToRecipient", () => {
     ).toBe(false);
   });
 
+  it("bloqueia reenvio quando o destinatário não concordou", () => {
+    expect(
+      canResendNotificationToRecipient(
+        { ...baseRecipient, awarenessDeclined: true },
+        opts,
+      ),
+    ).toBe(false);
+  });
+
   it("permite reenvio sem exigência de ciência mesmo com presença confirmada", () => {
     expect(
       canResendNotificationToRecipient(
