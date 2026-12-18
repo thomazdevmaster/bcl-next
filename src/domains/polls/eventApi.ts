@@ -32,6 +32,7 @@ export function getPollEvent(id: number): Promise<PollEventDetail> {
 export function createPollEvent(body: {
   title: string;
   description?: string;
+  responseRequired?: boolean;
 }): Promise<PollEventDetail> {
   return apiFetch<PollEventDetail>("/poll-events", {
     method: "POST",
@@ -41,7 +42,7 @@ export function createPollEvent(body: {
 
 export function updatePollEvent(
   id: number,
-  body: { title?: string; description?: string },
+  body: { title?: string; description?: string; responseRequired?: boolean },
 ): Promise<PollEventDetail> {
   return apiFetch<PollEventDetail>(`/poll-events/${id}`, {
     method: "PUT",

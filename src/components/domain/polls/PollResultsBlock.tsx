@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import type { PollResults } from "@/domains/polls/types";
 
 function formatWhen(value: string | undefined): string {
@@ -45,9 +47,23 @@ export function PollResultsBlock({ results }: { results: PollResults }) {
           key={choice.optionId}
           className="rounded-xl border border-[var(--border)] p-4"
         >
-          <p className="font-medium">
-            {choice.letter}) {choice.label}
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            {choice.imageUrl ? (
+              <div className="relative aspect-[4/3] w-full max-w-[180px] shrink-0 overflow-hidden rounded-lg border border-[var(--border)]">
+                <Image
+                  src={choice.imageUrl}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="180px"
+                  className="object-cover"
+                />
+              </div>
+            ) : null}
+            <p className="font-medium">
+              {choice.letter}) {choice.label}
+            </p>
+          </div>
           <p className="text-sm text-[var(--muted)]">
             {choice.count} voto{choice.count === 1 ? "" : "s"}
           </p>

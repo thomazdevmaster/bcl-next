@@ -149,7 +149,11 @@ export function getPollBallot(id: number): Promise<PollBallot> {
 
 export function submitPollBallot(
   id: number,
-  body: { optionIds?: number[]; textAnswer?: string },
+  body: {
+    optionIds?: number[];
+    textAnswer?: string;
+    otherText?: string;
+  },
 ): Promise<PollBallot> {
   return apiFetch<PollBallot>(`/polls/${id}/ballot`, {
     method: "POST",

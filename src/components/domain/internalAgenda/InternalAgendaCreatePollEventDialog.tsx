@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 
 import { FormStageField } from "@/components/forms/FormStageField";
+import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import { createInternalAgendaPollEvent } from "@/domains/internalAgenda/api";
 import type { InternalAgendaItemDetail } from "@/domains/internalAgenda/types";
@@ -42,6 +43,7 @@ export function InternalAgendaCreatePollEventDialog({
     form.reset({
       title: defaultTitle.trim(),
       description: "",
+      responseRequired: true,
     });
   }, [open, defaultTitle, form]);
 
@@ -62,6 +64,7 @@ export function InternalAgendaCreatePollEventDialog({
               const updated = await createInternalAgendaPollEvent(itemId, {
                 title: values.title.trim(),
                 description: values.description?.trim() || null,
+                responseRequired: values.responseRequired,
               });
               await onCreated(updated);
               onClose();
@@ -89,6 +92,15 @@ export function InternalAgendaCreatePollEventDialog({
             type="textarea"
             wide
             optionalMessage="Opcional."
+          />
+          <IconCheckbox
+            name="poll-event-response-required"
+            label="Participação obrigatória nesta enquete"
+            icon="how_to_vote"
+            checked={form.watch("responseRequired")}
+            onChange={(value) =>
+              form.setValue("responseRequired", value, { shouldTouch: true })
+            }
           />
           {form.formState.errors.root ? (
             <p className="text-sm text-[var(--danger)]" role="alert">

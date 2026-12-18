@@ -8,6 +8,7 @@ describe("pollDraftSchema", () => {
       title: "",
       question: "Pergunta?",
       secretBallot: true,
+      responseRequired: true,
       answerKind: "choice",
       selectionMode: "single",
       options: [{ label: "Só uma" }],
@@ -20,6 +21,7 @@ describe("pollDraftSchema", () => {
       title: "",
       question: "Como você avalia?",
       secretBallot: false,
+      responseRequired: true,
       answerKind: "text",
       options: [],
     });
@@ -31,6 +33,7 @@ describe("pollDraftSchema", () => {
       title: "",
       question: "Comentário livre?",
       secretBallot: true,
+      responseRequired: false,
       answerKind: "text",
       options: [{ label: "" }, { label: "" }],
     });

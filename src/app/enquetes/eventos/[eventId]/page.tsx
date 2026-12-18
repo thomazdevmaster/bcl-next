@@ -115,6 +115,9 @@ export default function EventoEnquetesHubPage() {
                       {POLL_STATUS_LABEL[entry.status as PollStatus]}
                     </span>
                     <span className="font-semibold">{entry.question}</span>
+                    {entry.responseRequired === false ? (
+                      <span className="text-xs text-[var(--muted)]">Opcional</span>
+                    ) : null}
                   </Link>
                 </li>
               );

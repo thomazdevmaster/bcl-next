@@ -1,42 +1,33 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { PollBallotChoiceList } from "@/components/domain/polls/PollBallotChoiceList";
 import { PollResultsBlock } from "@/components/domain/polls/PollResultsBlock";
 import { usePolling } from "@/hooks/usePolling";
 import { FormProvider, useForm } from "react-hook-form";
-import { z } from "zod";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { FormStageField } from "@/components/forms/FormStageField";
-import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   getPollBallot,
   getPollResults,
   submitPollBallot,
 } from "@/domains/polls/api";
+import { createPollBallotSchema } from "@/domains/polls/schemas/pollBallot.schema";
 import type { PollBallot, PollResults } from "@/domains/polls/types";
 import { notifyPendenciesChanged } from "@/domains/pendencies/types";
 import { userFacingError } from "@/lib/userMessages";
 
-const ballotSchema = z
-  .object({
-    optionIds: z.array(z.number()),
-    textAnswer: z.string(),
-  })
-  .superRefine((values, ctx) => {
-    // Validated per answerKind in submit handler.
-    if (values.optionIds.length === 0 && !values.textAnswer.trim()) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Preencha sua resposta.",
-        path: ["textAnswer"],
-      });
-    }
-  });
+type BallotFormValues = {
+  optionIds: number[];
+  textAnswer: string;
+  otherText: string;
+};
 
 export default function EnqueteVotePage() {
   const params = useParams();
@@ -51,10 +42,13 @@ export default function EnqueteVotePage() {
 
   const isChoice = ballot?.answerKind === "choice";
   const isMultiple = ballot?.selectionMode === "multiple";
+  const responseRequired = ballot?.responseRequired !== false;
 
-  const form = useForm<{ optionIds: number[]; textAnswer: string }>({
+  const ballotSchema = useMemo(() => createPollBallotSchema(ballot), [ballot]);
+
+  const form = useForm<BallotFormValues>({
     resolver: zodResolver(ballotSchema),
-    defaultValues: { optionIds: [], textAnswer: "" },
+    defaultValues: { optionIds: [], textAnswer: "", otherText: "" },
     mode: "onTouched",
   });
 
@@ -71,9 +65,14 @@ export default function EnqueteVotePage() {
         form.reset({
           optionIds: data.myVote.optionIds,
           textAnswer: data.myVote.textAnswer ?? "",
+          otherText: data.myVote.otherText ?? data.myVote.textAnswer ?? "",
         });
       } else if (data.myVote?.textAnswer) {
-        form.reset({ optionIds: [], textAnswer: data.myVote.textAnswer });
+        form.reset({
+          optionIds: [],
+          textAnswer: data.myVote.textAnswer,
+          otherText: "",
+        });
       }
       setError(null);
     } catch (caught) {
@@ -99,6 +98,11 @@ export default function EnqueteVotePage() {
 
   usePolling(() => void refresh(), { enabled: pollEnabled && isLoggedIn });
 
+  const selectedIds = form.watch("optionIds");
+  const otherOptionId = ballot?.options?.find((o) => o.optionKind === "other")?.id;
+  const otherSelected =
+    otherOptionId != null && selectedIds.includes(otherOptionId);
+
   const toggleOption = (optionId: number, checked: boolean) => {
     const current = form.getValues("optionIds");
     if (isMultiple) {
@@ -112,19 +116,12 @@ export default function EnqueteVotePage() {
       shouldTouch: true,
       shouldValidate: true,
     });
+    if (!checked || optionId !== otherOptionId) {
+      form.setValue("otherText", "", { shouldTouch: true });
+    }
   };
 
   const onSubmit = form.handleSubmit(async (values) => {
-    if (isChoice && values.optionIds.length === 0) {
-      form.setError("optionIds", {
-        message: "Selecione ao menos uma alternativa.",
-      });
-      return;
-    }
-    if (!isChoice && !values.textAnswer.trim()) {
-      form.setError("textAnswer", { message: "Informe sua resposta." });
-      return;
-    }
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -132,7 +129,10 @@ export default function EnqueteVotePage() {
       const updated = await submitPollBallot(
         pollId,
         isChoice
-          ? { optionIds: values.optionIds }
+          ? {
+              optionIds: values.optionIds,
+              otherText: values.otherText.trim() || undefined,
+            }
           : { textAnswer: values.textAnswer.trim() },
       );
       setBallot(updated);
@@ -172,6 +172,11 @@ export default function EnqueteVotePage() {
           {ballot.title?.trim() || "Enquete"}
         </h1>
         <p className="text-[var(--foreground)]">{ballot.question}</p>
+        {!responseRequired ? (
+          <p className="text-sm font-medium text-[var(--muted)]">
+            Pergunta opcional — você pode pular sem responder.
+          </p>
+        ) : null}
       </header>
 
       <div
@@ -189,22 +194,13 @@ export default function EnqueteVotePage() {
         <FormProvider {...form}>
           <form className="space-y-4" noValidate onSubmit={(e) => void onSubmit(e)}>
             {isChoice && ballot.options ? (
-              <ul className="space-y-3">
-                {ballot.options.map((option) => {
-                  const selected = form.watch("optionIds").includes(option.id);
-                  return (
-                    <li key={option.id}>
-                      <IconCheckbox
-                        name={`option-${option.id}`}
-                        label={`${option.letter}) ${option.label}`}
-                        icon={isMultiple ? "check_box" : "radio_button_checked"}
-                        checked={selected}
-                        onChange={(value) => toggleOption(option.id, value)}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
+              <PollBallotChoiceList
+                options={ballot.options}
+                selectionMode={ballot.selectionMode}
+                selectedIds={selectedIds}
+                otherSelected={otherSelected}
+                onToggle={toggleOption}
+              />
             ) : (
               <FormStageField
                 name="textAnswer"
@@ -222,13 +218,23 @@ export default function EnqueteVotePage() {
                 {success}
               </p>
             ) : null}
-            <button
-              type="submit"
-              disabled={submitting}
-              className="min-h-11 w-full rounded-xl bg-[var(--primary)] font-semibold text-[var(--primary-foreground)] disabled:opacity-60"
-            >
-              {submitting ? "Enviando…" : "Enviar voto"}
-            </button>
+            <div className="flex flex-col gap-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="min-h-11 w-full rounded-xl bg-[var(--primary)] font-semibold text-[var(--primary-foreground)] disabled:opacity-60"
+              >
+                {submitting ? "Enviando…" : "Enviar voto"}
+              </button>
+              {!responseRequired ? (
+                <Link
+                  href="/minhas-enquetes"
+                  className="min-h-11 flex items-center justify-center rounded-xl border border-[var(--border)] text-sm font-medium"
+                >
+                  Pular pergunta
+                </Link>
+              ) : null}
+            </div>
           </form>
         </FormProvider>
       ) : (

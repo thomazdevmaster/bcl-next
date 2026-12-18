@@ -14,11 +14,15 @@ export type PollParticipantStatus =
   | "results_available"
   | "pending";
 
+export type PollOptionKind = "standard" | "other";
+
 export type PollOption = {
   id: number;
   letter: string;
   label: string;
   sortOrder: number;
+  imageUrl?: string | null;
+  optionKind?: PollOptionKind;
 };
 
 export type PollRecord = {
@@ -27,6 +31,7 @@ export type PollRecord = {
   question: string;
   status: PollStatus;
   secretBallot: boolean;
+  responseRequired?: boolean;
   answerKind: PollAnswerKind;
   selectionMode: PollSelectionMode | null;
   notificationTitle: string | null;
@@ -59,6 +64,7 @@ export type PollBallot = {
   question: string;
   status: PollStatus;
   secretBallot: boolean;
+  responseRequired?: boolean;
   answerKind: PollAnswerKind;
   selectionMode: PollSelectionMode | null;
   canVote: boolean;
@@ -67,6 +73,7 @@ export type PollBallot = {
   myVote?: {
     submittedAt: string;
     textAnswer?: string;
+    otherText?: string;
     optionIds?: number[];
   };
 };
@@ -83,6 +90,8 @@ export type PollResultsChoice = {
   optionId: number;
   letter: string;
   label: string;
+  imageUrl?: string;
+  optionKind?: PollOptionKind;
   count: number;
   voters?: Array<{
     userId: number;
