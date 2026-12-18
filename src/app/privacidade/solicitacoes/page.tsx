@@ -20,7 +20,8 @@ export default function PrivacidadeSolicitacoesPage() {
       </h1>
       <p className="mx-auto mt-3 max-w-xl text-[var(--muted)]">
         Use este formulário para pedidos de acesso, correção, eliminação e demais
-        direitos previstos na Lei 13.709/2018. Consulte também a{" "}
+        direitos previstos na Lei 13.709/2018, inclusive sobre conversas do
+        WhatsApp institucional (informe o telefone usado). Consulte também a{" "}
         <Link href="/privacidade" className="font-medium text-[var(--color-brand-strong)]">
           Política de Privacidade
         </Link>

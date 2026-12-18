@@ -91,6 +91,7 @@ export type NotificationPreferences = {
   portalEnabled: boolean;
   emailEnabled: boolean;
   pushEnabled: boolean;
+  whatsappEnabled: boolean;
 };
 
 export type PushSubscriptionStatus = {

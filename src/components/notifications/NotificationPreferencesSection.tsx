@@ -22,7 +22,12 @@ import {
 
 type Values = Record<
   NotificationType,
-  { portalEnabled: boolean; emailEnabled: boolean; pushEnabled: boolean }
+  {
+    portalEnabled: boolean;
+    emailEnabled: boolean;
+    pushEnabled: boolean;
+    whatsappEnabled: boolean;
+  }
 >;
 
 const NOTIFICATION_MODULES: Record<NotificationType, string> = {
@@ -86,7 +91,7 @@ function defaults(): Values {
   return Object.fromEntries(
     NOTIFICATION_TYPES.map((type) => [
       type,
-      { portalEnabled: true, emailEnabled: true, pushEnabled: true },
+      { portalEnabled: true, emailEnabled: true, pushEnabled: true, whatsappEnabled: false },
     ]),
   ) as Values;
 }
@@ -98,6 +103,7 @@ function fromResponse(items: NotificationPreferences[]): Values {
       portalEnabled: item.type === "admin_message" || item.portalEnabled,
       emailEnabled: item.emailEnabled,
       pushEnabled: item.pushEnabled,
+      whatsappEnabled: item.whatsappEnabled,
     };
   });
   return next;
@@ -157,6 +163,20 @@ export function NotificationPreferencesSection() {
       next[type] = {
         ...next[type],
         portalEnabled: selectedSet.has(type),
+      };
+    });
+    await persistPreferences(next, previous);
+  };
+
+  const saveWhatsAppSelection = async (selectedTypes: NotificationType[]) => {
+    if (!values || saving) return;
+    const previous = values;
+    const selectedSet = new Set(selectedTypes);
+    const next = { ...values };
+    visibleTypes.forEach((type) => {
+      next[type] = {
+        ...next[type],
+        whatsappEnabled: selectedSet.has(type),
       };
     });
     await persistPreferences(next, previous);
@@ -302,6 +322,27 @@ export function NotificationPreferencesSection() {
             <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
               Requer permissão do navegador. No iPhone, adicione o site à Tela de
               Início.
+            </p>
+          </div>
+          <div className="mt-6">
+            <IconSelect
+              label="Avisos no WhatsApp"
+              options={options}
+              value={visibleTypes.filter((type) => values[type].whatsappEnabled)}
+              multiple
+              allowEmptySelection
+              selectedSummary={(selected) =>
+                selected.length === 0
+                  ? "Nenhum tipo no WhatsApp"
+                  : `${selected.length} ${selected.length === 1 ? "tipo no WhatsApp" : "tipos no WhatsApp"}`
+              }
+              disabled={saving}
+              onChange={(selectedTypes) => {
+                void saveWhatsAppSelection(selectedTypes);
+              }}
+            />
+            <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
+              Requer aceite do canal e telefone válido no cadastro da pessoa.
             </p>
           </div>
         </div>

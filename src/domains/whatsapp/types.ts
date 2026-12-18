@@ -2,6 +2,8 @@ export type WhatsAppTestKind = "hello_world" | "text";
 
 export type WhatsAppStatus = {
   enabled: boolean;
+  dryRun: boolean;
+  outboundConfigured: boolean;
   sendConfigured: boolean;
   verifyConfigured: boolean;
   signatureConfigured: boolean;
@@ -26,4 +28,5 @@ export type WhatsAppTestMessageResponse = {
   to: string;
   kind: WhatsAppTestKind | string;
   messageId: string | null;
+  dryRun?: boolean;
 };

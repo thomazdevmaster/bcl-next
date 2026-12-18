@@ -15,6 +15,8 @@ import { PushPermissionPromptDialog } from "@/components/notifications/PushPermi
 import { LegalReacceptanceDialog } from "@/components/auth/LegalReacceptanceDialog";
 import { useLegalReacceptanceGate } from "@/components/auth/useLegalReacceptanceGate";
 import { usePushPermissionOnLogin } from "@/components/notifications/usePushPermissionOnLogin";
+import { WhatsAppConsentPromptDialog } from "@/components/notifications/WhatsAppConsentPromptDialog";
+import { useWhatsAppConsentOnLogin } from "@/components/notifications/useWhatsAppConsentOnLogin";
 import { useMyPendenciesCount } from "@/components/pendencies/useMyPendenciesCount";
 import { useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -114,11 +116,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     newAlert: newNotificationAlert,
     dismissNewAlert: dismissNewNotificationAlert,
   } = useUnreadNotifications(auth.isHydrated && auth.isLoggedIn, auth.user?.id);
-  const pushPrompt = usePushPermissionOnLogin(
-    auth.isHydrated && auth.isLoggedIn,
-  );
   const legalReaccept = useLegalReacceptanceGate(
     auth.isHydrated && auth.isLoggedIn,
+  );
+  const postLoginPromptsEnabled =
+    auth.isHydrated && auth.isLoggedIn && !legalReaccept.open;
+  const whatsAppConsent = useWhatsAppConsentOnLogin(postLoginPromptsEnabled);
+  const pushPrompt = usePushPermissionOnLogin(
+    postLoginPromptsEnabled && !whatsAppConsent.open,
   );
 
   const openNotificationsInbox = () => {
@@ -844,6 +849,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onUnreadCountRefresh={refreshUnreadCount}
         countError={unreadCountError}
         returnFocusRef={notificationReturnFocusRef}
+      />
+      <WhatsAppConsentPromptDialog
+        open={whatsAppConsent.open}
+        busy={whatsAppConsent.busy}
+        error={whatsAppConsent.error}
+        phone={whatsAppConsent.phone}
+        firstName={auth.displayName}
+        onPhoneChange={whatsAppConsent.setPhone}
+        onAllow={() => {
+          void whatsAppConsent.onAllow();
+        }}
+        onDismiss={whatsAppConsent.onDismiss}
       />
       <PushPermissionPromptDialog
         open={pushPrompt.open}
