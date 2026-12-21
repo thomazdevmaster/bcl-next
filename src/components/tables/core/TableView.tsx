@@ -234,6 +234,8 @@ export interface TableViewProps<TData extends RowData> {
   serverSearch?: { value: string; onChange: (value: string) => void };
   /** Título do relatório na impressão e no nome sugerido do CSV. */
   exportReportTitle?: string;
+  /** Colunas ocultas/visíveis antes da primeira persistência (e para colunas novas sem preferência salva). */
+  initialColumnVisibility?: Record<string, boolean>;
 }
 
 interface PinnedOffsets {
@@ -298,6 +300,7 @@ export function TableView<TData extends RowData>({
   serverPagination,
   serverSearch,
   exportReportTitle,
+  initialColumnVisibility,
 }: TableViewProps<TData>) {
   const rowControlsEnabled =
     features?.rowControls !== false &&
@@ -552,6 +555,23 @@ export function TableView<TData extends RowData>({
       }
     }
 
+    const resolveColumnVisibility = (
+      stored: Record<string, boolean> | null,
+    ): Record<string, boolean> => {
+      const defaults = initialColumnVisibility ?? {};
+      return Object.fromEntries(
+        knownColumnIds.map((id) => {
+          if (stored && Object.prototype.hasOwnProperty.call(stored, id)) {
+            return [id, stored[id]];
+          }
+          if (Object.prototype.hasOwnProperty.call(defaults, id)) {
+            return [id, defaults[id]!];
+          }
+          return [id, true];
+        }),
+      );
+    };
+
     if (storedPreferences) {
       const columnOrder =
         storedPreferences.columnOrder.length === 0
@@ -577,10 +597,8 @@ export function TableView<TData extends RowData>({
           ([id]) => id !== ROW_CONTROLS_ID && knownColumnIdSet.has(id),
         ),
       );
-      const columnVisibility = Object.fromEntries(
-        Object.entries(storedPreferences.columnVisibility).filter(([id]) =>
-          knownColumnIdSet.has(id),
-        ),
+      const columnVisibility = resolveColumnVisibility(
+        storedPreferences.columnVisibility,
       );
       const savedPresentations = Object.fromEntries(
         Object.entries(storedPreferences.columnPresentations).filter(([id]) =>
@@ -601,6 +619,13 @@ export function TableView<TData extends RowData>({
       preferencesTable.setColumnSizing(columnSizing);
       preferencesTable.setColumnVisibility(columnVisibility);
       persistenceSnapshotRef.current = JSON.stringify(restoredPreferences);
+    } else if (initialColumnVisibility) {
+      const columnVisibility = resolveColumnVisibility(null);
+      preferencesTable.setColumnVisibility(columnVisibility);
+      persistenceSnapshotRef.current = serializeTablePreferences(
+        preferencesTable.state,
+        {},
+      );
     }
 
     let isCurrent = true;
@@ -619,7 +644,7 @@ export function TableView<TData extends RowData>({
     return () => {
       isCurrent = false;
     };
-  }, [preferencesStorageKey, tableId]);
+  }, [initialColumnVisibility, preferencesStorageKey, tableId]);
 
   useEffect(() => {
     if (!preferencesLoaded || loadedPreferencesTableRef.current !== tableId)

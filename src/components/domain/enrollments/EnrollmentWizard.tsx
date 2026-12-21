@@ -24,7 +24,7 @@ import {
   mergeEnrollmentPayload,
 } from "@/domains/enrollments/defaults";
 import { enrollmentPayloadFromPerson } from "@/domains/enrollments/payloadFromPerson";
-import { enrollmentStepsFor } from "@/domains/enrollments/steps";
+import { enrollmentLinkStepsFor, enrollmentStepsFor } from "@/domains/enrollments/steps";
 import {
   defaultSelectedDocumentIds,
   enrollmentStepStatuses,
@@ -38,6 +38,7 @@ import type {
 } from "@/domains/enrollments/types";
 import { isEnrollmentCycleStatus } from "@/domains/enrollments/types";
 import type { CatalogInstrument } from "@/domains/instruments/types";
+import type { Associate } from "@/domains/associates/types";
 import type { Person } from "@/domains/people/types";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -46,6 +47,7 @@ import {
   EnrollmentDocumentsStep,
   enrollmentDocumentsReadyToComplete,
 } from "./EnrollmentDocumentsStep";
+import { EnrollmentAssociateStep } from "./EnrollmentAssociateStep";
 import { EnrollmentGuardianStep } from "./EnrollmentGuardianStep";
 import { EnrollmentMusicianStep } from "./EnrollmentMusicianStep";
 import { EnrollmentPersonalStep } from "./EnrollmentPersonalStep";
@@ -73,6 +75,7 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
+  const [associates, setAssociates] = useState<Associate[]>([]);
   const [instruments, setInstruments] = useState<CatalogInstrument[]>([]);
   const [requiredDocuments, setRequiredDocuments] = useState<
     EnrollmentRequiredDocument[]
@@ -86,7 +89,10 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
   const boundPerson = useRef("");
 
   const values = form.watch();
-  const steps = useMemo(() => enrollmentStepsFor(values), [values]);
+  const steps = useMemo(
+    () => (enrollmentId ? enrollmentStepsFor(values) : enrollmentLinkStepsFor()),
+    [enrollmentId, values],
+  );
   const current = steps[Math.min(stepIndex, steps.length - 1)] ?? steps[0];
   const stageStatuses = useMemo<Record<string, FormStageStatus>>(
     () =>
@@ -119,13 +125,16 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
     let cancelled = false;
     void (async () => {
       try {
-        const [peopleRows, instrumentRows, documentRows] = await Promise.all([
-          apiFetch<Person[]>("/people"),
-          apiFetch<CatalogInstrument[]>("/instruments"),
-          listEnrollmentRequiredDocuments(),
-        ]);
+        const [peopleRows, associateRows, instrumentRows, documentRows] =
+          await Promise.all([
+            apiFetch<Person[]>("/people"),
+            apiFetch<Associate[]>("/associates"),
+            apiFetch<CatalogInstrument[]>("/instruments"),
+            listEnrollmentRequiredDocuments(),
+          ]);
         if (cancelled) return;
         setPeople(peopleRows);
+        setAssociates(associateRows);
         setInstruments(instrumentRows);
         setRequiredDocuments(documentRows);
         if (enrollmentId) {
@@ -219,7 +228,14 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
   const persist = useCallback(
     async (stepId: string) => {
       const payload = form.getValues();
-      const body = { currentStep: stepId, payload };
+      const associateNumeric = Number(payload.associateId);
+      const body = {
+        currentStep: stepId,
+        payload,
+        ...(Number.isFinite(associateNumeric) && associateNumeric > 0
+          ? { associateId: associateNumeric }
+          : {}),
+      };
       const saved =
         savedId == null
           ? await createEnrollment(body)
@@ -353,7 +369,7 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
         description={
           status === "awaiting_signature"
             ? "Documentos gerados. Envie as vias assinadas obrigatórias e efetive a matrícula."
-            : "Preencha as etapas, gere os documentos e efetive o cadastro."
+            : "Vincule um associado cadastrado, gere os documentos e efetive a matrícula."
         }
         noValidate
         onSubmit={(event) => {
@@ -382,6 +398,9 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
           onSelect={setStepIndex}
           statuses={showStepStatus ? stageStatuses : {}}
         />
+        {current.id === "associate" ? (
+          <EnrollmentAssociateStep associates={associates} readOnly={readOnly} />
+        ) : null}
         {current.id === "personal" ? (
           <EnrollmentPersonalStep people={people} readOnly={readOnly} />
         ) : null}

@@ -1,6 +1,11 @@
 "use client";
 
-import { Controller, useFormContext } from "react-hook-form";
+import {
+  Controller,
+  useFormContext,
+  type FieldPath,
+  type FieldValues,
+} from "react-hook-form";
 
 import { FIELD_STATUS, type ValidationState } from "@/components/forms/core";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
@@ -10,17 +15,8 @@ import {
 } from "@/components/shared/IconSelect";
 import type { EnrollmentDraftPayload } from "@/domains/enrollments/types";
 
-type Props = {
-  name:
-    | "existingPersonId"
-    | "state"
-    | "guardianId"
-    | "guardianRelationship"
-    | "musician.section"
-    | "musician.experience"
-    | "musician.defaultVoice"
-    | "musician.playedInstrumentId"
-    | "student.level";
+type Props<T extends FieldValues> = {
+  name: FieldPath<T>;
   label: string;
   options: readonly IconSelectOption<string>[];
   required?: boolean;
@@ -28,15 +24,15 @@ type Props = {
   optionalMessage?: string;
 };
 
-export function EnrollmentSelectField({
+export function EnrollmentSelectField<T extends FieldValues = EnrollmentDraftPayload>({
   name,
   label,
   options,
   required = false,
   disabled = false,
   optionalMessage,
-}: Props) {
-  const { control } = useFormContext<EnrollmentDraftPayload>();
+}: Props<T>) {
+  const { control } = useFormContext<T>();
   return (
     <Controller
       name={name}

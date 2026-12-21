@@ -1,7 +1,6 @@
-'use client';
+import { redirect } from "next/navigation";
 
-import { DomainWorkspace } from '@/components/domain/DomainWorkspace';
-
-export default function PessoasPage() {
-  return <DomainWorkspace resource="people" />;
+/** Cadastro de pessoas unificado em Associados. */
+export default function PessoasLegacyRedirectPage() {
+  redirect("/gestao/associados");
 }

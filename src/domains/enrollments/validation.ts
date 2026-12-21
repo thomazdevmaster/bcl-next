@@ -1,5 +1,6 @@
 import type { FormStageStatus } from "@/components/forms/FormStageProgress";
 import { isPersonUnderage } from "@/domains/people/types";
+import { z } from "zod";
 
 import {
   enrollmentDocumentsStepSchema,
@@ -23,6 +24,10 @@ function schemaForStep(
   documents: readonly EnrollmentRequiredDocument[],
 ) {
   switch (stepId) {
+    case "associate":
+      return z.object({
+        associateId: z.string().min(1, "Selecione o associado."),
+      });
     case "personal":
       return enrollmentPersonalStepSchema;
     case "guardian":

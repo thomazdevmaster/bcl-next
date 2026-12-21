@@ -275,6 +275,7 @@ const users: DomainCrudConfig = {
     { path: "email", label: "E-mail" },
     { path: "phone", label: "Telefone", format: "phone" },
     { path: "roles", label: "Perfis", format: "roles" },
+    { path: "lastLoginAt", label: "Último acesso", format: "datetime" },
     { path: "isActive", label: "Ativo", format: "boolean" },
     {
       path: "registrationStatus",
@@ -1286,6 +1287,7 @@ const associates: DomainCrudConfig = {
       label: "Data de cadastro",
       type: "date",
       required: true,
+      lockOnEdit: true,
       section: "Dados pessoais",
     },
     {

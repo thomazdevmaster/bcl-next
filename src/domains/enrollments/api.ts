@@ -14,6 +14,8 @@ import type {
 
 export type EnrollmentSaveBody = {
   currentStep?: string;
+  personId?: number;
+  associateId?: number;
   payload: EnrollmentDraftPayload;
 };
 

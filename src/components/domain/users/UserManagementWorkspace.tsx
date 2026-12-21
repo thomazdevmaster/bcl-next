@@ -80,7 +80,6 @@ import {
 } from "./UserManagementForm";
 import type { PermissionsStageHandlers } from "./UserPermissionsStage";
 import type { PersonalContactFormHandlers } from "./UserPersonalContactStage";
-import { UserWhatsAppThread } from "./UserWhatsAppThread";
 
 interface UserManagementWorkspaceProps {
   resource: CrudResource;
@@ -251,8 +250,6 @@ export function UserManagementWorkspace({
   const [validatedStageTitles, setValidatedStageTitles] = useState<string[]>(
     [],
   );
-  const canWhatsAppRead = can(roles, "whatsapp", "read", permissions);
-  const canWhatsAppSend = can(roles, "whatsapp", "create", permissions);
   const isAccountView =
     resource === "users" && dialogMode === "view" && selected?.personId != null;
   const isAccountEdit =
@@ -1336,16 +1333,6 @@ export function UserManagementWorkspace({
             shortTitle: "Dados",
             icon: "person",
           },
-          ...(isAccountWorkflow && canWhatsAppRead
-            ? [
-                {
-                  id: "whatsapp",
-                  title: "WhatsApp",
-                  shortTitle: "WhatsApp",
-                  icon: "chat",
-                },
-              ]
-            : []),
           ...(minor
             ? [
                 {
@@ -1874,17 +1861,6 @@ export function UserManagementWorkspace({
               </div>
             </div>
           ) : null}
-          {isAccountWorkflow &&
-          activeWizardStage?.id === "whatsapp" &&
-          selected?.id != null ? (
-            <UserWhatsAppThread
-              userId={Number(selected.id)}
-              canSend={canWhatsAppSend}
-            />
-          ) : null}
-          {!(
-            isAccountWorkflow && activeWizardStage?.id === "whatsapp"
-          ) ? (
           <UserManagementForm
             fields={stageFields.filter(
               (field) =>
@@ -2045,7 +2021,6 @@ export function UserManagementWorkspace({
                 : undefined
             }
           />
-          ) : null}
         </EntityDialog>
       )}
 

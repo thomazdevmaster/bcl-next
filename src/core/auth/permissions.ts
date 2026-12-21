@@ -9,6 +9,7 @@ export const RESOURCES = [
   "users",
   "people",
   "associates",
+  "associate_registrations",
   "board",
   "songs",
   "patrimony",
@@ -67,6 +68,7 @@ export type CrudResource = Exclude<
   | "internal_agenda"
   | "enrollments"
   | "enrollment_documents"
+  | "associate_registrations"
   | "whatsapp"
 >;
 
@@ -131,9 +133,10 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   secretario: {
     portal: ["read"],
-    associates: [...FULL_CRUD, "manage_links"],
+    associates: ["read", "update", "delete", "manage_links"],
+    associate_registrations: FULL_CRUD,
     board: FULL_CRUD,
-    people: ["read", "create", "update", "read_members", "view_sensitive"],
+    people: ["read", "read_members", "view_sensitive"],
     users: ["read", "create", "update"],
     notifications: ["read", "create"],
     media: ["read"],
@@ -156,8 +159,9 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     songs: FULL_CRUD,
     patrimony: FULL_CRUD,
     instruments: FULL_CRUD,
-    people: [...FULL_CRUD, "read_members", "view_sensitive"],
-    associates: [...FULL_CRUD, "manage_links"],
+    people: ["read", "read_members", "view_sensitive"],
+    associates: ["read", "update", "delete", "manage_links"],
+    associate_registrations: FULL_CRUD,
     board: FULL_CRUD,
     users: FULL_CRUD,
     documents: FULL_CRUD,
@@ -178,8 +182,9 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     songs: [...FULL_CRUD, "read_private_student", "read_private_musician"],
     patrimony: FULL_CRUD,
     instruments: FULL_CRUD,
-    people: [...FULL_CRUD, "read_members", "view_sensitive"],
-    associates: [...FULL_CRUD, "manage_links"],
+    people: ["read", "read_members", "view_sensitive"],
+    associates: ["read", "update", "delete", "manage_links"],
+    associate_registrations: FULL_CRUD,
     board: FULL_CRUD,
     users: [...FULL_CRUD, "approve"],
     notifications: ["read", "create"],

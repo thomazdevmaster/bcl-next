@@ -20,6 +20,7 @@ import {
   updateRole,
 } from "@/domains/roles/api";
 import type { RoleFormValues } from "@/domains/roles/schemas/role.schema";
+import { sanitizeRolePermissions } from "@/domains/roles/permissionsMatrix";
 import type {
   RoleAccount,
   RoleMember,
@@ -120,7 +121,7 @@ export default function PapeisPage() {
         code: values.code,
         name: values.name,
         description: values.description,
-        permissions: values.permissions,
+        permissions: sanitizeRolePermissions(values.permissions, catalog),
       };
       const saved =
         selectedId === "new"

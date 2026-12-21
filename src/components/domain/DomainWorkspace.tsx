@@ -13,6 +13,7 @@ import type { CrudResource } from "@/core/auth/permissions";
 import { hasRole, roleLabels } from "@/core/auth/roles";
 import { getDomain } from "@/domains/catalog";
 import {
+  type CrudColumn,
   type CrudOption,
   type CrudOptionSource,
   getCrudConfig,
@@ -44,6 +45,10 @@ import {
   usePresentationSongChoices,
 } from "./domainWorkspaceChoiceHooks";
 import { formatCell, songHasScore } from "./formatCell";
+import {
+  ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY,
+  createAssociateTableColumns,
+} from "./associates/associateTableColumns";
 import { createDomainTableColumns } from "./table-columns";
 import { UsersWorkspace } from "./users/UsersWorkspace";
 
@@ -53,6 +58,8 @@ interface DomainWorkspaceProps {
   resource: CrudResource;
   /** Render inside a caller-owned titled workspace. */
   hideHeader?: boolean;
+  /** Esconde o botão Novo (cadastro via outro fluxo). */
+  hideCreateAction?: boolean;
   /** Noun used by the create action and dialog when embedded in a workspace. */
   createNoun?: string;
   /** @deprecated Columns and fields now come from the domain CRUD configuration. */
@@ -85,6 +92,7 @@ export function DomainWorkspace(props: DomainWorkspaceProps) {
 function GenericDomainWorkspace({
   resource,
   hideHeader = false,
+  hideCreateAction = false,
   createNoun = "cadastro",
 }: DomainWorkspaceProps) {
   const domain = getDomain(resource);
@@ -130,7 +138,8 @@ function GenericDomainWorkspace({
   const [linkTarget, setLinkTarget] = useState<Record<string, unknown> | null>(
     null,
   );
-  const canCreate = can(roles, resource, "create", permissions);
+  const canCreate =
+    !hideCreateAction && can(roles, resource, "create", permissions);
   const canUpdate = can(roles, resource, "update", permissions);
   const canDelete = can(roles, resource, "delete", permissions);
   const canManageLinks = can(roles, resource, "manage_links", permissions);
@@ -274,15 +283,25 @@ function GenericDomainWorkspace({
     return visibleItems;
   }, [config, items, permissions, resource, roles]);
 
-  const tableColumns = useMemo(
-    () =>
-      createDomainTableColumns(
-        config.columns,
-        (row, column) => formatCell(row, column, roleChoices, choices.people),
-        resource,
-      ),
-    [choices.people, config.columns, resource, roleChoices],
-  );
+  const tableColumns = useMemo(() => {
+    if (resource === "associates") {
+      return createAssociateTableColumns(
+        (row, path, format) =>
+          formatCell(
+            row,
+            { path, label: path, format: format as CrudColumn["format"] },
+            roleChoices,
+            choices.people,
+          ),
+        roleChoices,
+      );
+    }
+    return createDomainTableColumns(
+      config.columns,
+      (row, column) => formatCell(row, column, roleChoices, choices.people),
+      resource,
+    );
+  }, [choices.people, config.columns, resource, roleChoices]);
 
   const openCreate = () => {
     setSelected(null);
@@ -329,14 +348,15 @@ function GenericDomainWorkspace({
       if (resource === "associates" && canManageLinks) {
         extras.push({
           id: "update-link",
-          label: "Gerar link",
+          label: "Gerar link de atualização",
           icon: "link",
           onSelect: () => setLinkTarget(row),
         });
       }
+      const showView = includeView || resource === "associates";
       return createCrudTableRowActions({
         extras,
-        view: includeView
+        view: showView
           ? { onSelect: () => openItem(row, "view") }
           : undefined,
         edit: canUpdate ? { onSelect: () => openItem(row, "edit") } : undefined,
@@ -355,9 +375,11 @@ function GenericDomainWorkspace({
 
   const renderRowActions = useCallback(
     (row: Record<string, unknown>) => (
-      <TableRowActions actions={getRowActions(row, false)} />
+      <TableRowActions
+        actions={getRowActions(row, resource === "associates")}
+      />
     ),
-    [getRowActions],
+    [getRowActions, resource],
   );
 
   const dismissEntityDialog = useCallback(() => {
@@ -569,6 +591,11 @@ function GenericDomainWorkspace({
               tableId={resource}
               data={rows}
               columns={tableColumns}
+              initialColumnVisibility={
+                resource === "associates"
+                  ? ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY
+                  : undefined
+              }
               getRowId={(row, index) => String(row.id ?? index)}
               loading={loading}
               error={error}
@@ -602,9 +629,12 @@ function GenericDomainWorkspace({
                           : undefined
               }
               getMobilePrimaryLabel={
-                resource === "users"
-                    ? (row) => String(row.username ?? "Usuário")
-                    : resource === "patrimony"
+                resource === "users" || resource === "associates"
+                  ? (row) =>
+                      resource === "associates"
+                        ? String(row.enrollmentNumber ?? "Inscrição")
+                        : String(row.username ?? "Usuário")
+                  : resource === "patrimony"
                       ? (row) => String(row.code ?? "Código")
                       : resource === "songs"
                         ? (row) => String(row.composer ?? "Compositor")
@@ -629,7 +659,9 @@ function GenericDomainWorkspace({
                 setDeleteTarget(null);
               }}
               renderRowActions={renderRowActions}
-              renderMobileRowActions={(row) => getRowActions(row, false, true)}
+              renderMobileRowActions={(row) =>
+                getRowActions(row, resource === "associates", true)
+              }
               toolbarLabels={{
                 section: `Controles de ${domain.label.toLocaleLowerCase("pt-BR")}`,
               }}

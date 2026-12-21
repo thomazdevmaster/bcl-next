@@ -83,6 +83,7 @@ const RESOURCE_WORKSPACE_GROUP: Record<
   (typeof WORKSPACE_GROUP_ORDER)[number]
 > = {
   associates: "secretaria",
+  associate_registrations: "secretaria",
   documents: "secretaria",
   document_templates: "secretaria",
   privacy: "secretaria",
@@ -182,6 +183,15 @@ export function collectCatalogPermissionKeys(
     }
   }
   return [...keys];
+}
+
+/** Remove chaves legadas que ainda podem vir do banco, mas não existem mais no catálogo. */
+export function sanitizeRolePermissions(
+  permissions: readonly string[],
+  catalog: RolesCatalogGroup[],
+): string[] {
+  const allowed = new Set(collectCatalogPermissionKeys(catalog));
+  return permissions.filter((key) => allowed.has(key));
 }
 
 function actionSortValue(action: string): number {

@@ -66,7 +66,9 @@ export function resolveExportCellText<TData extends RowData>(
   if (!column) return "";
 
   const exportValue = column.columnDef.meta?.exportValue;
-  if (exportValue) return exportValue(row.original);
+  if (exportValue) {
+    return exportValue(row.original as Record<string, unknown>);
+  }
 
   const cellDef = column.columnDef.cell;
   if (typeof cellDef === "function") {

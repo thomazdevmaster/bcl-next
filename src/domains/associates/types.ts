@@ -85,6 +85,10 @@ export interface Associate extends Auditable {
   guardianId?: EntityId | null;
   isUser?: boolean;
   userId?: EntityId | null;
+  username?: string | null;
+  roles?: string[];
+  lastLoginAt?: string | null;
+  userActive?: boolean;
   cardPayload?: Record<string, unknown> | null;
   createdBy?: EntityId | null;
   updatedBy?: EntityId | null;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
 import { AUTH_LOGGED_IN_EVENT } from "@/core/auth/authEvents";
+import { invalidateNotificationPreferences } from "@/core/notifications/preferenceEvents";
 import {
   dismissWhatsAppConsentForSession,
   isWhatsAppConsentDismissedForSession,
@@ -69,6 +70,7 @@ export function useWhatsAppConsentOnLogin(enabled: boolean) {
     setError(null);
     try {
       await updateWhatsAppOptIn({ enabled: true, phone });
+      invalidateNotificationPreferences();
       setOpen(false);
     } catch (caught) {
       setError(

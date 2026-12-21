@@ -222,14 +222,6 @@ export function getManagementNav(
     ...getSecretariaNavItems(roles, permissions),
     ...getGestaoNavItems(roles, permissions),
   ]);
-  const peopleDomain = getDomainDefinition("people");
-  if (
-    peopleDomain &&
-    can(roles, "people", "read", permissions) &&
-    !items.some((item) => item.href === peopleDomain.path)
-  ) {
-    items.push(domainToNavItem(peopleDomain));
-  }
   return items;
 }
 

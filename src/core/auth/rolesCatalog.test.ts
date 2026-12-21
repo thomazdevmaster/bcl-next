@@ -37,13 +37,18 @@ describe("rolesCatalog", () => {
       "internal_agenda",
       "enrollments",
       "enrollment_documents",
-      "associates",
+      "associate_registrations",
     ]) {
       expect(keys.has(`${resource}:read`)).toBe(true);
       expect(keys.has(`${resource}:create`)).toBe(true);
       expect(keys.has(`${resource}:update`)).toBe(true);
       expect(keys.has(`${resource}:delete`)).toBe(true);
     }
+    expect(keys.has("associates:read")).toBe(true);
+    expect(keys.has("associates:update")).toBe(true);
+    expect(keys.has("associates:delete")).toBe(true);
+    expect(keys.has("associates:manage_links")).toBe(true);
+    expect(keys.has("associates:create")).toBe(false);
     expect(keys.has("whatsapp:read")).toBe(true);
     expect(keys.has("whatsapp:create")).toBe(true);
     expect(keys.has("document_templates:publish")).toBe(true);

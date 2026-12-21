@@ -17,7 +17,10 @@ import {
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { MusicLoader } from "@/components/MusicLoader";
 import { EntityDialog } from "@/components/shared/EntityDialog";
-import { collectCatalogPermissionKeys } from "@/domains/roles/permissionsMatrix";
+import {
+  collectCatalogPermissionKeys,
+  sanitizeRolePermissions,
+} from "@/domains/roles/permissionsMatrix";
 import {
   emptyRoleFormValues,
   roleFormSchema,
@@ -83,10 +86,10 @@ export function RoleDetailPanel({
       code: selected.code,
       name: selected.name,
       description: selected.description ?? "",
-      permissions: selected.permissions,
+      permissions: sanitizeRolePermissions(selected.permissions, catalog),
     });
     setIdentityOpen(false);
-  }, [form, isNew, selected, selectedId]);
+  }, [catalog, form, isNew, selected, selectedId]);
 
   const memberCount = selected?.users.length ?? 0;
   const watchedName = form.watch("name");

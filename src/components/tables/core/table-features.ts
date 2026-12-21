@@ -29,7 +29,7 @@ import type {
 interface ColumnMeta {
   filterVariant?: "text" | "range" | "date" | "datetime" | "select";
   /** Texto exibido na impressão e no CSV; deve coincidir com a célula na tela. */
-  exportValue?: (row: RowData) => string;
+  exportValue?: (row: Record<string, unknown>) => string;
 }
 
 interface FuzzyFilterMeta {

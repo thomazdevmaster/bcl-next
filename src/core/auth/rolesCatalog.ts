@@ -53,6 +53,10 @@ const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Matrículas",
     hint: "Secretaria — matrículas, rascunhos e documentos.",
   },
+  associate_registrations: {
+    label: "Cadastro de associado",
+    hint: "Secretaria — assistente Novo associado e rascunhos.",
+  },
   enrollment_documents: {
     label: "Documentos matrícula",
     hint: "Catálogo de documentos exigidos na efetivação.",
@@ -88,6 +92,10 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "Matrículas",
     hint: "Rascunhos, efetivação e documentos da matrícula.",
   },
+  associate_registrations: {
+    label: "Cadastro de associado",
+    hint: "Secretaria — rascunhos e envio do assistente Novo associado.",
+  },
   enrollment_documents: {
     label: "Documentos matrícula",
     hint: "Criar, editar e excluir o catálogo de documentos obrigatórios.",
@@ -109,6 +117,7 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   users: ["read"],
   people: ["read"],
   associates: ["read"],
+  associate_registrations: ["read"],
   board: ["read"],
   patrimony: ["read"],
   instruments: ["read"],
@@ -129,8 +138,9 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
 const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   media: ["create", "update", "delete"],
   users: ["create", "update", "delete", "approve"],
-  people: ["create", "update", "delete", "read_members", "view_sensitive"],
-  associates: ["create", "update", "delete", "manage_links"],
+  people: ["read_members", "view_sensitive"],
+  associates: ["update", "delete", "manage_links"],
+  associate_registrations: ["create", "update", "delete"],
   board: ["create", "update", "delete"],
   songs: ["create", "update", "delete"],
   patrimony: ["create", "update", "delete"],
