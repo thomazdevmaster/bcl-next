@@ -7,6 +7,7 @@ import {
   type IconSelectOption,
 } from "@/components/shared/IconSelect";
 import { useAuth } from "@/contexts/AuthContext";
+import { NOTIFICATION_PREFERENCES_INVALIDATE_EVENT } from "@/core/notifications/preferenceEvents";
 import { can } from "@/core/auth/permissions";
 import {
   getNotificationPreferences,
@@ -151,7 +152,17 @@ export function NotificationPreferencesSection() {
     const frame = window.requestAnimationFrame(() => {
       void load();
     });
-    return () => window.cancelAnimationFrame(frame);
+    const onInvalidate = () => {
+      void load();
+    };
+    window.addEventListener(NOTIFICATION_PREFERENCES_INVALIDATE_EVENT, onInvalidate);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener(
+        NOTIFICATION_PREFERENCES_INVALIDATE_EVENT,
+        onInvalidate,
+      );
+    };
   }, [load]);
 
   const savePortalSelection = async (selectedTypes: NotificationType[]) => {
@@ -342,7 +353,9 @@ export function NotificationPreferencesSection() {
               }}
             />
             <p className="mt-2 text-xs leading-5 text-[var(--muted)]">
-              Requer aceite do canal e telefone válido no cadastro da pessoa.
+              Ao ativar o WhatsApp, todos os tipos ficam ligados por padrão;
+              desmarque o que não quiser. Requer aceite do canal e telefone
+              válido no cadastro da pessoa.
             </p>
           </div>
         </div>

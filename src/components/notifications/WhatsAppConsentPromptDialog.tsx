@@ -71,7 +71,8 @@ export function WhatsAppConsentPromptDialog({
           vale para usuário, aluno e sócio vinculados à sua pessoa.
         </p>
         <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-          Você pode mudar isso depois em{" "}
+          Ao aceitar, os avisos por tipo no WhatsApp ficam ligados por padrão;
+          você desliga o que não quiser em{" "}
           <Link href="/configuracoes" className="font-medium text-[var(--primary)]">
             Configurações
           </Link>

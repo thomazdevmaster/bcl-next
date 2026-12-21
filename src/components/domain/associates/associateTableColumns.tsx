@@ -1,0 +1,269 @@
+import { createColumnHelper } from "@tanstack/react-table";
+
+import { formatCell } from "@/components/domain/formatCell";
+import { tableFeatures } from "@/components/tables/core/table-features";
+import type { TableColumnDef } from "@/components/tables/core/table-features";
+import type { CrudOption } from "@/domains/crudConfig";
+import { getValue } from "@/domains/crudConfig";
+import { formatPersonAddress } from "@/domains/people/structuredAddress";
+import { fullNameFormValueFromItem } from "@/domains/people/personName";
+
+import {
+  AssociateCategoryBadge,
+  AssociationStatusBadge,
+  RoleBadges,
+  UserActiveBadge,
+} from "./AssociateTableBadges";
+
+type AssociateRow = Record<string, unknown>;
+
+const helper = createColumnHelper<typeof tableFeatures, AssociateRow>();
+
+/** Visibilidade inicial quando não há preferências no localStorage. */
+export const ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY: Record<string, boolean> =
+  {
+    enrollmentNumber: true,
+    fullName: true,
+    birthDate: true,
+    username: true,
+    email: true,
+    phone: true,
+    address: false,
+    roles: true,
+    category: true,
+    registeredAt: false,
+    lastLoginAt: true,
+    status: false,
+    userActive: false,
+    createdBy: true,
+  };
+
+function categoryFromRow(row: AssociateRow): { name: string; slug?: string } {
+  const category = row.category;
+  if (category && typeof category === "object") {
+    const record = category as Record<string, unknown>;
+    return {
+      name: String(record.name ?? ""),
+      slug: record.slug != null ? String(record.slug) : undefined,
+    };
+  }
+  return { name: String(row.categoryName ?? ""), slug: undefined };
+}
+
+export function createAssociateTableColumns(
+  formatRow: (
+    row: AssociateRow,
+    path: string,
+    format?: string,
+  ) => string,
+  roleChoices: CrudOption[] | null,
+): TableColumnDef<AssociateRow>[] {
+  const formatExport = (
+    row: AssociateRow,
+    path: string,
+    format?: string,
+  ): string => {
+    if (path === "fullName") {
+      return fullNameFormValueFromItem(row) || "—";
+    }
+    if (path === "address") {
+      const line = formatPersonAddress(row);
+      return line || "—";
+    }
+    if (path === "category") {
+      return categoryFromRow(row).name || "—";
+    }
+    if (path === "roles") {
+      return formatCell(
+        row,
+        { path: "roles", label: "Perfis", format: "roles" },
+        roleChoices,
+        null,
+      );
+    }
+    if (path === "status") {
+      return formatRow(row, path, "status");
+    }
+    if (path === "userActive") {
+      if (row.userActive === true) return "Habilitado";
+      if (row.userActive === false && row.isUser === true) return "Desabilitado";
+      return "—";
+    }
+    return formatRow(row, path, format);
+  };
+
+  return [
+    helper.accessor((row) => String(row.enrollmentNumber ?? ""), {
+      id: "enrollmentNumber",
+      header: "Inscrição",
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "enrollmentNumber"),
+      },
+      cell: ({ row }) => formatExport(row.original, "enrollmentNumber"),
+    }),
+    helper.accessor((row) => fullNameFormValueFromItem(row), {
+      id: "fullName",
+      header: "Nome",
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "fullName"),
+      },
+      cell: ({ row }) => formatExport(row.original, "fullName"),
+    }),
+    helper.accessor((row) => {
+      const value = row.birthDate;
+      if (!value) return undefined;
+      const date = new Date(String(value));
+      return Number.isNaN(date.getTime()) ? undefined : date.getTime();
+    }, {
+      id: "birthDate",
+      header: "Data de nascimento",
+      meta: {
+        filterVariant: "date",
+        exportValue: (row) => formatExport(row, "birthDate", "date"),
+      },
+      cell: ({ row }) => formatExport(row.original, "birthDate", "date"),
+    }),
+    helper.accessor((row) => String(row.username ?? ""), {
+      id: "username",
+      header: "Nome de usuário",
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "username"),
+      },
+      cell: ({ row }) => {
+        const value = row.original.username;
+        return value ? String(value) : <span className="text-[var(--muted)]">—</span>;
+      },
+    }),
+    helper.accessor((row) => String(row.email ?? ""), {
+      id: "email",
+      header: "E-mail",
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "email"),
+      },
+      cell: ({ row }) => formatExport(row.original, "email"),
+    }),
+    helper.accessor((row) => String(row.phone ?? ""), {
+      id: "phone",
+      header: "Telefone",
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "phone", "phone"),
+      },
+      cell: ({ row }) => formatExport(row.original, "phone", "phone"),
+    }),
+    helper.accessor((row) => formatPersonAddress(row), {
+      id: "address",
+      header: "Endereço",
+      enableSorting: false,
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "address"),
+      },
+      cell: ({ row }) => {
+        const line = formatPersonAddress(row.original);
+        return line ? (
+          <span className="block max-w-md whitespace-normal text-sm leading-snug">
+            {line}
+          </span>
+        ) : (
+          <span className="text-[var(--muted)]">—</span>
+        );
+      },
+    }),
+    helper.accessor((row) => (Array.isArray(row.roles) ? row.roles.join(",") : ""), {
+      id: "roles",
+      header: "Perfis",
+      filterFn: "includesAnyString",
+      meta: {
+        filterVariant: "select",
+        exportValue: (row) => formatExport(row, "roles"),
+      },
+      cell: ({ row }) => <RoleBadges roles={row.original.roles} />,
+    }),
+    helper.accessor((row) => categoryFromRow(row).name, {
+      id: "category",
+      header: "Categoria de associado",
+      filterFn: "includesAnyString",
+      meta: {
+        filterVariant: "select",
+        exportValue: (row) => formatExport(row, "category"),
+      },
+      cell: ({ row }) => {
+        const { name, slug } = categoryFromRow(row.original);
+        return <AssociateCategoryBadge name={name} slug={slug} />;
+      },
+    }),
+    helper.accessor((row) => {
+      const value = row.registeredAt;
+      if (!value) return undefined;
+      const date = new Date(String(value));
+      return Number.isNaN(date.getTime()) ? undefined : date.getTime();
+    }, {
+      id: "registeredAt",
+      header: "Data de cadastro",
+      meta: {
+        filterVariant: "date",
+        exportValue: (row) => formatExport(row, "registeredAt", "date"),
+      },
+      cell: ({ row }) => formatExport(row.original, "registeredAt", "date"),
+    }),
+    helper.accessor((row) => {
+      const value = row.lastLoginAt;
+      if (!value) return undefined;
+      const date = new Date(String(value));
+      return Number.isNaN(date.getTime()) ? undefined : date.getTime();
+    }, {
+      id: "lastLoginAt",
+      header: "Último acesso",
+      meta: {
+        filterVariant: "datetime",
+        exportValue: (row) => formatExport(row, "lastLoginAt", "datetime"),
+      },
+      cell: ({ row }) => formatExport(row.original, "lastLoginAt", "datetime"),
+    }),
+    helper.accessor((row) => String(row.status ?? ""), {
+      id: "status",
+      header: "Status da associação",
+      filterFn: "includesAnyString",
+      meta: {
+        filterVariant: "select",
+        exportValue: (row) => formatExport(row, "status", "status"),
+      },
+      cell: ({ row }) => <AssociationStatusBadge value={row.original.status} />,
+    }),
+    helper.accessor((row) => {
+      if (row.isUser !== true) return "";
+      return row.userActive === true ? "enabled" : "disabled";
+    }, {
+      id: "userActive",
+      header: "Status do usuário",
+      filterFn: "includesAnyString",
+      meta: {
+        filterVariant: "select",
+        exportValue: (row) => formatExport(row, "userActive"),
+      },
+      cell: ({ row }) => {
+        if (row.original.isUser !== true) {
+          return <span className="text-[var(--muted)]">—</span>;
+        }
+        return <UserActiveBadge active={row.original.userActive} />;
+      },
+    }),
+    helper.accessor((row) => {
+      const value = getValue(row, "createdBy");
+      return value == null || value === "" ? "system" : String(value);
+    }, {
+      id: "createdBy",
+      header: "Criado por",
+      meta: {
+        filterVariant: "text",
+        exportValue: (row) => formatExport(row, "createdBy"),
+      },
+      cell: ({ row }) => formatExport(row.original, "createdBy"),
+    }),
+  ];
+}

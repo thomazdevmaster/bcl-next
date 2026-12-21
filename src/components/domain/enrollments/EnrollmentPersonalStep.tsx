@@ -20,9 +20,14 @@ import {
 type Props = {
   people: Person[];
   readOnly?: boolean;
+  hideExistingPersonLink?: boolean;
 };
 
-export function EnrollmentPersonalStep({ people, readOnly = false }: Props) {
+export function EnrollmentPersonalStep({
+  people,
+  readOnly = false,
+  hideExistingPersonLink = false,
+}: Props) {
   const peopleOptions = [
     EMPTY_SELECT_OPTION,
     ...people.map((person) => ({
@@ -46,15 +51,17 @@ export function EnrollmentPersonalStep({ people, readOnly = false }: Props) {
       description="Marque o tipo de matrícula e preencha o cadastro. Vincule uma pessoa já existente para evitar duplicidade."
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <EnrollmentSelectField
-            name="existingPersonId"
-            label="Vincular pessoa já cadastrada"
-            options={peopleOptions}
-            disabled={readOnly}
-            optionalMessage="Opcional. Deixe vazio para criar um cadastro novo."
-          />
-        </div>
+        {!hideExistingPersonLink ? (
+          <div className="sm:col-span-2">
+            <EnrollmentSelectField
+              name="existingPersonId"
+              label="Vincular pessoa já cadastrada"
+              options={peopleOptions}
+              disabled={readOnly}
+              optionalMessage="Opcional. Deixe vazio para criar um cadastro novo."
+            />
+          </div>
+        ) : null}
         <FormStageField<EnrollmentDraftPayload>
           name="fullName"
           label="Nome completo"

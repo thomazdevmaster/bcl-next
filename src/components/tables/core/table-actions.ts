@@ -34,9 +34,13 @@ export function createCrudTableRowActions({
   extras?: TableRowAction[];
 }): TableRowAction[] {
   return [
-    ...extras,
-    ...(view ? [{ id: "view", label: view.label ?? "Visualizar", icon: "visibility", ...view }] : []),
+    ...(view
+      ? [{ id: "view", label: view.label ?? "Visualizar", icon: "visibility", ...view }]
+      : []),
     ...(edit ? [{ id: "edit", label: edit.label ?? "Editar", icon: "edit", ...edit }] : []),
-    ...(remove ? [{ id: "delete", label: remove.label ?? "Excluir", icon: "delete", danger: true, ...remove }] : []),
+    ...extras,
+    ...(remove
+      ? [{ id: "delete", label: remove.label ?? "Excluir", icon: "delete", danger: true, ...remove }]
+      : []),
   ];
 }

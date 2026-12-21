@@ -8,6 +8,7 @@ export const ENROLLMENT_SECRETARY_ROLES: EnrollmentRole[] = [
 ];
 
 export const ENROLLMENT_EMPTY_PAYLOAD: EnrollmentDraftPayload = {
+  associateId: "",
   existingPersonId: "",
   fullName: "",
   birthDate: "",
@@ -64,6 +65,7 @@ export function mergeEnrollmentPayload(
   return {
     ...ENROLLMENT_EMPTY_PAYLOAD,
     ...raw,
+    associateId: idAsString(raw?.associateId),
     existingPersonId: idAsString(raw?.existingPersonId),
     guardianId: idAsString(raw?.guardianId),
     guardian: {

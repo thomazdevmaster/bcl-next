@@ -19,6 +19,7 @@ export function isEnrollmentCycleStatus(status: EnrollmentStatus | string): bool
 }
 
 export type EnrollmentStepId =
+  | "associate"
   | "personal"
   | "guardian"
   | "musician"
@@ -51,6 +52,7 @@ export type EnrollmentStudentPayload = {
 };
 
 export type EnrollmentDraftPayload = {
+  associateId: string;
   existingPersonId: string;
   fullName: string;
   birthDate: string;

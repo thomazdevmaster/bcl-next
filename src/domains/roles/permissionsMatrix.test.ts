@@ -8,11 +8,22 @@ import {
   hasPermission,
   permissionKey,
   setResourceAccess,
+  sanitizeRolePermissions,
   togglePermission,
 } from "./permissionsMatrix";
 import type { RolesCatalogGroup } from "./types";
 
 describe("permissionsMatrix", () => {
+  it("stripsPermissionsOutsideCatalogOnSanitize", () => {
+    const catalog = buildRolesCatalog();
+    expect(
+      sanitizeRolePermissions(
+        ["associates:read", "associates:create", "people:create"],
+        catalog,
+      ),
+    ).toEqual(["associates:read"]);
+  });
+
   it("buildsPermissionKeysAndToggles", () => {
     expect(permissionKey("songs", "read")).toBe("songs:read");
     expect(hasPermission(["songs:read"], "songs", "read")).toBe(true);
@@ -46,8 +57,21 @@ describe("permissionsMatrix", () => {
     );
     expect(associates?.hasAccessToggle).toBe(true);
     expect(associates?.actions.map((action) => action.action)).toEqual(
-      expect.arrayContaining(["create", "update", "delete", "manage_links"]),
+      expect.arrayContaining(["update", "delete", "manage_links"]),
     );
+    expect(associates?.actions.some((action) => action.action === "create")).toBe(
+      false,
+    );
+
+    const registration = secretaria?.cards.find(
+      (card) => card.resource === "associate_registrations",
+    );
+    expect(registration?.hasAccessToggle).toBe(true);
+    expect(registration?.actions.map((action) => action.action)).toEqual(
+      expect.arrayContaining(["create", "update", "delete"]),
+    );
+
+    expect(groups.some((group) => group.id === "outros")).toBe(false);
     expect(
       associates?.actions.find((action) => action.action === "manage_links")?.label,
     ).toBe("Gerar e revogar links");
@@ -70,6 +94,7 @@ describe("permissionsMatrix", () => {
       "polls",
       "internal_agenda",
       "enrollment_documents",
+      "associate_registrations",
       "whatsapp",
       "users",
       "songs",

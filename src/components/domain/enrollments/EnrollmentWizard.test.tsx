@@ -51,27 +51,34 @@ describe("EnrollmentWizard", () => {
     mockListRequired.mockResolvedValue([]);
     mockApiFetch.mockImplementation((path: string) => {
       if (path === "/people") return Promise.resolve([]);
+      if (path === "/associates")
+        return Promise.resolve([
+          {
+            id: 1,
+            firstName: "Ana",
+            lastName: "Souza",
+            enrollmentNumber: "2026001",
+            phone: "35999990000",
+          },
+        ]);
       if (path === "/instruments") return Promise.resolve([]);
       return Promise.resolve([]);
     });
   });
 
-  it("cancelsFirstStepWithoutSavingAndShowsConditionalStepsAfterBirthDate", async () => {
+  it("cancelsFirstStepWithoutSavingAndShowsAssociateThenDocuments", async () => {
     render(<EnrollmentWizard />);
     expect(await screen.findByRole("heading", { name: "Nova matrícula" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /Associado/i })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(mockCreate).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith("/gestao/secretaria/matriculas");
 
-    fireEvent.change(screen.getByRole("textbox", { name: /Nome completo/i }), {
-      target: { value: "Ana Souza" },
-    });
-    fireEvent.change(screen.getByRole("combobox", { name: /Data de nascimento/i }), {
-      target: { value: "10/04/2015" },
-    });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Aluno" }));
+    fireEvent.click(screen.getByRole("combobox", { name: /Associado/i }));
+    fireEvent.click(await screen.findByRole("option", { name: /Ana Souza/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Avançar" }));
     await waitFor(() => {
-      expect(screen.getByText("Responsável")).toBeTruthy();
+      expect(screen.getByText("Documentos")).toBeTruthy();
     });
   });
 
@@ -81,10 +88,12 @@ describe("EnrollmentWizard", () => {
       payload: {},
       documents: [],
       status: "draft",
-      currentStep: "personal",
+      currentStep: "documents",
     });
     render(<EnrollmentWizard />);
     await screen.findByRole("heading", { name: "Nova matrícula" });
+    fireEvent.click(screen.getByRole("combobox", { name: /Associado/i }));
+    fireEvent.click(await screen.findByRole("option", { name: /Ana Souza/i }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar rascunho e sair" }));
     await waitFor(() => {
       expect(mockCreate).toHaveBeenCalled();

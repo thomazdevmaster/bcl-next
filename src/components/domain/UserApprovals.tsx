@@ -14,10 +14,18 @@ type PendingUser = {
   name: string;
   email?: string | null;
   roles?: string[];
+  signupSource?: "google" | "password" | null;
 };
 
-const contactLine = (user: PendingUser) =>
-  [`@${user.username}`, user.email].filter(Boolean).join(" · ");
+const contactLine = (user: PendingUser) => {
+  const origin =
+    user.signupSource === "google"
+      ? "Google"
+      : user.signupSource === "password"
+        ? "cadastro por senha"
+        : null;
+  return [`@${user.username}`, user.email, origin].filter(Boolean).join(" · ");
+};
 type RoleOption = { code: string; name: string };
 
 export function UserApprovals({

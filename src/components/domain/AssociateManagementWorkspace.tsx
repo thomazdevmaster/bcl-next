@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
@@ -38,7 +39,8 @@ export function AssociateManagementWorkspace() {
   const [importError, setImportError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { roles, permissions } = useAuth();
-  const canCreate = can(roles, "associates", "create", permissions);
+  const canImport = can(roles, "associates", "update", permissions);
+  const canRegister = can(roles, "associate_registrations", "create", permissions);
 
   const panelId =
     section === "associates"
@@ -94,8 +96,17 @@ export function AssociateManagementWorkspace() {
         >
           {section === "associates" ? (
             <div className="space-y-3">
-              {canCreate ? (
-                <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2">
+                {canRegister ? (
+                  <Link
+                    href="/gestao/associados/novo"
+                    className="btn-primary inline-flex min-h-11 items-center px-4"
+                  >
+                    Novo associado
+                  </Link>
+                ) : null}
+              {canImport ? (
+                <>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -115,8 +126,9 @@ export function AssociateManagementWorkspace() {
                   >
                     {importing ? "Importando…" : "Importar CSV"}
                   </button>
-                </div>
+                </>
               ) : null}
+              </div>
               {importError ? (
                 <p
                   className="rounded-xl bg-[var(--destructive)]/10 p-3 text-sm text-[var(--destructive)]"
@@ -137,6 +149,7 @@ export function AssociateManagementWorkspace() {
                 key={refreshKey}
                 resource="associates"
                 hideHeader
+                hideCreateAction
                 createNoun="associado"
               />
             </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { invalidateNotificationPreferences } from "@/core/notifications/preferenceEvents";
 import {
   getWhatsAppOptInStatus,
   updateWhatsAppOptIn,
@@ -48,6 +49,7 @@ export function WhatsAppDeviceSection() {
       setStatus(next);
       setEditing(false);
       setMessage("Comunicação por WhatsApp ativada.");
+      invalidateNotificationPreferences();
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -68,6 +70,7 @@ export function WhatsAppDeviceSection() {
       setStatus(next);
       setEditing(false);
       setMessage("Comunicação por WhatsApp desativada.");
+      invalidateNotificationPreferences();
     } catch {
       setError("Não foi possível desativar o WhatsApp.");
     } finally {
@@ -85,7 +88,8 @@ export function WhatsAppDeviceSection() {
       </h2>
       <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
         Receba avisos importantes no número oficial da banda. O telefone é o
-        mesmo do cadastro da pessoa.
+        mesmo do cadastro da pessoa. Ao ativar, todos os tipos de aviso no
+        WhatsApp ficam ligados; ajuste em Avisos no WhatsApp abaixo.
       </p>
 
       {error ? (
