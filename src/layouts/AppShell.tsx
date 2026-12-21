@@ -100,7 +100,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const {
     count: pendenciesCount,
     refreshCount: refreshPendenciesCount,
-  } = useMyPendenciesCount(auth.isHydrated && auth.isLoggedIn);
+  } = useMyPendenciesCount(
+    auth.isHydrated && auth.isLoggedIn,
+    auth.user?.id,
+  );
   const navGroups = useMemo(
     () =>
       applyNavBadges(

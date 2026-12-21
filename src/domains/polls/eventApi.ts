@@ -33,6 +33,8 @@ export function createPollEvent(body: {
   title: string;
   description?: string;
   responseRequired?: boolean;
+  allowVoteChange?: boolean;
+  internalAgendaItemId?: number | null;
 }): Promise<PollEventDetail> {
   return apiFetch<PollEventDetail>("/poll-events", {
     method: "POST",
@@ -42,7 +44,13 @@ export function createPollEvent(body: {
 
 export function updatePollEvent(
   id: number,
-  body: { title?: string; description?: string; responseRequired?: boolean },
+  body: {
+    title?: string;
+    description?: string;
+    responseRequired?: boolean;
+    allowVoteChange?: boolean;
+    internalAgendaItemId?: number | null;
+  },
 ): Promise<PollEventDetail> {
   return apiFetch<PollEventDetail>(`/poll-events/${id}`, {
     method: "PUT",
@@ -110,6 +118,41 @@ export function publishPollEventQuestionsDirect(
         "Há perguntas publicadas no evento para você responder.",
     }),
   });
+}
+
+export function revealPollEventResults(
+  id: number,
+  body?: {
+    acknowledgeIncomplete?: boolean;
+    markMissingAsAbstained?: boolean;
+  },
+): Promise<PollEventDetail> {
+  return apiFetch<PollEventDetail>(`/poll-events/${id}/reveal-results`, {
+    method: "POST",
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
+export function closePollEvent(
+  id: number,
+  body?: {
+    publishResults?: boolean;
+    acknowledgeIncomplete?: boolean;
+    markMissingAsAbstained?: boolean;
+  },
+): Promise<PollEventDetail> {
+  return apiFetch<PollEventDetail>(`/poll-events/${id}/close`, {
+    method: "POST",
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
+export function submitPollEventVotes(eventId: number): Promise<{
+  eventId: number;
+  submitted: boolean;
+  submittedAt: string;
+}> {
+  return apiFetch(`/poll-events/${eventId}/submit`, { method: "POST" });
 }
 
 export function completePollEvent(id: number): Promise<PollEventDetail> {

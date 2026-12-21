@@ -142,10 +142,14 @@ describe("InternalAgendaPollsTab", () => {
     );
 
     await waitFor(() => {
-      expect(createInternalAgendaPollEvent).toHaveBeenCalledWith(9, {
-        title: "Votação de diretoria",
-        description: "Escolha dos nomes",
-      });
+      expect(createInternalAgendaPollEvent).toHaveBeenCalledWith(
+        9,
+        expect.objectContaining({
+          title: "Votação de diretoria",
+          description: "Escolha dos nomes",
+          responseRequired: true,
+        }),
+      );
       expect(screen.getByText("Workspace #11")).toBeTruthy();
     });
   });

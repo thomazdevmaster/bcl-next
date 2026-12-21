@@ -8,6 +8,7 @@ export const pollEventMetaSchema = z.object({
     .max(200, "Título longo demais."),
   description: z.string().trim().max(5000, "Descrição longa demais."),
   responseRequired: z.boolean(),
+  allowVoteChange: z.boolean(),
 });
 
 export type PollEventMetaFormValues = z.infer<typeof pollEventMetaSchema>;
@@ -16,4 +17,5 @@ export const pollEventMetaDefaultValues: PollEventMetaFormValues = {
   title: "",
   description: "",
   responseRequired: true,
+  allowVoteChange: false,
 };

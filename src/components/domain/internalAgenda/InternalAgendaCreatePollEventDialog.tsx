@@ -41,6 +41,7 @@ export function InternalAgendaCreatePollEventDialog({
   useEffect(() => {
     if (!open) return;
     form.reset({
+      ...pollEventMetaDefaultValues,
       title: defaultTitle.trim(),
       description: "",
       responseRequired: true,

@@ -32,9 +32,13 @@ export type PollEventSummary = {
   title: string;
   description: string | null;
   responseRequired?: boolean;
+  allowVoteChange?: boolean;
   status: PollEventStatus;
   recipientCount: number;
+  submittedCount?: number;
   questionsCount: number;
+  canPublishResults?: boolean;
+  resultsPublished?: boolean;
   completedAt?: string | null;
   updatedAt: string;
   internalAgendaItemId?: number | null;
@@ -54,19 +58,29 @@ export type PollEventDetail = PollEventSummary & {
   audience?: PollEventAudienceSnapshot;
 };
 
+export type PollEventParticipationState =
+  | "not_started"
+  | "draft"
+  | "submitted"
+  | "closed";
+
 export type PollMineEventGroup = {
   eventId: number;
   title: string;
   description: string | null;
   status: PollEventStatus;
+  allowVoteChange?: boolean;
+  votesSubmitted?: boolean;
+  participationState?: PollEventParticipationState;
   questionsCount: number;
+  answeredCount?: number;
   votedCount: number;
+  resultsPublished?: boolean;
   questions: PollMineItem[];
 };
 
 export type PollMineGrouped = {
   events: PollMineEventGroup[];
-  standalone: PollMineItem[];
 };
 
 export type PollParticipationPoll = {
@@ -86,6 +100,7 @@ export type PollParticipationView =
     };
 
 export type PollEventShowcase = PollEventDetail & {
+  votesSubmitted?: boolean;
   pollResults: Array<{
     pollId: number;
     question: string;

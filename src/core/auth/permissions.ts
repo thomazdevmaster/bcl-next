@@ -43,6 +43,8 @@ export const ACTIONS = [
   "assign_admin",
   "manage_links",
   "publish",
+  "close",
+  "publish_results",
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -84,6 +86,8 @@ export const ACTION_LABEL: Record<Action, string> = {
   assign_admin: "Atribuir administrador",
   manage_links: "Gerir links",
   publish: "Publicar",
+  close: "Encerrar",
+  publish_results: "Publicar resultados",
 };
 
 const FULL_CRUD: Action[] = ["read", "create", "update", "delete"];
@@ -137,7 +141,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     documents: FULL_CRUD,
     document_templates: [...FULL_CRUD, "publish"],
     privacy: FULL_CRUD,
-    polls: FULL_CRUD,
+    polls: [...FULL_CRUD, "close", "publish_results"],
     internal_agenda: FULL_CRUD,
     enrollments: FULL_CRUD,
     enrollment_documents: FULL_CRUD,
@@ -184,7 +188,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     documents: FULL_CRUD,
     document_templates: [...FULL_CRUD, "publish"],
     privacy: FULL_CRUD,
-    polls: FULL_CRUD,
+    polls: [...FULL_CRUD, "close", "publish_results"],
     internal_agenda: FULL_CRUD,
     enrollments: FULL_CRUD,
     enrollment_documents: FULL_CRUD,

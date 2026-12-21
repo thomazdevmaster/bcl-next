@@ -31,6 +31,21 @@ describe("createPollBallotSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it("aceita pergunta opcional de texto vazia", () => {
+    const schema = createPollBallotSchema({
+      ...choiceBallot,
+      answerKind: "text",
+      responseRequired: false,
+      options: undefined,
+    });
+    const result = schema.safeParse({
+      optionIds: [],
+      textAnswer: "",
+      otherText: "",
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("aceita pergunta opcional sem seleção", () => {
     const schema = createPollBallotSchema({
       ...choiceBallot,

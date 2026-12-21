@@ -8,6 +8,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { MusicLoader } from "@/components/MusicLoader";
 import { DocumentPublishNotificationFields } from "@/components/domain/documents/DocumentPublishNotificationFields";
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
+import { EntityDialog } from "@/components/shared/EntityDialog";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,12 +16,11 @@ import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import { usePolling } from "@/hooks/usePolling";
 import {
   cancelPollEvent,
-  completePollEvent,
+  closePollEvent,
   deletePollEvent,
   getPollEvent,
   getPollEventLive,
   getPollEventParticipation,
-  publishPollEventQuestionsDirect,
   setPollEventAudience,
   updatePollEvent,
 } from "@/domains/polls/eventApi";
@@ -34,6 +34,7 @@ import {
   cancelPoll,
   deletePoll,
   getPoll,
+  getPollResults,
   updateManyPollsSecretBallot,
 } from "@/domains/polls/api";
 import { nextPollQuestionTitle } from "@/domains/polls/nextQuestionTitle";
@@ -45,6 +46,7 @@ import {
   type PollEventAudienceFormValues,
 } from "@/domains/polls/schemas/pollEventAudience.schema";
 import {
+  pollEventMetaDefaultValues,
   pollEventMetaSchema,
   type PollEventMetaFormValues,
 } from "@/domains/polls/schemas/pollEventMeta.schema";
@@ -55,9 +57,17 @@ import {
 } from "@/domains/polls/types";
 import { userFacingError } from "@/lib/userMessages";
 
+import { pollEventCanPublishResults } from "@/domains/polls/pollResultsView";
+
+import { PollCloseDialog } from "./PollCloseDialog";
 import { PollEventAudienceDialog } from "./PollEventAudienceDialog";
+import { PollEventCloseDialog } from "./PollEventCloseDialog";
+import { PollEventQuestionsTable } from "./PollEventQuestionsTable";
+import { PollEventPublishDialog } from "./PollEventPublishDialog";
+import { PollEventRevealDialog } from "./PollEventRevealDialog";
+import { PollEventResultsPanel } from "./PollEventResultsPanel";
 import { PollFormDialog } from "./PollFormDialog";
-import { PollQuestionRowActions } from "./PollQuestionRowActions";
+import { PollResultsBlock } from "./PollResultsBlock";
 import {
   ResponsiveTabs,
   type ResponsiveTabOption,
@@ -113,6 +123,8 @@ export function PollEventWorkspace({
   const { roles, permissions } = useAuth();
   const canUpdate = can(roles, "polls", "update", permissions);
   const canDelete = can(roles, "polls", "delete", permissions);
+  const canClose = can(roles, "polls", "close", permissions);
+  const canPublishResults = can(roles, "polls", "publish_results", permissions);
   const allowStatusOverride = adminOverridesCatalogStatus(roles);
 
   const [event, setEvent] = useState<PollEventDetail | null>(null);
@@ -127,10 +139,15 @@ export function PollEventWorkspace({
   const [editing, setEditing] = useState<PollRecord | null>(null);
   const [audienceDialogOpen, setAudienceDialogOpen] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
-  const [publishBusy, setPublishBusy] = useState(false);
   const [editPollBusy, setEditPollBusy] = useState<number | null>(null);
-  const [completeOpen, setCompleteOpen] = useState(false);
-  const [completePending, setCompletePending] = useState(false);
+  const [closeEventOpen, setCloseEventOpen] = useState(false);
+  const [closingQuestion, setClosingQuestion] = useState<PollRecord | null>(null);
+  const [revealEventOpen, setRevealEventOpen] = useState(false);
+  const [eventResultsOpen, setEventResultsOpen] = useState(false);
+  const [results, setResults] = useState<Awaited<ReturnType<typeof getPollResults>> | null>(
+    null,
+  );
+  const [resultsPoll, setResultsPoll] = useState<PollRecord | null>(null);
   const [showParticipation, setShowParticipation] = useState(false);
   const [embedTab, setEmbedTab] = useState<PollEmbedTab>("perguntas");
   const [newQuestionTitle, setNewQuestionTitle] = useState("");
@@ -143,10 +160,13 @@ export function PollEventWorkspace({
   const [cancelEventOpen, setCancelEventOpen] = useState(false);
   const [cancelEventPending, setCancelEventPending] = useState(false);
   const [rowPublishBusy, setRowPublishBusy] = useState<number | null>(null);
+  const [publishDialogPollIds, setPublishDialogPollIds] = useState<
+    number[] | null
+  >(null);
 
   const metaForm = useForm<PollEventMetaFormValues>({
     resolver: zodResolver(pollEventMetaSchema),
-    defaultValues: { title: "", description: "", responseRequired: true },
+    defaultValues: pollEventMetaDefaultValues,
   });
 
   const audienceForm = useForm<PollEventAudienceFormValues>({
@@ -162,6 +182,7 @@ export function PollEventWorkspace({
         title: detail.title,
         description: detail.description ?? "",
         responseRequired: detail.responseRequired !== false,
+        allowVoteChange: detail.allowVoteChange === true,
       });
       audienceForm.reset(pollEventAudienceFromSnapshot(detail.audience));
       setError(null);
@@ -215,6 +236,22 @@ export function PollEventWorkspace({
     });
   }, [event, selected]);
 
+  const allDraftIds = useMemo(() => {
+    if (!event) return [];
+    return event.questions
+      .filter((question) => question.status === "draft")
+      .map((question) => question.id);
+  }, [event]);
+
+  const openPublishDialog = (pollIds: number[]) => {
+    if (!event || pollIds.length === 0 || !canUpdate) return;
+    if (!event.hasAudience) {
+      setError("Defina a audiência do evento antes de publicar.");
+      return;
+    }
+    setPublishDialogPollIds(pollIds);
+  };
+
   const applySecretBallotToSelected = async (secretBallot: boolean) => {
     if (!canUpdate || selectedDraftIds.length === 0) return;
     setBulkBusy(true);
@@ -234,58 +271,21 @@ export function PollEventWorkspace({
     }
   };
 
-  const publishOneDraft = async (row: PollRecord) => {
-    if (!event || !canUpdate) return;
-    if (!event.hasAudience) {
-      setError("Defina a audiência do evento antes de publicar.");
-      setAudienceDialogOpen(true);
-      return;
-    }
-    setRowPublishBusy(row.id);
-    setError(null);
-    try {
-      const label = row.title?.trim() || `Pergunta #${row.id}`;
-      await publishPollEventQuestionsDirect(eventId, [row.id], {
-        title: label,
-        body:
-          row.question.trim() ||
-          `Pergunta publicada em «${event.title}».`,
-      });
-      await load();
-      setSelected((prev) => {
-        const next = new Set(prev);
-        next.delete(row.id);
-        return next;
-      });
-      await refreshLive();
-    } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível publicar."));
-    } finally {
-      setRowPublishBusy(null);
-    }
+  const publishOneDraft = (row: PollRecord) => {
+    openPublishDialog([row.id]);
   };
 
-  const publishSelectedDrafts = async () => {
-    if (!event || selectedDraftIds.length === 0 || !canUpdate) return;
-    if (!event.hasAudience) {
-      setError("Defina a audiência do evento antes de publicar.");
-      setAudienceDialogOpen(true);
-      return;
-    }
-    setPublishBusy(true);
-    setError(null);
+  const publishSelectedDrafts = () => {
+    openPublishDialog(selectedDraftIds);
+  };
+
+  const openPollResults = async (row: PollRecord) => {
     try {
-      await publishPollEventQuestionsDirect(eventId, selectedDraftIds, {
-        title: "Nova votação",
-        body: `Perguntas publicadas em «${event.title}».`,
-      });
-      await load();
-      setSelected(new Set());
-      await refreshLive();
+      const data = await getPollResults(row.id);
+      setResults(data);
+      setResultsPoll(row);
     } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível publicar."));
-    } finally {
-      setPublishBusy(false);
+      setError(userFacingError(caught, "Não foi possível carregar o resultado."));
     }
   };
 
@@ -310,6 +310,7 @@ export function PollEventWorkspace({
         title: values.title.trim(),
         description: values.description.trim() || undefined,
         responseRequired: values.responseRequired,
+        allowVoteChange: values.allowVoteChange,
       });
       setEvent(updated);
     } catch (caught) {
@@ -422,6 +423,15 @@ export function PollEventWorkspace({
               Perguntas individuais ainda podem exigir resposta quando o evento
               é obrigatório.
             </p>
+            <IconCheckbox
+              name="event-allow-vote-change"
+              label="Permitir alterar voto após envio"
+              icon="sync"
+              checked={metaForm.watch("allowVoteChange")}
+              onChange={(value) =>
+                metaForm.setValue("allowVoteChange", value, { shouldTouch: true })
+              }
+            />
             <button
               type="submit"
               className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"
@@ -462,111 +472,55 @@ export function PollEventWorkspace({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg font-semibold">Perguntas</h2>
           {canUpdate && eventMutable ? (
-            <button
-              type="button"
-              className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"
-              onClick={() => {
-                setEditing(null);
-                setNewQuestionTitle(nextPollQuestionTitle(event.questions));
-                setFormOpen(true);
-              }}
-            >
-              Nova pergunta
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {allDraftIds.length > 0 ? (
+                <button
+                  type="button"
+                  className="min-h-11 rounded-xl bg-[var(--primary)] px-4 font-semibold text-[var(--primary-foreground)]"
+                  onClick={() => openPublishDialog(allDraftIds)}
+                >
+                  {allDraftIds.length === event.questions.length
+                    ? "Publicar enquete"
+                    : `Publicar enquete (${allDraftIds.length} em rascunho)`}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"
+                onClick={() => {
+                  setEditing(null);
+                  setNewQuestionTitle(nextPollQuestionTitle(event.questions));
+                  setFormOpen(true);
+                }}
+              >
+                Nova pergunta
+              </button>
+            </div>
           ) : null}
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
-          <table className="min-w-full text-left text-sm">
-            <thead className="bg-[var(--card)] text-[var(--muted)]">
-              <tr>
-                {canUpdate ? (
-                  <th className="w-12 px-3 py-3" scope="col">
-                    <span className="sr-only">Selecionar</span>
-                  </th>
-                ) : null}
-                <th className="px-3 py-3">ID</th>
-                <th className="px-3 py-3">Pergunta</th>
-                <th className="px-3 py-3">Resposta</th>
-                <th className="px-3 py-3">Status</th>
-                <th className="px-3 py-3">Progresso</th>
-                <th className="px-3 py-3">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {event.questions.map((row) => {
-                const liveRow = live?.polls.find((p) => p.pollId === row.id);
-                const progress = liveRow ?? {
-                  votedCount: row.respondedCount,
-                  recipientCount: row.recipientCount,
-                  pendingCount: Math.max(
-                    0,
-                    row.recipientCount - row.respondedCount,
-                  ),
-                };
-                return (
-                  <tr key={row.id} className="border-t border-[var(--border)]">
-                    {canUpdate ? (
-                      <td className="px-3 py-3 align-top">
-                        {row.status === "draft" ? (
-                          <IconCheckbox
-                            name={`select-${row.id}`}
-                            label={`Selecionar pergunta ${row.id}`}
-                            hideLabel
-                            checked={selected.has(row.id)}
-                            onChange={(value) => toggleSelect(row.id, value)}
-                          />
-                        ) : null}
-                      </td>
-                    ) : null}
-                    <td className="whitespace-nowrap px-3 py-3 align-top font-mono text-xs text-[var(--muted)]">
-                      #{row.id}
-                    </td>
-                    <td className="max-w-xs px-3 py-3 align-top">
-                      <p className="font-medium">{row.question}</p>
-                      {row.title?.trim() ? (
-                        <p className="text-xs text-[var(--muted)]">
-                          {row.title.trim()}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top">
-                      {row.secretBallot ? "Secreta" : "Pública"}
-                    </td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top">
-                      {POLL_STATUS_LABEL[row.status as PollStatus]}
-                    </td>
-                    <td className="px-3 py-3 align-top">
-                      {row.status !== "draft" ? (
-                        <>
-                          {progress.votedCount}/{progress.recipientCount || "—"}
-                          {" · "}
-                          {progress.pendingCount} pendente
-                          {progress.pendingCount === 1 ? "" : "s"}
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="px-3 py-3 align-top">
-                      <PollQuestionRowActions
-                        record={row}
-                        canUpdate={canUpdate}
-                        allowStatusOverride={allowStatusOverride}
-                        editBusy={editPollBusy === row.id}
-                        publishBusy={rowPublishBusy === row.id}
-                        onEdit={(record) => void openEditQuestion(record)}
-                        onPublish={(record) => void publishOneDraft(record)}
-                        onDelete={setDeleting}
-                        onCancel={setCancellingQuestion}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <PollEventQuestionsTable
+          rows={event.questions}
+          canUpdate={canUpdate}
+          canClose={canClose}
+          allowStatusOverride={allowStatusOverride}
+          selectable={canUpdate}
+          selected={selected}
+          onToggleSelect={toggleSelect}
+          editBusy={editPollBusy}
+          publishBusy={rowPublishBusy}
+          onPreview={(row) => {
+            if (row.status === "published" || row.status === "closed") {
+              void openPollResults(row);
+            }
+          }}
+          onResult={(row) => void openPollResults(row)}
+          onEdit={(record) => void openEditQuestion(record)}
+          onPublish={(record) => void publishOneDraft(record)}
+          onClose={setClosingQuestion}
+          onDelete={setDeleting}
+          onCancel={setCancellingQuestion}
+        />
 
         {canUpdate && selectedDraftIds.length > 0 ? (
           <div className="flex flex-col gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
@@ -583,8 +537,9 @@ export function PollEventWorkspace({
               </span>
             </p>
             <p className="text-sm text-[var(--muted)]">
-              Ajuste voto público ou secreto por seleção; a publicação usa a
-              audiência do evento e notificação padrão, sem abrir outro passo.
+              Ajuste voto público ou secreto por seleção. Use «Publicar
+              selecionadas» para ir ao ar só com as marcadas (uma notificação
+              do evento).
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <button
@@ -612,11 +567,11 @@ export function PollEventWorkspace({
               </button>
               <button
                 type="button"
-                disabled={bulkBusy || publishBusy}
+                disabled={bulkBusy}
                 className="min-h-11 rounded-xl bg-[var(--primary)] px-4 font-semibold text-[var(--primary-foreground)] disabled:opacity-60"
-                onClick={() => void publishSelectedDrafts()}
+                onClick={publishSelectedDrafts}
               >
-                {publishBusy ? "Publicando…" : "Publicar selecionadas"}
+                Publicar selecionadas
               </button>
             </div>
           </div>
@@ -687,9 +642,27 @@ export function PollEventWorkspace({
             <button
               type="button"
               className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium"
-              onClick={() => setCompleteOpen(true)}
+              onClick={() => setCloseEventOpen(true)}
             >
               Encerrar enquete
+            </button>
+          ) : null}
+          {canPublishResults && pollEventCanPublishResults(event) ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-xl bg-[var(--primary)] px-4 font-semibold text-[var(--primary-foreground)]"
+              onClick={() => setRevealEventOpen(true)}
+            >
+              Publicar resultados
+            </button>
+          ) : null}
+          {event.resultsPublished ? (
+            <button
+              type="button"
+              className="min-h-11 rounded-xl border border-[var(--border)] px-4 font-medium text-[var(--primary)]"
+              onClick={() => setEventResultsOpen(true)}
+            >
+              Ver resultados
             </button>
           ) : null}
           {eventCancellable ? (
@@ -735,6 +708,22 @@ export function PollEventWorkspace({
         initialValues={event.audience}
         onClose={() => setAudienceDialogOpen(false)}
         onSaved={load}
+      />
+
+      <PollEventPublishDialog
+        eventId={eventId}
+        eventTitle={event.title}
+        eventDescription={event.description}
+        pollIds={publishDialogPollIds ?? []}
+        recipientCount={event.recipientCount}
+        open={publishDialogPollIds != null && publishDialogPollIds.length > 0}
+        onClose={() => setPublishDialogPollIds(null)}
+        onPublished={async () => {
+          await load();
+          setSelected(new Set());
+          setPublishDialogPollIds(null);
+          await refreshLive();
+        }}
       />
 
       <ConfirmationDialog
@@ -840,26 +829,50 @@ export function PollEventWorkspace({
         }}
       />
 
-      <ConfirmationDialog
-        open={completeOpen}
-        title="Encerrar evento?"
-        description="O evento ficará somente leitura com resultados consolidados."
-        confirmLabel={completePending ? "Encerrando…" : "Encerrar"}
-        busy={completePending}
-        onConfirm={async () => {
-          setCompletePending(true);
-          try {
-            const updated = await completePollEvent(eventId);
-            setEvent(updated);
-            setCompleteOpen(false);
-          } catch (caught) {
-            setError(userFacingError(caught, "Não foi possível encerrar."));
-          } finally {
-            setCompletePending(false);
-          }
-        }}
-        onClose={() => setCompleteOpen(false)}
+      <PollCloseDialog
+        record={closingQuestion}
+        onClose={() => setClosingQuestion(null)}
+        onClosed={load}
       />
+
+      <PollEventRevealDialog
+        eventId={eventId}
+        open={revealEventOpen}
+        onClose={() => setRevealEventOpen(false)}
+        onRevealed={load}
+      />
+
+      <PollEventResultsPanel
+        eventId={eventId}
+        eventTitle={event?.title ?? ""}
+        open={eventResultsOpen}
+        onClose={() => setEventResultsOpen(false)}
+      />
+
+      <PollEventCloseDialog
+        eventId={eventId}
+        open={closeEventOpen}
+        onClose={() => setCloseEventOpen(false)}
+        onClosed={load}
+      />
+
+      <EntityDialog
+        open={results != null && resultsPoll != null}
+        onClose={() => {
+          setResults(null);
+          setResultsPoll(null);
+        }}
+        title={
+          resultsPoll?.status === "results_revealed"
+            ? "Resultado da pergunta"
+            : "Prévia da votação"
+        }
+        description={resultsPoll?.question}
+        size="lg"
+        placement="mobile-full"
+      >
+        {results ? <PollResultsBlock results={results} /> : null}
+      </EntityDialog>
     </section>
   );
 }

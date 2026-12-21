@@ -33,12 +33,14 @@ describe("PollQuestionRowActions", () => {
       <PollQuestionRowActions
         record={base}
         canUpdate
+        onPreview={vi.fn()}
         onEdit={vi.fn()}
         onPublish={vi.fn()}
         onDelete={vi.fn()}
       />,
     );
     expect(screen.queryByLabelText(/Editar Presença/i)).toBeNull();
+    expect(screen.getByLabelText(/Ver prévia de Presença/i)).toBeTruthy();
   });
 
   it("admin edita pergunta publicada com votos", () => {
@@ -47,6 +49,7 @@ describe("PollQuestionRowActions", () => {
         record={base}
         canUpdate
         allowStatusOverride
+        onPreview={vi.fn()}
         onEdit={vi.fn()}
         onPublish={vi.fn()}
         onDelete={vi.fn()}

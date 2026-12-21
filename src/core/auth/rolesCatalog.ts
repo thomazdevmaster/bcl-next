@@ -142,7 +142,7 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   documents: ["create", "update", "delete"],
   document_templates: ["create", "update", "delete", "publish"],
   privacy: ["create", "update", "delete"],
-  polls: ["create", "update", "delete"],
+  polls: ["create", "update", "delete", "close", "publish_results"],
   internal_agenda: ["create", "update", "delete"],
   enrollments: ["create", "update", "delete"],
   enrollment_documents: ["create", "update", "delete"],

@@ -5,16 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import { listMyPendencies } from "@/domains/pendencies/api";
 import { PENDENCIES_CHANGED_EVENT } from "@/domains/pendencies/types";
 
-export function useMyPendenciesCount(enabled: boolean) {
+const POLL_INTERVAL_MS = 30_000;
+
+export function useMyPendenciesCount(
+  enabled: boolean,
+  userId?: string | number,
+) {
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    if (!enabled) {
-      setCount(0);
-      setError(null);
-      return;
-    }
+  const fetchCount = useCallback(async () => {
+    if (!enabled) return;
     try {
       const response = await listMyPendencies();
       setCount(response.count);
@@ -25,18 +26,46 @@ export function useMyPendenciesCount(enabled: boolean) {
     }
   }, [enabled]);
 
+  const refreshCount = useCallback(async () => {
+    if (!enabled) {
+      setCount(0);
+      setError(null);
+      return;
+    }
+    await fetchCount();
+  }, [enabled, fetchCount]);
+
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (!enabled) {
+      setCount(0);
+      setError(null);
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      await fetchCount();
+      if (cancelled) return;
+    })();
+
+    const intervalId = window.setInterval(() => {
+      void fetchCount();
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [enabled, fetchCount, userId]);
 
   useEffect(() => {
     if (!enabled) return;
     const onChange = () => {
-      void refresh();
+      void fetchCount();
     };
     window.addEventListener(PENDENCIES_CHANGED_EVENT, onChange);
     return () => window.removeEventListener(PENDENCIES_CHANGED_EVENT, onChange);
-  }, [enabled, refresh]);
+  }, [enabled, fetchCount]);
 
-  return { count, countError: error, refresh, refreshCount: refresh };
+  return { count, countError: error, refreshCount, refresh: refreshCount };
 }

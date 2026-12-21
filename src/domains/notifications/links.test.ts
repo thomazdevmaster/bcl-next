@@ -44,6 +44,26 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("opens poll event notifications on event vote page", () => {
+    const item: NotificationItem = {
+      id: 12,
+      type: "poll_published",
+      title: "Assembleia",
+      body: "Responda a enquete do evento.",
+      targetUrl: "/enquetes/eventos/29",
+      payload: { pollEventId: 29 },
+      actorUserId: 1,
+      createdAt: "2026-12-08T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/enquetes/eventos/29",
+      external: false,
+    });
+  });
+
   it("opens document file notifications on shared document page", () => {
     const item: NotificationItem = {
       id: 9,
