@@ -68,6 +68,7 @@ export type CrudResource = Exclude<
   | "internal_agenda"
   | "enrollments"
   | "enrollment_documents"
+  | "associate_registrations"
   | "whatsapp"
 >;
 

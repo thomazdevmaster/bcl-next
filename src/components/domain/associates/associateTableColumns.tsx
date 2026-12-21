@@ -265,5 +265,5 @@ export function createAssociateTableColumns(
       },
       cell: ({ row }) => formatExport(row.original, "createdBy"),
     }),
-  ];
+  ] as TableColumnDef<AssociateRow>[];
 }
