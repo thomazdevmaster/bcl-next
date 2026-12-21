@@ -85,6 +85,20 @@ export function publishPoll(
   });
 }
 
+export function closePoll(
+  id: number,
+  body?: {
+    publishResults?: boolean;
+    acknowledgeIncomplete?: boolean;
+    markMissingAsAbstained?: boolean;
+  },
+): Promise<PollRecord> {
+  return apiFetch<PollRecord>(`/polls/${id}/close`, {
+    method: "POST",
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
 export function revealPollResults(
   id: number,
   body?: { acknowledgeIncomplete?: boolean; markMissingAsAbstained?: boolean },

@@ -92,6 +92,12 @@ export function resolveNotificationLink(
     }
     case "poll_published":
     case "poll_results_available": {
+      const pollEventId = readPayloadId(payload, "pollEventId", "eventId");
+      if (pollEventId) {
+        return internalHref(
+          `/enquetes/eventos/${encodeURIComponent(pollEventId)}`,
+        );
+      }
       const pollId = readPayloadId(payload, "pollId", "id");
       if (pollId) {
         return internalHref(`/enquetes/${encodeURIComponent(pollId)}`);

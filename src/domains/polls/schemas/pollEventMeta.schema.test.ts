@@ -8,6 +8,7 @@ describe("pollEventMetaSchema", () => {
       title: "",
       description: "opcional",
       responseRequired: true,
+      allowVoteChange: false,
     });
     expect(result.success).toBe(false);
   });
@@ -17,6 +18,7 @@ describe("pollEventMetaSchema", () => {
       title: "Votação de diretoria",
       description: "",
       responseRequired: true,
+      allowVoteChange: false,
     });
     expect(result.success).toBe(true);
     if (result.success) {

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { PollBallotChoiceList } from "@/components/domain/polls/PollBallotChoiceList";
@@ -14,6 +14,7 @@ import { MusicLoader } from "@/components/MusicLoader";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  getPoll,
   getPollBallot,
   getPollResults,
   submitPollBallot,
@@ -31,6 +32,7 @@ type BallotFormValues = {
 
 export default function EnqueteVotePage() {
   const params = useParams();
+  const router = useRouter();
   const pollId = Number(params.id);
   const { isHydrated, isLoggedIn } = useAuth();
   const [ballot, setBallot] = useState<PollBallot | null>(null);
@@ -55,6 +57,11 @@ export default function EnqueteVotePage() {
   const refresh = useCallback(async () => {
     if (!isLoggedIn || !Number.isFinite(pollId)) return;
     try {
+      const meta = await getPoll(pollId);
+      if (meta.eventId != null) {
+        router.replace(`/enquetes/eventos/${meta.eventId}`);
+        return;
+      }
       const data = await getPollBallot(pollId);
       setBallot(data);
       if (data.resultsRevealed) {

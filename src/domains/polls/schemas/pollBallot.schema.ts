@@ -12,7 +12,7 @@ export function createPollBallotSchema(ballot: PollBallot | null) {
     .superRefine((values, ctx) => {
       if (!ballot) return;
       if (ballot.answerKind === "text") {
-        if (!values.textAnswer.trim()) {
+        if (!values.textAnswer.trim() && ballot.responseRequired !== false) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
             message: "Informe sua resposta.",

@@ -1,6 +1,7 @@
 export type PollStatus =
   | "draft"
   | "published"
+  | "closed"
   | "results_revealed"
   | "cancelled";
 
@@ -11,6 +12,8 @@ export type PollSelectionMode = "single" | "multiple";
 export type PollParticipantStatus =
   | "awaiting_vote"
   | "voted"
+  | "draft_vote"
+  | "submitted"
   | "results_available"
   | "pending";
 
@@ -40,6 +43,10 @@ export type PollRecord = {
   sendNotification: boolean;
   recipientCount: number;
   respondedCount: number;
+  votesCount?: number;
+  eligibleCount?: number;
+  topOptionLabel?: string | null;
+  topOptionCount?: number;
   /** Presente quando a pergunta pertence a um evento de enquete. */
   eventId?: number | null;
   publishedAt: string | null;
@@ -72,6 +79,7 @@ export type PollBallot = {
   resultsRevealed: boolean;
   options?: PollOption[];
   myVote?: {
+    ballotStatus?: string;
     submittedAt: string;
     textAnswer?: string;
     otherText?: string;
@@ -95,6 +103,7 @@ export type PollResultsChoice = {
   audioUrl?: string;
   optionKind?: PollOptionKind;
   count: number;
+  mine?: boolean;
   voters?: Array<{
     userId: number;
     displayName: string;
@@ -115,6 +124,7 @@ export type PollResults = {
   choices?: PollResultsChoice[];
   textResponses?: Array<{
     text: string;
+    mine?: boolean;
     userId?: number;
     displayName?: string;
     votedAt?: string;
@@ -124,6 +134,7 @@ export type PollResults = {
 export const POLL_STATUS_LABEL: Record<PollStatus, string> = {
   draft: "Rascunho",
   published: "Publicada",
+  closed: "Encerrada",
   results_revealed: "Resultados revelados",
   cancelled: "Cancelada",
 };
@@ -132,6 +143,8 @@ export const POLL_PARTICIPANT_STATUS_LABEL: Record<PollParticipantStatus, string
   {
     awaiting_vote: "Aguardando seu voto",
     voted: "Voto registrado",
+    draft_vote: "Rascunho salvo",
+    submitted: "Votos enviados",
     results_available: "Resultados disponíveis",
     pending: "Pendente",
   };

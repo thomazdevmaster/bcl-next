@@ -20,7 +20,7 @@ import {
   parseOptionalAgendaItemId,
 } from "@/domains/internalAgenda/agendaLinkOptions";
 import type { InternalAgendaItemSummary } from "@/domains/internalAgenda/types";
-import { createPoll, updatePoll } from "@/domains/polls/api";
+import { updatePoll } from "@/domains/polls/api";
 import { addPollEventQuestion } from "@/domains/polls/eventApi";
 import {
   POLL_OTHER_DEFAULT_LABEL,
@@ -206,11 +206,10 @@ export function PollFormDialog({
         await addPollEventQuestion(eventId, values);
       } else {
         const linkedEventId = await resolvePollEventIdForAgenda(values);
-        if (linkedEventId != null) {
-          await addPollEventQuestion(linkedEventId, values);
-        } else {
-          await createPoll(values);
+        if (linkedEventId == null) {
+          throw new Error("Selecione ou crie uma enquete antes de adicionar a pergunta.");
         }
+        await addPollEventQuestion(linkedEventId, values);
       }
       await onSaved();
       onClose();
