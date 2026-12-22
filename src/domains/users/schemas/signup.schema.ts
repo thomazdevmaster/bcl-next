@@ -48,7 +48,10 @@ const signupBaseSchema = z.object({
     confirmPassword: z.string().min(1, "Confirme sua senha."),
   });
 
-export const signupAddressDefaults = { ...STRUCTURED_ADDRESS_EMPTY };
+export const signupAddressDefaults = {
+  ...STRUCTURED_ADDRESS_EMPTY,
+  state: "MG" as (typeof BRAZILIAN_STATES)[number],
+};
 
 export function buildSignupSchema(requiredLegalCodes: readonly string[]) {
   return signupBaseSchema
