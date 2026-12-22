@@ -55,6 +55,8 @@ export interface EntityFormProps {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onEdit?: () => void;
   footerActions?: ReactNode;
+  /** Rodapé customizado em coluna (ex.: análise de cadastro), sem padding padrão. */
+  footerStack?: boolean;
   guardianUsersOnly?: boolean;
   preventImplicitSubmit?: boolean;
   personalContactStage?: boolean;
@@ -76,6 +78,7 @@ export interface EntityFormProps {
   onRegisterPermissionsStageHandlers?: (
     handlers: PermissionsStageHandlers | null,
   ) => void;
+  approvalReview?: boolean;
 }
 
 const buttonMotion =
@@ -98,9 +101,11 @@ export function EntityForm({
   onSubmit,
   onEdit,
   footerActions,
+  footerStack = false,
   guardianUsersOnly = false,
   preventImplicitSubmit = false,
   personalContactStage = false,
+  approvalReview = false,
   onRegisterPersonalContactHandlers,
   guardianStage = false,
   guardianPeople = [],
@@ -183,20 +188,37 @@ export function EntityForm({
           event.preventDefault();
         }
       }}
-      className="flex min-h-0 flex-1 flex-col"
+      className={
+        approvalReview
+          ? "flex flex-col"
+          : "flex min-h-0 flex-1 flex-col"
+      }
     >
       {onRegisterPersonalContactHandlers && personalContactStage ? (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <div
+          className={
+            approvalReview
+              ? "bg-[var(--background)]/50 px-3 py-4 sm:px-5 sm:py-5"
+              : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+          }
+        >
           <UserPersonalContactStage
             values={values}
             onChange={onChange}
             onRegisterHandlers={onRegisterPersonalContactHandlers}
             readOnly={readOnly}
+            approvalReview={approvalReview}
           />
         </div>
       ) : null}
       {onRegisterGuardianStageHandlers && guardianStage ? (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+        <div
+          className={
+            approvalReview
+              ? "bg-[var(--background)]/50 px-3 py-4 sm:px-5 sm:py-5"
+              : "min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"
+          }
+        >
           <UserGuardianStage
             values={values}
             people={guardianPeople}
@@ -204,6 +226,7 @@ export function EntityForm({
             onChange={onChange}
             onRegisterHandlers={onRegisterGuardianStageHandlers}
             readOnly={readOnly}
+            approvalReview={approvalReview}
           />
         </div>
       ) : null}
@@ -469,7 +492,13 @@ export function EntityForm({
           })}
         </div>
       ) : null}
-      <div className="flex shrink-0 justify-end gap-3 border-t border-[var(--border)] bg-[var(--card)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+      <div
+        className={
+          footerStack
+            ? "flex shrink-0 flex-col border-t border-[var(--border)] bg-[var(--card)] pb-[max(0,env(safe-area-inset-bottom))]"
+            : "flex shrink-0 justify-end gap-3 border-t border-[var(--border)] bg-[var(--card)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4"
+        }
+      >
         {footerActions ?? (
           <>
             <button

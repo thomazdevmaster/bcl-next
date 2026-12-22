@@ -3,6 +3,7 @@ import { hasRole, isPrivilegedRole } from "./roles";
 
 export const RESOURCES = [
   "portal",
+  "pendencies",
   "study",
   "games",
   "games_catalog",
@@ -55,6 +56,7 @@ export type Permission = `${Resource}:${Action}`;
 export type CrudResource = Exclude<
   Resource,
   | "portal"
+  | "pendencies"
   | "homepage"
   | "blogpage"
   | "study"
@@ -100,6 +102,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   amigos: {
     portal: ["read"],
+    pendencies: ["read"],
     study: ["read"],
     games: ["read"],
     songs: ["read"],
@@ -107,6 +110,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   aluno: {
     portal: ["read"],
+    pendencies: ["read"],
     study: ["read"],
     games: ["read"],
     songs: ["read", "read_private_student"],
@@ -116,6 +120,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   musico: {
     portal: ["read"],
+    pendencies: ["read"],
     study: ["read"],
     games: ["read"],
     songs: ["read", "read_private_musician"],
@@ -126,6 +131,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   socio: {
     portal: ["read"],
+    pendencies: ["read"],
     study: ["read"],
     games: ["read"],
     songs: ["read"],
@@ -133,11 +139,12 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   secretario: {
     portal: ["read"],
+    pendencies: ["read"],
     associates: ["read", "update", "delete", "manage_links"],
     associate_registrations: FULL_CRUD,
     board: FULL_CRUD,
-    people: ["read", "read_members", "view_sensitive"],
-    users: ["read", "create", "update"],
+    people: ["read", "create", "update", "read_members", "view_sensitive"],
+    users: ["read", "create", "update", "approve"],
     notifications: ["read", "create"],
     media: ["read"],
     instruments: ["read"],
@@ -152,6 +159,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
   },
   maestro: {
     portal: ["read"],
+    pendencies: ["read"],
     study: ["read"],
     games: ["read", "update"],
     games_catalog: ["read"],
@@ -159,11 +167,11 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     songs: FULL_CRUD,
     patrimony: FULL_CRUD,
     instruments: FULL_CRUD,
-    people: ["read", "read_members", "view_sensitive"],
+    people: ["read", "create", "update", "delete", "read_members", "view_sensitive"],
     associates: ["read", "update", "delete", "manage_links"],
     associate_registrations: FULL_CRUD,
     board: FULL_CRUD,
-    users: FULL_CRUD,
+    users: [...FULL_CRUD, "approve"],
     documents: FULL_CRUD,
     document_templates: [...FULL_CRUD, "publish"],
     privacy: FULL_CRUD,
@@ -175,6 +183,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
    */
   admin: {
     portal: ["read"],
+    pendencies: ["read"],
     study: ["read"],
     games: ["read", "update"],
     games_catalog: ["read"],
@@ -229,6 +238,7 @@ export function can(
     if (permissions.includes(key)) return true;
     // Recurso novo: matriz local até a API devolver as chaves (ex.: migração V32 pendente).
     if (
+      resource === "pendencies" ||
       resource === "documents" ||
       resource === "document_templates" ||
       resource === "privacy" ||

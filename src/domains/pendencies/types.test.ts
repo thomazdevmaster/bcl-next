@@ -16,6 +16,8 @@ describe("pendencies types", () => {
     );
     expect(PENDENCY_KIND_LABEL.poll_vote).toBe("Voto em enquete");
     expect(PENDENCY_KIND_LABEL.privacy_request).toBe("Solicitação LGPD");
+    expect(PENDENCY_KIND_LABEL.signup_correction).toBe("Cadastro");
+    expect(PENDENCY_KIND_LABEL.signup_resubmit_review).toBe("Cadastro reenviado");
   });
 
   it("builds stable keys for document and poll items", () => {

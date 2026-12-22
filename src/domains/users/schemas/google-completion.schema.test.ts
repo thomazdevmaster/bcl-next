@@ -16,10 +16,6 @@ const validCompletion = {
   neighborhood: "Centro",
   city: "Luminárias",
   state: "MG" as const,
-  legalAcceptances: {
-    "DOC-03": true,
-    "DOC-01": true,
-  },
 };
 
 describe("googleCompletionSchema postalCode", () => {

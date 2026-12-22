@@ -1,5 +1,6 @@
 import { createColumnHelper } from "@tanstack/react-table";
 
+import { AdministrativeCompletionBadge } from "@/components/domain/AdministrativeCompletionBadge";
 import { formatCell } from "@/components/domain/formatCell";
 import { tableFeatures } from "@/components/tables/core/table-features";
 import type { TableColumnDef } from "@/components/tables/core/table-features";
@@ -7,11 +8,16 @@ import type { CrudOption } from "@/domains/crudConfig";
 import { getValue } from "@/domains/crudConfig";
 import { formatPersonAddress } from "@/domains/people/structuredAddress";
 import { fullNameFormValueFromItem } from "@/domains/people/personName";
+import {
+  evaluateAssociateAdministrativeCompletion,
+  type AdministrativeCompletionStatus,
+} from "@/domains/users/administrativeCompletion";
 
 import {
   AssociateCategoryBadge,
   AssociationStatusBadge,
   RoleBadges,
+  UserAccountBadge,
   UserActiveBadge,
 } from "./AssociateTableBadges";
 
@@ -25,12 +31,14 @@ export const ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY: Record<string, boolean> 
     enrollmentNumber: true,
     fullName: true,
     birthDate: true,
+    isUser: true,
     username: true,
     email: true,
     phone: true,
     address: false,
     roles: true,
     category: true,
+    administrativeCompletion: true,
     registeredAt: false,
     lastLoginAt: true,
     status: false,
@@ -49,6 +57,21 @@ function categoryFromRow(row: AssociateRow): { name: string; slug?: string } {
   }
   return { name: String(row.categoryName ?? ""), slug: undefined };
 }
+
+function associateHasUserAccount(row: AssociateRow): boolean {
+  return row.isUser === true || row.hasUser === true;
+}
+
+function completionStatusForRow(row: AssociateRow): AdministrativeCompletionStatus {
+  return evaluateAssociateAdministrativeCompletion(row);
+}
+
+const COMPLETION_EXPORT_LABEL: Record<AdministrativeCompletionStatus, string> =
+  {
+    complete: "Completo",
+    incomplete: "Cadastro incompleto",
+    unverified: "Não foi possível verificar",
+  };
 
 export function createAssociateTableColumns(
   formatRow: (
@@ -89,6 +112,12 @@ export function createAssociateTableColumns(
       if (row.userActive === false && row.isUser === true) return "Desabilitado";
       return "—";
     }
+    if (path === "isUser") {
+      return associateHasUserAccount(row) ? "Sim" : "Não";
+    }
+    if (path === "administrativeCompletion") {
+      return COMPLETION_EXPORT_LABEL[completionStatusForRow(row)];
+    }
     return formatRow(row, path, format);
   };
 
@@ -124,6 +153,18 @@ export function createAssociateTableColumns(
         exportValue: (row) => formatExport(row, "birthDate", "date"),
       },
       cell: ({ row }) => formatExport(row.original, "birthDate", "date"),
+    }),
+    helper.accessor((row) => (associateHasUserAccount(row) ? "sim" : "nao"), {
+      id: "isUser",
+      header: "Usuário",
+      filterFn: "includesAnyString",
+      meta: {
+        filterVariant: "select",
+        exportValue: (row) => formatExport(row, "isUser"),
+      },
+      cell: ({ row }) => (
+        <UserAccountBadge isUser={associateHasUserAccount(row.original)} />
+      ),
     }),
     helper.accessor((row) => String(row.username ?? ""), {
       id: "username",
@@ -196,6 +237,21 @@ export function createAssociateTableColumns(
         const { name, slug } = categoryFromRow(row.original);
         return <AssociateCategoryBadge name={name} slug={slug} />;
       },
+    }),
+    helper.display({
+      id: "administrativeCompletion",
+      header: "Complemento",
+      enableSorting: false,
+      enableGrouping: false,
+      meta: {
+        filterVariant: "select",
+        exportValue: (row) => formatExport(row, "administrativeCompletion"),
+      },
+      cell: ({ row }) => (
+        <AdministrativeCompletionBadge
+          status={completionStatusForRow(row.original)}
+        />
+      ),
     }),
     helper.accessor((row) => {
       const value = row.registeredAt;

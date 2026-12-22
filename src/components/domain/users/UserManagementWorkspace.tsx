@@ -49,6 +49,11 @@ import {
 } from "@/domains/crudConfig";
 import type { Person } from "@/domains/people/types";
 import { isPersonUnderage } from "@/domains/people/types";
+import { isAwaitingApprovalStatus } from "@/domains/users/approval";
+import {
+  SignupApprovalActions,
+  SignupApprovalIntro,
+} from "./SignupApprovalPanel";
 import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
 import { gestaoDeepLinkParam } from "@/lib/deepLink/gestaoDeepLinkParams";
@@ -98,6 +103,8 @@ interface UserManagementWorkspaceProps {
   onCreated?: () => void;
   onCreateHandlerReady?: (handler: (() => void) | null) => void;
   mobilePrimaryAction?: ReactNode;
+  /** Lista de contas oculta: só abre modal (?conta=) para aprovação em /gestao/associados. */
+  signupApprovalHost?: boolean;
   /** @deprecated Columns and fields now come from the domain CRUD configuration. */
   entityFields?: string[];
 }
@@ -128,14 +135,23 @@ function UserWorkspaceGuard({
   resource,
   action,
   children,
+  signupApprovalHost = false,
 }: {
   resource: CrudResource;
   action: "read" | "create";
   children: React.ReactNode;
+  signupApprovalHost?: boolean;
 }) {
   const { roles, permissions, isHydrated, isLoggedIn } = useAuth();
   const router = useRouter();
-  const allowed = can(roles, resource, action, permissions);
+  const allowed =
+    (signupApprovalHost &&
+      resource === "users" &&
+      can(roles, "users", "approve", permissions)) ||
+    can(roles, resource, action, permissions) ||
+    (resource === "users" &&
+      action === "read" &&
+      can(roles, "users", "approve", permissions));
   useEffect(() => {
     if (isHydrated && !isLoggedIn) router.replace("/login");
   }, [isHydrated, isLoggedIn, router]);
@@ -170,6 +186,7 @@ export function UserManagementWorkspace({
   onCreated,
   onCreateHandlerReady,
   mobilePrimaryAction,
+  signupApprovalHost = false,
 }: UserManagementWorkspaceProps) {
   const domain = getDomain(resource);
   const config = getCrudConfig(resource);
@@ -321,6 +338,13 @@ export function UserManagementWorkspace({
   const canUpdate = can(roles, resource, "update", permissions);
   const canDelete = can(roles, resource, "delete", permissions);
   const managesRoles = hasRole(roles, "admin");
+  const canApproveSignups = can(roles, "users", "approve", permissions);
+  const signupApprovalReview =
+    isAccountView &&
+    canApproveSignups &&
+    isAwaitingApprovalStatus(
+      String(selected?.approvalStatus ?? values.approvalStatus ?? ""),
+    );
 
   const sources = new Set<CrudOptionSource>();
   for (const field of config.fields) {
@@ -334,6 +358,11 @@ export function UserManagementWorkspace({
     setLoading(true);
     setError(null);
     try {
+      if (signupApprovalHost && resource === "users") {
+        setItems([]);
+        setCompletionStatuses(new Map());
+        return;
+      }
       if (resource === "users") {
         const [usersResult, peopleResult] = await Promise.allSettled([
           apiFetch<Record<string, unknown>[]>("/users"),
@@ -400,6 +429,7 @@ export function UserManagementWorkspace({
     setError,
     setItems,
     setLoading,
+    signupApprovalHost,
   ]);
 
   useEffect(() => {
@@ -675,10 +705,21 @@ export function UserManagementWorkspace({
     setDialogMode(mode);
   };
 
+  const resolveUserDeepLink = useCallback(async (userId: string) => {
+    try {
+      return await apiFetch<Record<string, unknown>>(
+        `/users/${encodeURIComponent(userId)}`,
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
   useGestaoDeepLink({
     param: gestaoDeepLinkParam(resource),
     items,
     loading,
+    resolveMissing: resource === "users" ? resolveUserDeepLink : undefined,
     onOpen: openItem,
   });
 
@@ -1325,7 +1366,7 @@ export function UserManagementWorkspace({
   const isCreatingGuardian =
     combinedUser && minor && values.guardianId === NEW_GUARDIAN_VALUE;
   const wizardStages =
-    combinedUser || isAccountWorkflow
+    signupApprovalReview
       ? [
           {
             id: "personal",
@@ -1343,15 +1384,34 @@ export function UserManagementWorkspace({
                 },
               ]
             : []),
-          { id: "access", title: "Acesso", shortTitle: "Acesso", icon: "key" },
-          {
-            id: "permissions",
-            title: "Permissões",
-            shortTitle: "Permissões",
-            icon: "admin_panel_settings",
-          },
         ]
-      : [];
+      : combinedUser || isAccountWorkflow
+        ? [
+            {
+              id: "personal",
+              title: "Dados pessoais e contato",
+              shortTitle: "Dados",
+              icon: "person",
+            },
+            ...(minor
+              ? [
+                  {
+                    id: "guardian",
+                    title: "Responsável",
+                    shortTitle: "Responsável",
+                    icon: "supervisor_account",
+                  },
+                ]
+              : []),
+            { id: "access", title: "Acesso", shortTitle: "Acesso", icon: "key" },
+            {
+              id: "permissions",
+              title: "Permissões",
+              shortTitle: "Permissões",
+              icon: "admin_panel_settings",
+            },
+          ]
+        : [];
   const stageFieldNames: Record<string, string[]> = {
     personal: combinedFields
       .filter(
@@ -1581,8 +1641,15 @@ export function UserManagementWorkspace({
     <UserWorkspaceGuard
       resource={resource}
       action={createOnly ? "create" : "read"}
+      signupApprovalHost={signupApprovalHost}
     >
-      <section className={createOnly ? "min-w-0 flex-1" : "mx-auto space-y-6"}>
+      <section
+        className={
+          createOnly || signupApprovalHost
+            ? "min-w-0"
+            : "mx-auto space-y-6"
+        }
+      >
         {createOnly && error ? (
           <p
             className="mb-3 rounded-xl border border-[var(--destructive)]/40 px-4 py-3 text-sm text-[var(--destructive)]"
@@ -1591,6 +1658,7 @@ export function UserManagementWorkspace({
             {error}
           </p>
         ) : null}
+        {!signupApprovalHost ? (
         <header
           className={
             createOnly
@@ -1636,8 +1704,9 @@ export function UserManagementWorkspace({
             </div>
           )}
         </header>
+        ) : null}
 
-        {!createOnly && (
+        {!createOnly && !signupApprovalHost && (
           <div className="grid gap-4 md:grid-cols-3">
             <article className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)]">
               <p className="text-sm text-[var(--muted)]">Seu perfil</p>
@@ -1658,7 +1727,7 @@ export function UserManagementWorkspace({
           </div>
         )}
 
-        {!createOnly && (
+        {!createOnly && !signupApprovalHost && (
           <article className="rounded-xl border border-[var(--border)] bg-[var(--card)]">
             <div className="p-4">
               <TableView
@@ -1802,18 +1871,51 @@ export function UserManagementWorkspace({
       {dialogMode && (
         <EntityDialog
           open
+          description={
+            signupApprovalReview
+              ? "Conferência antes da aprovação administrativa."
+              : undefined
+          }
           title={
-            dialogMode === "create"
-              ? (createDialogTitle ?? `Novo ${config.singular}`)
-              : dialogMode === "edit"
-                ? `Editar ${config.itemLabel(selected ?? {})}`
-                : config.itemLabel(selected ?? {})
+            signupApprovalReview
+              ? `Analisar cadastro — ${config.itemLabel(selected ?? {})}`
+              : dialogMode === "create"
+                ? (createDialogTitle ?? `Novo ${config.singular}`)
+                : dialogMode === "edit"
+                  ? `Editar ${config.itemLabel(selected ?? {})}`
+                  : config.itemLabel(selected ?? {})
           }
           size="xl"
           placement="bottom"
           closeOnBackdropClick
           onClose={closeDialog}
         >
+          {signupApprovalReview ? (
+            <div className="shrink-0">
+            <SignupApprovalIntro
+              name={fullNameFormValueFromItem(values)}
+              username={String(values.username ?? selected?.username ?? "")}
+              phone={String(values.phone ?? "")}
+              birthDate={String(values.birthDate ?? "")}
+              email={
+                (values.email as string | null | undefined) ??
+                (selected?.email as string | null | undefined)
+              }
+              photoUrl={
+                (values.photoUrl as string | null | undefined) ??
+                (selected?.photoUrl as string | null | undefined)
+              }
+              signupSource={
+                (selected?.signupSource as "google" | "password" | null) ??
+                null
+              }
+              minor={minor}
+              hasGuardian={Boolean(
+                values.guardianId && String(values.guardianId).trim(),
+              )}
+            />
+            </div>
+          ) : null}
           {guardianError ? (
             <p
               className="mx-4 mt-4 rounded-xl border border-[var(--destructive)]/40 px-4 py-3 text-sm text-[var(--destructive)] sm:mx-6"
@@ -1823,7 +1925,8 @@ export function UserManagementWorkspace({
             </p>
           ) : null}
           {((combinedUser && dialogMode === "create") || isAccountWorkflow) &&
-          wizardStages.length > 0 ? (
+          wizardStages.length > 0 &&
+          !signupApprovalReview ? (
             <div className="border-b border-[var(--border)] px-4 pt-4 sm:px-6">
               <IconSelect
                 label="Etapas do formulário"
@@ -1859,6 +1962,26 @@ export function UserManagementWorkspace({
                   }
                 />
               </div>
+            </div>
+          ) : null}
+          {signupApprovalReview && wizardStages.length > 1 ? (
+            <div className="border-b border-[var(--border)] px-4 py-3 sm:px-6">
+              <IconSelect
+                label="Seção do cadastro"
+                options={wizardStages.map((stage) => ({
+                  value: stage.id,
+                  label: stage.shortTitle,
+                  icon: stage.icon,
+                }))}
+                value={wizardStages[activeStage]?.id ?? wizardStages[0].id}
+                onChange={(stageId) => {
+                  const index = wizardStages.findIndex(
+                    (stage) => stage.id === stageId,
+                  );
+                  if (index >= 0) setActiveStage(index);
+                }}
+                className="w-full min-w-0"
+              />
             </div>
           ) : null}
           <UserManagementForm
@@ -1930,6 +2053,8 @@ export function UserManagementWorkspace({
                 ? registerPermissionsStageHandlers
                 : undefined
             }
+            approvalReview={signupApprovalReview}
+            footerStack={signupApprovalReview}
             preventImplicitSubmit={
               ((combinedUser && dialogMode === "create") || isAccountEdit) &&
               (activeWizardStage?.id === "permissions" ||
@@ -1978,7 +2103,46 @@ export function UserManagementWorkspace({
                     : handleSave
             }
             footerActions={
-              combinedUser && dialogMode === "create" ? (
+              signupApprovalReview && selected ? (
+                <>
+                  <div className="flex justify-end gap-3 px-4 pt-3 sm:px-6">
+                    <button
+                      type="button"
+                      className={`btn-ghost min-h-11 ${buttonMotion}`}
+                      onClick={closeDialog}
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                  <SignupApprovalActions
+                    userId={selected.id as string | number}
+                    name={fullNameFormValueFromItem(values)}
+                    username={String(
+                      values.username ?? selected.username ?? "",
+                    )}
+                    email={
+                      (values.email as string | null | undefined) ??
+                      (selected.email as string | null | undefined)
+                    }
+                    photoUrl={
+                      (values.photoUrl as string | null | undefined) ??
+                      (selected.photoUrl as string | null | undefined)
+                    }
+                    minor={minor}
+                    hasGuardian={Boolean(
+                      values.guardianId && String(values.guardianId).trim(),
+                    )}
+                    signupSource={
+                      (selected.signupSource as "google" | "password" | null) ??
+                      null
+                    }
+                    onDone={() => {
+                      closeDialog();
+                      void fetchItems();
+                    }}
+                  />
+                </>
+              ) : combinedUser && dialogMode === "create" ? (
                 <FormStageActions
                   active={activeStage}
                   total={wizardStages.length}
@@ -2016,7 +2180,10 @@ export function UserManagementWorkspace({
               ) : undefined
             }
             onEdit={
-              dialogMode === "view" && canUpdate && selected
+              dialogMode === "view" &&
+              canUpdate &&
+              selected &&
+              !signupApprovalReview
                 ? () => openItem(selected, "edit")
                 : undefined
             }

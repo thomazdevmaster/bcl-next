@@ -110,6 +110,21 @@ export function AssociationStatusBadge({ value }: { value: unknown }) {
   );
 }
 
+export function UserAccountBadge({ isUser }: { isUser: unknown }) {
+  const hasAccount = isUser === true;
+  return (
+    <span
+      className={`inline-flex min-h-7 items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+        hasAccount
+          ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-900 dark:text-emerald-100"
+          : "border-red-500/35 bg-red-500/12 text-red-800 dark:text-red-100"
+      }`}
+    >
+      {hasAccount ? "Sim" : "Não"}
+    </span>
+  );
+}
+
 export function UserActiveBadge({ active }: { active: unknown }) {
   if (active !== true && active !== false) {
     return <span className="text-[var(--muted)]">—</span>;

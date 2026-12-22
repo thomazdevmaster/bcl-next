@@ -25,6 +25,13 @@ describe("permissões do papel", () => {
     ).toBe(true);
   });
 
+  it("letsSecretarioApproveSignupsFromMatrixOrStoredGrant", () => {
+    expect(can(["secretario"], "users", "approve")).toBe(true);
+    expect(can(["secretario"], "users", "approve", ["users:approve"])).toBe(
+      true,
+    );
+  });
+
   it("keepsTheMatrixOnlyWhenTheSessionHasNoPermissionList", () => {
     expect(can(["aluno"], "songs", "read")).toBe(true);
     expect(can(["aluno"], "games_catalog", "read")).toBe(false);

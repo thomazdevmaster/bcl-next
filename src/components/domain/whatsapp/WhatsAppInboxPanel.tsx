@@ -252,7 +252,7 @@ export function WhatsAppInboxPanel({ canSend }: Props) {
                 </div>
                 {linkedUserId != null ? (
                   <Link
-                    href={`/gestao/usuarios?conta=${linkedUserId}`}
+                    href={`/gestao/associados?conta=${linkedUserId}&modo=ver`}
                     className="shrink-0 text-xs font-semibold text-[var(--primary)] underline"
                   >
                     Ficha

@@ -8,7 +8,12 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ isHydrated: true, isLoggedIn: true }),
+  useAuth: () => ({
+    isHydrated: true,
+    isLoggedIn: true,
+    roles: ["aluno"],
+    permissions: null,
+  }),
 }));
 
 const listMyPendencies = vi.fn();
@@ -66,7 +71,7 @@ describe("MinhasPendenciasPage", () => {
     expect(pollLink.getAttribute("href")).toBe("/enquetes/13");
     expect(
       screen.getByText(
-        /Documentos, enquetes e solicitações LGPD que aguardam sua ação/,
+        /Cadastro, documentos, enquetes e solicitações LGPD que aguardam sua ação/,
       ),
     ).toBeTruthy();
   });

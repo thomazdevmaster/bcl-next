@@ -1,4 +1,5 @@
 import { buildGestaoDocumentViewerPath } from "@/domains/documents/documentShareUrl";
+import { signupApprovalGestaoPath } from "@/domains/users/signupApprovalLinks";
 
 import type { NotificationItem, NotificationType } from "./types";
 
@@ -36,6 +37,30 @@ function gestaoEditPath(
   return internalHref(`${basePath}?${qs.toString()}`);
 }
 
+function readGestaoContaFromTargetUrl(
+  targetUrl: string | null | undefined,
+): string | null {
+  const candidate = targetUrl?.trim();
+  if (!candidate) return null;
+  try {
+    const parsed = new URL(candidate, NOTIFICATION_LINK_BASE);
+    return parsed.searchParams.get("conta")?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function resolveSignupApprovalLink(
+  payload: Record<string, unknown> | null | undefined,
+  targetUrl: string | null | undefined,
+): NotificationLink | null {
+  const userId =
+    readPayloadId(payload, "userId") ??
+    readGestaoContaFromTargetUrl(targetUrl);
+  if (!userId) return null;
+  return internalHref(signupApprovalGestaoPath(userId, "view"));
+}
+
 /** Destino ao clicar na notificação (payload + targetUrl). */
 export function resolveNotificationLink(
   item: NotificationItem,
@@ -47,8 +72,8 @@ export function resolveNotificationLink(
     case "signup_approval_pending":
     case "signup_incomplete":
     case "signup_completed": {
-      const userId = readPayloadId(payload, "userId");
-      if (userId) return gestaoEditPath("/gestao/usuarios", "conta", userId);
+      const approval = resolveSignupApprovalLink(payload, item.targetUrl);
+      if (approval) return approval;
       break;
     }
     case "blog_post_published": {

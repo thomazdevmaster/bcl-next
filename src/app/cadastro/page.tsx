@@ -20,10 +20,14 @@ import {
   FALLBACK_SIGNUP_LEGAL_CODES,
 } from "@/domains/privacy/schemas/legalAcceptance.schema";
 import type { PublicLegalAcceptancePolicy } from "@/domains/privacy/types";
+import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
+import { applyStructuredAddressToPayload } from "@/domains/people/structuredAddress";
 import {
   buildSignupSchema,
+  signupAddressDefaults,
   type SignupFormValues,
 } from "@/domains/users/schemas/signup.schema";
+import type { SessionUser } from "@/contexts/AuthContext";
 import { apiFetch } from "@/lib/api";
 import { sealPassword } from "@/lib/passwordCipher";
 import { userFacingError } from "@/lib/userMessages";
@@ -41,6 +45,7 @@ const SIGNUP_INITIAL_VALUES: SignupFormValues = {
   email: "",
   phone: "",
   birthDate: "",
+  ...signupAddressDefaults,
   username: "",
   password: "",
   confirmPassword: "",
@@ -110,6 +115,11 @@ const STAGES: SignupStage[] = [
         infoMessage: "Escolha sua data de nascimento.",
       },
     ],
+  },
+  {
+    title: "Endereço",
+    description: "Informe onde você mora para contato e cadastro.",
+    fields: [],
   },
   {
     title: "Acesso",
@@ -186,22 +196,10 @@ function FormFeedback({
   );
 }
 
-function RegistrationSuccess({ message }: { message: string }) {
-  return (
-    <div className="mt-8 space-y-4 starting:translate-y-2 starting:scale-[0.98] starting:opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.2,0,0,1)] motion-reduce:transition-none motion-reduce:starting:translate-y-0 motion-reduce:starting:scale-100 motion-reduce:starting:opacity-100">
-      <p className="text-sm">{message}</p>
-      <Link href="/login" className="btn-primary inline-flex min-h-11 items-center transition-transform duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100">
-        Ir para o login
-      </Link>
-    </div>
-  );
-}
-
 type CadastroEmailSignupFormProps = {
   legalCodes: readonly string[];
   signupPolicies: PublicLegalAcceptancePolicy[];
   policiesLoading: boolean;
-  onSuccess: (message: string) => void;
   googlePicture: string | null;
 };
 
@@ -209,9 +207,10 @@ function CadastroEmailSignupForm({
   legalCodes,
   signupPolicies,
   policiesLoading,
-  onSuccess,
   googlePicture,
 }: CadastroEmailSignupFormProps) {
+  const auth = useAuth();
+  const router = useRouter();
   const signupSchema = useMemo(
     () => buildSignupSchema(legalCodes),
     [legalCodes],
@@ -236,22 +235,25 @@ function CadastroEmailSignupForm({
     try {
       const sealed = await sealPassword(values.password);
       const { firstName, lastName } = splitPersonFullName(values.fullName);
-      const response = await apiFetch<{ message: string }>("/auth/signup", {
+      const body: Record<string, unknown> = {
+        firstName,
+        lastName,
+        email: values.email,
+        phone: values.phone,
+        birthDate: values.birthDate,
+        username: values.username,
+        password: sealed,
+        legalAcceptances: values.legalAcceptances,
+        acceptTerms: Boolean(values.legalAcceptances?.["DOC-03"]),
+        acceptPrivacy: Boolean(values.legalAcceptances?.["DOC-01"]),
+      };
+      applyStructuredAddressToPayload(body, values);
+      const session = await apiFetch<{ token: string; user: SessionUser }>("/auth/signup", {
         method: "POST",
-        body: JSON.stringify({
-          firstName,
-          lastName,
-          email: values.email,
-          phone: values.phone,
-          birthDate: values.birthDate,
-          username: values.username,
-          password: sealed,
-          legalAcceptances: values.legalAcceptances,
-          acceptTerms: Boolean(values.legalAcceptances?.["DOC-03"]),
-          acceptPrivacy: Boolean(values.legalAcceptances?.["DOC-01"]),
-        }),
+        body: JSON.stringify(body),
       });
-      onSuccess(response.message);
+      const user = auth.establishSession(session, false);
+      router.push(postLoginRoute(user));
     } catch (caught) {
       setError(userFacingError(caught));
     } finally {
@@ -273,6 +275,11 @@ function CadastroEmailSignupForm({
               surface="plain"
             >
               <div className="grid grid-cols-1 gap-x-4 gap-y-6 pt-2 sm:grid-cols-2">
+                {stage.title === "Endereço" ? (
+                  <div className="sm:col-span-2">
+                    <StructuredAddressFields />
+                  </div>
+                ) : null}
                 {stage.fields.map((field) => (
                   <FormStageField<SignupFormValues>
                     key={field.name}
@@ -336,7 +343,6 @@ export default function CadastroPage() {
       active = false;
     };
   }, []);
-  const [message, setMessage] = useState<string | null>(null);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [googlePicture] = useState<string | null>(null);
   const googleBusy = auth.googleSignInPending;
@@ -393,15 +399,11 @@ export default function CadastroPage() {
           <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Faça parte da nossa comunidade</p>
           <h1 className="mt-2 text-3xl font-semibold">Criar cadastro</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            Com Google, criamos seu perfil Amigos na hora — você só completa telefone e usuário. Pelo formulário abaixo,
-            a conta aguarda autorização da banda.
+            Com Google ou pelo formulário, você entra como Amigos e completa seus dados. A banda autoriza o cadastro de
+            associado e o acesso pleno depois.
           </p>
         </div>
-        {message ? (
-          <RegistrationSuccess message={message} />
-        ) : (
-          <>
-            <div ref={signupOptionsRef}>
+        <div ref={signupOptionsRef}>
               <div className="mt-8 lg:mt-6">
                 {googleError ? (
                   <p className="mb-3 text-sm text-[var(--destructive)]" role="alert">
@@ -427,7 +429,6 @@ export default function CadastroPage() {
                 legalCodes={legalCodes}
                 signupPolicies={signupPolicies}
                 policiesLoading={policiesLoading}
-                onSuccess={setMessage}
                 googlePicture={googlePicture}
               />
               <div className="mt-4 flex justify-center">
@@ -435,9 +436,7 @@ export default function CadastroPage() {
                   Já tenho conta
                 </Link>
               </div>
-            </div>
-          </>
-        )}
+        </div>
       </div>
     </div>
   );

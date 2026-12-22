@@ -2,8 +2,6 @@ import { z } from "zod";
 import { isPostalCode, POSTAL_CODE_INVALID_MESSAGE } from "@/domains/people/cep";
 import { applyStructuredAddressToPayload } from "@/domains/people/structuredAddress";
 import { isValidCpf } from "@/domains/people/types";
-import { buildLegalAcceptancesSchema } from "@/domains/privacy/schemas/legalAcceptance.schema";
-
 const dateIsNotFuture = (value: string) => {
   if (!value) return false;
   const parsed = z.iso.date().safeParse(value);
@@ -44,10 +42,9 @@ const googleCompletionBaseSchema = z.object({
     state: z.enum(brazilianStates, { error: "Selecione a UF." }),
   });
 
-export function buildGoogleCompletionSchema(requiredLegalCodes: readonly string[]) {
-  return googleCompletionBaseSchema
-    .merge(buildLegalAcceptancesSchema(requiredLegalCodes))
-    .superRefine(({ birthDate, cpf, rg }, context) => {
+/** Dados do complemento pós-Google (aceite legal já ocorre no modal de primeiro acesso). */
+export const googleCompletionSchema = googleCompletionBaseSchema.superRefine(
+  ({ birthDate, cpf, rg }, context) => {
     const parsed = z.iso.date().safeParse(birthDate);
     if (parsed.success) {
       const today = new Date();
@@ -80,10 +77,8 @@ export function buildGoogleCompletionSchema(requiredLegalCodes: readonly string[
         message: "Informe um RG válido.",
       });
     }
-  });
-}
-
-export const googleCompletionSchema = buildGoogleCompletionSchema(["DOC-03", "DOC-01"]);
+  },
+);
 
 export type GoogleCompletionFormValues = z.infer<typeof googleCompletionSchema>;
 
@@ -115,8 +110,4 @@ export const GOOGLE_COMPLETION_DEFAULTS: GoogleCompletionFormValues = {
   neighborhood: "",
   city: "",
   state: "MG",
-  legalAcceptances: {
-    "DOC-03": false,
-    "DOC-01": false,
-  },
 };

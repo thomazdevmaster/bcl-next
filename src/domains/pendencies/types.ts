@@ -2,7 +2,9 @@ export type PendencyKind =
   | "document_awareness"
   | "document_attendance"
   | "poll_vote"
-  | "privacy_request";
+  | "privacy_request"
+  | "signup_correction"
+  | "signup_resubmit_review";
 
 export interface PendencyItem {
   kind: PendencyKind;
@@ -14,6 +16,9 @@ export interface PendencyItem {
   pollId?: number;
   /** Presente em pendências de solicitação LGPD (secretário/admin). */
   privacyRequestId?: number;
+  /** Cadastro reenviado após correção (secretaria). */
+  signupUserId?: number;
+  applicantMessage?: string;
   deadline?: string | null;
 }
 
@@ -34,6 +39,8 @@ export const PENDENCY_KIND_LABEL: Record<PendencyKind, string> = {
   document_attendance: "Confirmação de presença",
   poll_vote: "Voto em enquete",
   privacy_request: "Solicitação LGPD",
+  signup_correction: "Cadastro",
+  signup_resubmit_review: "Cadastro reenviado",
 };
 
 export function pendencyItemKey(item: PendencyItem): string {
@@ -42,6 +49,12 @@ export function pendencyItemKey(item: PendencyItem): string {
   }
   if (item.kind === "privacy_request") {
     return `${item.kind}-${item.privacyRequestId ?? item.targetUrl}`;
+  }
+  if (item.kind === "signup_correction") {
+    return `${item.kind}-${item.title}`;
+  }
+  if (item.kind === "signup_resubmit_review") {
+    return `${item.kind}-${item.signupUserId ?? item.targetUrl}`;
   }
   return `${item.kind}-${item.documentId ?? item.targetUrl}`;
 }

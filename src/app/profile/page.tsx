@@ -2,10 +2,19 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { hasOpenSignupPendency } from "@/domains/users/signupResubmit";
 
 import { MusicLoader } from "@/components/MusicLoader";
 import { ActiveRolesSelector } from "@/components/auth/ActiveRolesSelector";
+import { SignupPendencyResubmitCard } from "@/components/auth/SignupPendencyResubmitCard";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import {
@@ -27,16 +36,35 @@ import {
 } from "@/domains/people/structuredAddress";
 import { formatPostalCode } from "@/domains/people/cep";
 import { userFacingError } from "@/lib/userMessages";
+import { formatCpf, formatRg } from "@/domains/people/types";
+import {
+  appendAwaitingApprovalFieldsToPayload,
+  showSignupCorrectionProfileFields,
+  validateAwaitingApprovalProfileFields,
+  type ProfileSelfEditFields,
+} from "@/domains/users/profileSelfEdit";
+import {
+  buildProfileFormFromSession,
+  fetchProfileCorrectionPerson,
+  personToSessionUserPatch,
+  profileCorrectionLoadKey,
+} from "@/domains/users/profileSessionForm";
 
 type ProfileForm = {
   name: string;
   email: string;
   phone: string;
   pictureUrl: string;
+  birthDate: string;
+  cpf: string;
+  rg: string;
 } & Record<StructuredAddressFormKey, string>;
 
 type ProfileTab = "profile" | "security" | "account";
-type ProfileFieldErrors = Partial<Record<"name" | "email" | "phone", string>>;
+type ProfileFieldErrors = Partial<
+  Record<"name" | "email" | "phone", string>
+> &
+  Partial<Record<keyof ProfileSelfEditFields, string>>;
 
 const profileTabs: ResponsiveTabOption<ProfileTab>[] = [
   {
@@ -70,16 +98,7 @@ function roleSelectionKey(roles: AccessRoles): string {
 }
 
 function toForm(user: SessionUser): ProfileForm {
-  const structured = structuredAddressFromRecord(
-    user as unknown as Record<string, unknown>,
-  );
-  return {
-    name: user.name ?? "",
-    email: user.email ?? "",
-    phone: user.phone ? formatPhoneNumber(user.phone) : "",
-    pictureUrl: user.pictureUrl ?? "",
-    ...structured,
-  };
+  return buildProfileFormFromSession(user);
 }
 
 export default function ProfilePage() {
@@ -110,10 +129,16 @@ export default function ProfilePage() {
     auth.activeRoles,
   );
   const [applyingActiveRoles, setApplyingActiveRoles] = useState(false);
+  const [resubmitUnlocked, setResubmitUnlocked] = useState(false);
+  const profileCorrectionFetchedKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
     setDraftActiveRoles(auth.activeRoles);
   }, [auth.activeRoles]);
+
+  const userId = auth.user?.id;
+  const approvalStatus = auth.user?.approvalStatus;
+  const signupPendencyMessage = auth.user?.signupPendencyMessage ?? null;
 
   useEffect(() => {
     if (!auth.isHydrated) return;
@@ -121,8 +146,56 @@ export default function ProfilePage() {
       router.push("/login");
       return;
     }
-    if (auth.user) setForm(toForm(auth.user));
-  }, [auth.isHydrated, auth.isLoggedIn, auth.user, router]);
+    const user = auth.user;
+    if (!user) return;
+
+    const needsPersonDetails = showSignupCorrectionProfileFields(
+      user.approvalStatus,
+      hasOpenSignupPendency(user),
+    );
+    if (!needsPersonDetails) {
+      profileCorrectionFetchedKeyRef.current = null;
+      setForm(toForm(user));
+      return;
+    }
+
+    setForm((current) => current ?? toForm(user));
+
+    const loadKey = profileCorrectionLoadKey(user);
+    if (profileCorrectionFetchedKeyRef.current === loadKey) {
+      return;
+    }
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [me, person] = await Promise.all([
+          apiFetch<SessionUser>("/auth/me"),
+          fetchProfileCorrectionPerson(),
+        ]);
+        if (cancelled) return;
+        profileCorrectionFetchedKeyRef.current = loadKey;
+        auth.updateProfile({ ...me, ...personToSessionUserPatch(person) });
+        setForm(buildProfileFormFromSession(me, person));
+      } catch {
+        if (!cancelled) {
+          setForm(toForm(user));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    auth.isHydrated,
+    auth.isLoggedIn,
+    auth.updateProfile,
+    userId,
+    approvalStatus,
+    signupPendencyMessage,
+    router,
+  ]);
 
   const onPhotoFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -154,6 +227,18 @@ export default function ProfilePage() {
       nextFieldErrors.phone =
         "Informe um telefone com DDD, com 10 ou 11 dígitos.";
     }
+    const showCorrectionFields = showSignupCorrectionProfileFields(
+      auth.user.approvalStatus,
+      hasOpenSignupPendency(auth.user),
+    );
+    if (showCorrectionFields) {
+      const extendedErrors = validateAwaitingApprovalProfileFields({
+        birthDate: form.birthDate,
+        cpf: form.cpf,
+        rg: form.rg,
+      });
+      Object.assign(nextFieldErrors, extendedErrors);
+    }
     setFieldErrors(nextFieldErrors);
     if (Object.keys(nextFieldErrors).length > 0) {
       return;
@@ -168,13 +253,33 @@ export default function ProfilePage() {
         pictureUrl: form.pictureUrl.trim(),
       };
       applyStructuredAddressToPayload(payload, form);
+      if (showCorrectionFields) {
+        appendAwaitingApprovalFieldsToPayload(payload, {
+          birthDate: form.birthDate,
+          cpf: form.cpf,
+          rg: form.rg,
+        });
+      }
       const updated = await apiFetch<SessionUser>('/auth/me', {
         method: 'PATCH',
         body: JSON.stringify(payload),
       });
       auth.updateProfile(updated);
-      setForm(toForm(updated));
+      if (showCorrectionFields) {
+        try {
+          const person = await fetchProfileCorrectionPerson();
+          auth.updateProfile(personToSessionUserPatch(person));
+          setForm(buildProfileFormFromSession(updated, person));
+        } catch {
+          setForm(buildProfileFormFromSession(updated));
+        }
+      } else {
+        setForm(toForm(updated));
+      }
       setSaved(true);
+      if (hasOpenSignupPendency(updated)) {
+        setResubmitUnlocked(true);
+      }
     } catch (caught) {
       setError(userFacingError(caught));
     } finally {
@@ -227,7 +332,14 @@ export default function ProfilePage() {
 
   const updateField = (field: keyof ProfileForm, value: string) => {
     setForm((current) => (current ? { ...current, [field]: value } : current));
-    if (field === "name" || field === "email" || field === "phone") {
+    if (
+      field === "name" ||
+      field === "email" ||
+      field === "phone" ||
+      field === "birthDate" ||
+      field === "cpf" ||
+      field === "rg"
+    ) {
       setFieldErrors((current) => ({ ...current, [field]: undefined }));
     }
     setError(null);
@@ -262,19 +374,38 @@ export default function ProfilePage() {
     setDeletePhrase("");
   };
 
+  const originalForm = useMemo(
+    () => (auth.user && form ? toForm(auth.user) : null),
+    [auth.user, form],
+  );
+  const hasChanges = useMemo(() => {
+    if (!form || !originalForm) return false;
+    return (
+      form.name.trim() !== originalForm.name.trim() ||
+      form.email.trim().toLowerCase() !==
+        originalForm.email.trim().toLowerCase() ||
+      phoneDigits(form.phone) !== phoneDigits(originalForm.phone) ||
+      (Object.keys(STRUCTURED_ADDRESS_EMPTY) as StructuredAddressFormKey[]).some(
+        (key) => form[key].trim() !== originalForm[key].trim(),
+      ) ||
+      form.pictureUrl.trim() !== originalForm.pictureUrl.trim() ||
+      form.birthDate.trim() !== originalForm.birthDate.trim() ||
+      form.cpf.replace(/\D/g, "") !== originalForm.cpf.replace(/\D/g, "") ||
+      form.rg.replace(/[^A-Za-z0-9]/g, "") !==
+        originalForm.rg.replace(/[^A-Za-z0-9]/g, "")
+    );
+  }, [form, originalForm]);
+
+  useEffect(() => {
+    if (hasChanges) {
+      setResubmitUnlocked(false);
+    }
+  }, [hasChanges]);
+
   if (!auth.isHydrated || !auth.isLoggedIn || !auth.user || !form) return null;
 
   const displayedPhoto = form.pictureUrl || auth.user.pictureUrl || "";
-  const originalForm = toForm(auth.user);
-  const hasChanges =
-    form.name.trim() !== originalForm.name.trim() ||
-    form.email.trim().toLowerCase() !==
-      originalForm.email.trim().toLowerCase() ||
-    phoneDigits(form.phone) !== phoneDigits(originalForm.phone) ||
-    (Object.keys(STRUCTURED_ADDRESS_EMPTY) as StructuredAddressFormKey[]).some(
-      (key) => form[key].trim() !== originalForm[key].trim(),
-    ) ||
-    form.pictureUrl.trim() !== originalForm.pictureUrl.trim();
+
   const forcedPasswordChange = Boolean(auth.user.mustChangePassword);
   const normalizedDraft = normalizeActiveRoles(
     draftActiveRoles,
@@ -283,6 +414,10 @@ export default function ProfilePage() {
   const activeRolesPending =
     roleSelectionKey(normalizedDraft) !== roleSelectionKey(auth.activeRoles);
   const canPickMultipleRoles = auth.accountRoles.length > 1;
+  const showCorrectionFields = showSignupCorrectionProfileFields(
+    auth.user.approvalStatus,
+    hasOpenSignupPendency(auth.user),
+  );
 
   const applyActiveRoles = () => {
     if (!activeRolesPending || applyingActiveRoles) return;
@@ -450,7 +585,9 @@ export default function ProfilePage() {
                 <div className="border-b border-[var(--border)] pb-4">
                   <h3 className="text-lg font-bold">Informações pessoais</h3>
                   <p className="mt-1 text-sm text-[var(--muted)]">
-                    Mantenha seus dados de contato atualizados.
+                    {showCorrectionFields
+                      ? "Corrija seus dados conforme a pendência informada pela secretaria e salve antes de reenviar para análise."
+                      : "Mantenha seus dados de contato atualizados."}
                   </p>
                 </div>
                 <div className="mt-5 grid min-w-0 gap-4 sm:grid-cols-2">
@@ -503,6 +640,85 @@ export default function ProfilePage() {
                       </span>
                     ) : null}
                   </label>
+                  {showCorrectionFields ? (
+                    <>
+                      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                        Data de nascimento
+                        <input
+                          className={inputClass}
+                          type="date"
+                          aria-invalid={Boolean(fieldErrors.birthDate)}
+                          aria-describedby={
+                            fieldErrors.birthDate
+                              ? "profile-birthDate-error"
+                              : undefined
+                          }
+                          value={form.birthDate}
+                          onChange={(event) =>
+                            updateField("birthDate", event.target.value)
+                          }
+                          autoComplete="bday"
+                        />
+                        {fieldErrors.birthDate ? (
+                          <span
+                            id="profile-birthDate-error"
+                            className="text-sm text-[var(--destructive)]"
+                          >
+                            {fieldErrors.birthDate}
+                          </span>
+                        ) : null}
+                      </label>
+                      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                        CPF
+                        <input
+                          className={inputClass}
+                          aria-invalid={Boolean(fieldErrors.cpf)}
+                          aria-describedby={
+                            fieldErrors.cpf ? "profile-cpf-error" : undefined
+                          }
+                          value={form.cpf}
+                          onChange={(event) =>
+                            updateField("cpf", formatCpf(event.target.value))
+                          }
+                          autoComplete="off"
+                          inputMode="numeric"
+                          placeholder="000.000.000-00"
+                        />
+                        {fieldErrors.cpf ? (
+                          <span
+                            id="profile-cpf-error"
+                            className="text-sm text-[var(--destructive)]"
+                          >
+                            {fieldErrors.cpf}
+                          </span>
+                        ) : null}
+                      </label>
+                      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold sm:col-span-2">
+                        RG
+                        <input
+                          className={inputClass}
+                          aria-invalid={Boolean(fieldErrors.rg)}
+                          aria-describedby={
+                            fieldErrors.rg ? "profile-rg-error" : undefined
+                          }
+                          value={form.rg}
+                          onChange={(event) =>
+                            updateField("rg", formatRg(event.target.value))
+                          }
+                          autoComplete="off"
+                          placeholder="Documento de identidade"
+                        />
+                        {fieldErrors.rg ? (
+                          <span
+                            id="profile-rg-error"
+                            className="text-sm text-[var(--destructive)]"
+                          >
+                            {fieldErrors.rg}
+                          </span>
+                        ) : null}
+                      </label>
+                    </>
+                  ) : null}
                   <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
                     Telefone
                     <input
@@ -570,6 +786,33 @@ export default function ProfilePage() {
                       placeholder="S/N"
                     />
                   </label>
+                  {showCorrectionFields ? (
+                    <>
+                      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                        Complemento
+                        <input
+                          className={inputClass}
+                          value={form.complement}
+                          onChange={(event) =>
+                            updateField("complement", event.target.value)
+                          }
+                          autoComplete="address-line2"
+                          placeholder="Apto, bloco…"
+                        />
+                      </label>
+                      <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
+                        Unidade
+                        <input
+                          className={inputClass}
+                          value={form.unit}
+                          onChange={(event) =>
+                            updateField("unit", event.target.value)
+                          }
+                          placeholder="Opcional"
+                        />
+                      </label>
+                    </>
+                  ) : null}
                   <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold">
                     Bairro
                     <input
@@ -652,6 +895,16 @@ export default function ProfilePage() {
                     )}
                   </button>
                 </div>
+                {auth.user ? (
+                  <SignupPendencyResubmitCard
+                    user={auth.user}
+                    resubmitEnabled={resubmitUnlocked}
+                    onSessionUpdated={(updated) => {
+                      auth.updateProfile(updated);
+                      setResubmitUnlocked(false);
+                    }}
+                  />
+                ) : null}
               </form>
             </div>
           </div>

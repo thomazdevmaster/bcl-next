@@ -9,6 +9,13 @@ describe("gestaoPathAccess associates", () => {
     ).toBe(true);
   });
 
+  it("allowsSignupApproverOnAssociadosWithoutAssociatesWrite", () => {
+    expect(
+      resolveGestaoPathAccess("/gestao/associados", ["maestro"], ["users:approve"])
+        .allowed,
+    ).toBe(true);
+  });
+
   it("gatesGamesManagementAndAgendaOnTheirViewPermissions", () => {
     expect(
       resolveGestaoPathAccess("/gestao/jogos", ["aluno"], ["games:read"]).allowed,

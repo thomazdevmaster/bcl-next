@@ -10,7 +10,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 Frontend Next.js 16 / React 19 da Banda Carmelitana Luminarense: portal público, gestão interna e modo de estudo. Idioma da interface: **pt-BR**.
 
-Leia este arquivo antes de alterar código. Complementos: `README.md`, `docs/arquitetura-backend.md` e, para história da banda, `docs/historia-banda.md`.
+Leia este arquivo antes de alterar código. Complementos: `README.md`, `docs/arquitetura-backend.md`, **`docs/maneiras-cadastro.md`** (cadastros) e, para história da banda, `docs/historia-banda.md`.
+
+## Cadastro: pessoa, associado, matrícula e usuário (fonte da verdade)
+
+Regras de **pessoa**, **associado**, **matrícula** e **usuário** (incluindo Google, signup público, assistente da secretaria, vínculo menor/responsável e fluxos em `/gestao` relacionados) **não se inventam** e **não se completam** com código legado, seeds, chat anterior ou conhecimento genérico do domínio.
+
+1. **Fonte primária:** `docs/maneiras-cadastro.md`. Trate o que está ali como **verdade de produto** para esses quatro eixos.
+2. Em conflito com implementação atual (`bcl-api` ou `bcl-next`), copy de tela, `crudConfig`, notificações, permissões materializadas ou documentação antiga, **prevalece `docs/maneiras-cadastro.md`** até haver alinhamento explícito (issue/PR que cite a mudança de regra).
+3. Antes de alterar onboarding, aprovação de cadastro, complemento pós-Google, criação/edição de associado, matrículas (nova, renovar, alterar), usuários ou vínculo menor–responsável: **ler `docs/maneiras-cadastro.md` por completo**.
+4. História institucional da banda continua em `docs/historia-banda.md` — não misturar com regras de cadastro.
 
 ## História da banda (fonte da verdade)
 

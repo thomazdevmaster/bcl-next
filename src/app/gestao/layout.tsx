@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { GestaoModuleGuard } from '@/components/gestao/GestaoModuleGuard';
+import { GestaoSignupApprovalRedirect } from '@/components/gestao/GestaoSignupApprovalRedirect';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function GestaoLayout({ children }: { children: React.ReactNode }) {
@@ -17,5 +18,12 @@ export default function GestaoLayout({ children }: { children: React.ReactNode }
   }, [isHydrated, isLoggedIn, router]);
 
   if (!isHydrated || !isLoggedIn) return null;
-  return <GestaoModuleGuard>{children}</GestaoModuleGuard>;
+  return (
+    <>
+      <Suspense fallback={null}>
+        <GestaoSignupApprovalRedirect />
+      </Suspense>
+      <GestaoModuleGuard>{children}</GestaoModuleGuard>
+    </>
+  );
 }

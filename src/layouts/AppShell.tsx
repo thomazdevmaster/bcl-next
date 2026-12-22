@@ -20,6 +20,7 @@ import { useWhatsAppConsentOnLogin } from "@/components/notifications/useWhatsAp
 import { useMyPendenciesCount } from "@/components/pendencies/useMyPendenciesCount";
 import { useUnreadNotifications } from "@/components/notifications/useUnreadNotifications";
 import { useTheme } from "@/contexts/ThemeContext";
+import { can } from "@/core/auth/permissions";
 import { roleLabels } from "@/core/auth/roles";
 import {
   type AuthenticatedNavGroup,
@@ -101,7 +102,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     count: pendenciesCount,
     refreshCount: refreshPendenciesCount,
   } = useMyPendenciesCount(
-    auth.isHydrated && auth.isLoggedIn,
+    auth.isHydrated &&
+      auth.isLoggedIn &&
+      can(auth.roles, "pendencies", "read", auth.permissions),
     auth.user?.id,
   );
   const navGroups = useMemo(
@@ -833,6 +836,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             pathname === "/" ? "px-0 pt-0" : "px-4 pt-6"
           } ${desktop ? "ml-[var(--content-margin)]" : ""}`}
         >
+          {auth.isLoggedIn &&
+          (auth.user?.approvalStatus === "awaiting_approval" ||
+            auth.user?.approvalStatus === "pending") ? (
+            <div
+              className={`mb-4 rounded-xl border border-[var(--border)] bg-[var(--card)] px-4 py-3 text-sm text-[var(--foreground)] ${
+                pathname === "/" ? "mx-4 mt-4" : ""
+              }`}
+              role="status"
+            >
+              Seu cadastro aguarda autorização da banda. Enquanto isso, você usa o
+              sistema apenas com o perfil Amigos.
+            </div>
+          ) : null}
           {children}
         </main>
         <footer
