@@ -40,7 +40,7 @@ type SignupStage = {
   fields: SignupFieldConfig[];
 };
 
-const SIGNUP_INITIAL_VALUES: SignupFormValues = {
+const SIGNUP_INITIAL_VALUES = {
   fullName: "",
   email: "",
   phone: "",
@@ -50,7 +50,7 @@ const SIGNUP_INITIAL_VALUES: SignupFormValues = {
   password: "",
   confirmPassword: "",
   ...emptyLegalAcceptanceValues(FALLBACK_SIGNUP_LEGAL_CODES),
-};
+} as SignupFormValues;
 
 function formatPhoneNumber(value: string): string {
   const digits = value.replace(/\D/g, "").slice(0, 11);
