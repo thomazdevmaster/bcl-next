@@ -24,10 +24,10 @@ import type { AssociateCategory } from "@/domains/associates/types";
 import { mergeEnrollmentPayload, impliedEnrollmentRoles } from "@/domains/enrollments/defaults";
 import { listEnrollmentRequiredDocuments } from "@/domains/enrollments/api";
 import {
-  defaultSelectedDocumentIds,
-  enrollmentStepStatuses,
-  issuesForEnrollmentStep,
-} from "@/domains/enrollments/validation";
+  associateRegistrationStepStatuses,
+  issuesForAssociateRegistrationStep,
+} from "@/domains/associates/validation";
+import { defaultSelectedDocumentIds } from "@/domains/enrollments/validation";
 import type { EnrollmentRequiredDocument } from "@/domains/enrollments/types";
 import type { CatalogInstrument } from "@/domains/instruments/types";
 import type { Person } from "@/domains/people/types";
@@ -105,7 +105,9 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
     () =>
       showStepStatus
         ? {
-            ...enrollmentStepStatuses(values, requiredDocuments),
+            ...associateRegistrationStepStatuses(values, requiredDocuments, {
+              forceEnrollment,
+            }),
             personal:
               values.categoryId.trim().length > 0 ? "valid" : "invalid",
           }
@@ -196,10 +198,11 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
   );
 
   async function validateCurrent(): Promise<boolean> {
-    const issues = issuesForEnrollmentStep(
+    const issues = issuesForAssociateRegistrationStep(
       current.id,
       form.getValues(),
       requiredDocuments,
+      { forceEnrollment },
     );
   if (current.id === "personal" && !form.getValues("categoryId").trim()) {
       issues.push({

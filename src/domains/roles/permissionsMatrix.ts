@@ -93,6 +93,7 @@ const RESOURCE_WORKSPACE_GROUP: Record<
   enrollments: "secretaria",
   enrollment_documents: "secretaria",
   whatsapp: "secretaria",
+  pendencies: "minha_area",
   study: "minha_area",
   games: "minha_area",
   songs: "minha_area",

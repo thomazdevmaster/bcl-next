@@ -20,6 +20,11 @@ const USUARIOS_ACCESS: PermissionRule[] = [
   { resource: "users", action: "update" },
 ];
 
+const ASSOCIADOS_ACCESS: PermissionRule[] = [
+  { resource: "associates", action: "update" },
+  { resource: "users", action: "approve" },
+];
+
 function normalizePath(pathname: string): string {
   const path = pathname.split("?")[0].replace(/\/+$/, "") || "/";
   return path;
@@ -150,6 +155,12 @@ function isAllowed(
 
   if (access.resource === "users" && access.action === "read") {
     return USUARIOS_ACCESS.some((rule) =>
+      can(roles, rule.resource, rule.action, permissions),
+    );
+  }
+
+  if (access.resource === "associates" && access.action === "update") {
+    return ASSOCIADOS_ACCESS.some((rule) =>
       can(roles, rule.resource, rule.action, permissions),
     );
   }

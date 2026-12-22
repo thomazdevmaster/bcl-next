@@ -49,6 +49,7 @@ describe("rolesCatalog", () => {
     expect(keys.has("associates:delete")).toBe(true);
     expect(keys.has("associates:manage_links")).toBe(true);
     expect(keys.has("associates:create")).toBe(false);
+    expect(keys.has("pendencies:read")).toBe(true);
     expect(keys.has("whatsapp:read")).toBe(true);
     expect(keys.has("whatsapp:create")).toBe(true);
     expect(keys.has("document_templates:publish")).toBe(true);

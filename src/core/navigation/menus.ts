@@ -157,7 +157,14 @@ function navItemsForResources(
     const domain = getDomainDefinition(resource);
     if (!domain) continue;
     const action = MENU_RESOURCE_ACTION[resource] ?? "read";
-    if (!can(roles, resource, action, permissions)) continue;
+    if (resource === "associates") {
+      const canEnter =
+        can(roles, "associates", action, permissions) ||
+        can(roles, "users", "approve", permissions);
+      if (!canEnter) continue;
+    } else if (!can(roles, resource, action, permissions)) {
+      continue;
+    }
     items.push(
       domainToNavItem(domain, labelOverrides?.[resource] ?? GESTAO_NAV_LABELS[resource]),
     );
@@ -191,7 +198,11 @@ function getMyAreaItems(
   roles: AccessRoles,
   permissions?: readonly string[] | null,
 ): NavItem[] {
-  const items: NavItem[] = [PENDENCIES_NAV, POLLS_NAV];
+  const items: NavItem[] = [];
+  if (can(roles, "pendencies", "read", permissions)) {
+    items.push(PENDENCIES_NAV);
+  }
+  items.push(POLLS_NAV);
   if (canAccessStudyModule(roles, permissions)) {
     items.push(STUDY_NAV);
   }

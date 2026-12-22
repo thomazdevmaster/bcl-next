@@ -76,6 +76,63 @@ function optionalIdDocumentStatus(
   return rg.length >= 5 && rg.length <= 14 ? "complete" : "incomplete";
 }
 
+function resolvePersonNames(row: Record<string, unknown>): {
+  firstName: string;
+  lastName: string;
+} {
+  const firstName = String(row.firstName ?? "").trim();
+  const lastName = String(row.lastName ?? "").trim();
+  if (firstName && lastName) return { firstName, lastName };
+  const fullName = String(row.fullName ?? "").trim();
+  if (!fullName) return { firstName: "", lastName: "" };
+  const parts = fullName.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { firstName: "", lastName: "" };
+  if (parts.length === 1) return { firstName: parts[0]!, lastName: parts[0]! };
+  return {
+    firstName: parts[0]!,
+    lastName: parts.slice(1).join(" "),
+  };
+}
+
+/**
+ * Complemento na listagem de associados: não exige foto, complemento, unidade/bloco
+ * nem perfil aluno/músico completo (só o cadastro do sócio).
+ */
+export function evaluateAssociateAdministrativeCompletion(
+  row: Record<string, unknown>,
+): AdministrativeCompletionStatus {
+  const { firstName, lastName } = resolvePersonNames(row);
+  const payload = {
+    firstName,
+    lastName,
+    birthDate: row.birthDate,
+    status: row.status,
+    phone: row.phone,
+    cpf: row.cpf,
+    rg: row.rg,
+  };
+
+  const requiredKeys = ["birthDate", "status", "phone"] as const;
+  if (requiredKeys.some((key) => !hasOwn(payload, key))) return "unverified";
+  if (!hasOwn(payload, "cpf") && !hasOwn(payload, "rg")) return "unverified";
+
+  const documentResult = optionalIdDocumentStatus(payload);
+  if (documentResult === "unverified") return "unverified";
+
+  if (
+    !hasValue(firstName) ||
+    !hasValue(lastName) ||
+    !isValidDate(payload.birthDate) ||
+    (payload.status !== "active" && payload.status !== "inactive") ||
+    !isValidPhone(payload.phone) ||
+    documentResult === "incomplete"
+  ) {
+    return "incomplete";
+  }
+
+  return "complete";
+}
+
 export function enrichPersonForAdministrativeCompletion(
   person: Record<string, unknown>,
   roles?: unknown,

@@ -11,37 +11,42 @@ const dateIsValidAndNotFuture = (value: string) => {
   return parsed.success && new Date(`${value}T00:00:00`) <= new Date();
 };
 
-export const enrollmentPersonalStepSchema = z
-  .object({
-    existingPersonId: z.string(),
-    fullName: personFullNameSchema,
-    birthDate: z
-      .string()
-      .refine(
-        dateIsValidAndNotFuture,
-        "Informe uma data de nascimento válida e não futura.",
-      ),
-    phone: z.string().refine(hasValidPhoneNumber, "Informe um telefone com DDD."),
-    email: z
-      .string()
-      .trim()
-      .refine(
-        (value) => !value || z.email().safeParse(value).success,
-        "Informe um e-mail válido.",
-      ),
-    cpf: z
-      .string()
-      .refine(
-        (value) => !value.trim() || isValidCpf(value),
-        "Informe um CPF válido.",
-      ),
-    rg: z.string(),
-    isMusician: z.boolean(),
-    isStudent: z.boolean(),
-    createUser: z.boolean(),
-    ...structuredAddressZodShape,
-  })
-  .superRefine((values, context) => {
+const enrollmentPersonalFieldsSchema = z.object({
+  existingPersonId: z.string(),
+  fullName: personFullNameSchema,
+  birthDate: z
+    .string()
+    .refine(
+      dateIsValidAndNotFuture,
+      "Informe uma data de nascimento válida e não futura.",
+    ),
+  phone: z.string().refine(hasValidPhoneNumber, "Informe um telefone com DDD."),
+  email: z
+    .string()
+    .trim()
+    .refine(
+      (value) => !value || z.email().safeParse(value).success,
+      "Informe um e-mail válido.",
+    ),
+  cpf: z
+    .string()
+    .refine(
+      (value) => !value.trim() || isValidCpf(value),
+      "Informe um CPF válido.",
+    ),
+  rg: z.string(),
+  isMusician: z.boolean(),
+  isStudent: z.boolean(),
+  createUser: z.boolean(),
+  ...structuredAddressZodShape,
+});
+
+/** Cadastro só de associado (matrícula depois): não exige músico, aluno ou usuário. */
+export const associateRegistrationPersonalStepSchema =
+  enrollmentPersonalFieldsSchema;
+
+export const enrollmentPersonalStepSchema =
+  enrollmentPersonalFieldsSchema.superRefine((values, context) => {
     if (!values.isMusician && !values.isStudent && !values.createUser) {
       context.addIssue({
         code: "custom",

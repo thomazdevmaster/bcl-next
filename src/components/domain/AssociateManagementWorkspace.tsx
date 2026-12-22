@@ -9,6 +9,9 @@ import { can } from "@/core/auth/permissions";
 import { importAssociatesCsv } from "@/domains/associates/api";
 import { userFacingError } from "@/lib/userMessages";
 
+import { UserApprovals } from "@/components/domain/UserApprovals";
+import { SignupAccountReviewHost } from "@/components/domain/users/SignupAccountReviewHost";
+
 import { AssociateCategoriesPanel } from "./AssociateCategoriesPanel";
 import { DomainWorkspace } from "./DomainWorkspace";
 
@@ -41,6 +44,7 @@ export function AssociateManagementWorkspace() {
   const { roles, permissions } = useAuth();
   const canImport = can(roles, "associates", "update", permissions);
   const canRegister = can(roles, "associate_registrations", "create", permissions);
+  const canApproveSignups = can(roles, "users", "approve", permissions);
 
   const panelId =
     section === "associates"
@@ -76,6 +80,11 @@ export function AssociateManagementWorkspace() {
           Cadastre associados, importe planilhas e organize categorias.
         </p>
       </header>
+
+      {canApproveSignups ? (
+        <UserApprovals layout="columns" />
+      ) : null}
+      <SignupAccountReviewHost />
 
       <ResponsiveTabs
         label="Seções de associados"

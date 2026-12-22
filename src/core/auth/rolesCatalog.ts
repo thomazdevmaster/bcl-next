@@ -21,6 +21,10 @@ export type RolesCatalogGroup = {
 };
 
 const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
+  pendencies: {
+    label: "Minhas pendências",
+    hint: "Cadastro, documentos, enquetes e LGPD pessoais.",
+  },
   study: {
     label: "Estudo",
     hint: "Treino com partitura e MIDI.",
@@ -109,6 +113,7 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
 /** Telas: a ação `read` libera ou esconde a tela. Espelho do `PermissionCatalog` da API. */
 const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   portal: ["read"],
+  pendencies: ["read"],
   study: ["read"],
   games: ["read"],
   games_catalog: ["read"],

@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
+import { signupApprovalGestaoPath } from "@/domains/users/signupApprovalLinks";
 import { apiFetch } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -13,7 +15,6 @@ type PendingUser = {
   username: string;
   name: string;
   email?: string | null;
-  roles?: string[];
   signupSource?: "google" | "password" | null;
 };
 
@@ -26,7 +27,6 @@ const contactLine = (user: PendingUser) => {
         : null;
   return [`@${user.username}`, user.email, origin].filter(Boolean).join(" · ");
 };
-type RoleOption = { code: string; name: string };
 
 export function UserApprovals({
   layout = "stacked",
@@ -37,10 +37,6 @@ export function UserApprovals({
   const allowed = can(roles, "users", "approve", permissions);
   const [pending, setPending] = useState<PendingUser[]>([]);
   const [resets, setResets] = useState<PendingUser[]>([]);
-  const [options, setOptions] = useState<RoleOption[]>([]);
-  const [selectedRoles, setSelectedRoles] = useState<Record<string, string[]>>(
-    {},
-  );
   const [issued, setIssued] = useState<{
     name: string;
     username: string;
@@ -54,20 +50,10 @@ export function UserApprovals({
     Promise.all([
       apiFetch<PendingUser[]>("/users/pending"),
       apiFetch<PendingUser[]>("/users/password-resets"),
-      apiFetch<RoleOption[]>("/users/role-options"),
     ])
-      .then(([signups, requests, roleOptions]) => {
+      .then(([signups, requests]) => {
         setPending(signups);
         setResets(requests);
-        setOptions(roleOptions);
-        setSelectedRoles((current) => {
-          const next = { ...current };
-          signups.forEach((user) => {
-            if (next[user.id]) return;
-            next[user.id] = user.roles?.length ? user.roles : ["amigos"];
-          });
-          return next;
-        });
         setError(null);
       })
       .catch((caught: unknown) => {
@@ -80,52 +66,6 @@ export function UserApprovals({
   }, [load]);
 
   if (!allowed) return null;
-
-  const toggleRole = (userId: string | number, code: string) => {
-    setSelectedRoles((current) => {
-      const selected = current[userId] ?? [];
-      return {
-        ...current,
-        [userId]: selected.includes(code)
-          ? selected.filter((item) => item !== code)
-          : [...selected, code],
-      };
-    });
-  };
-
-  const approve = async (user: PendingUser) => {
-    const rolesForUser = selectedRoles[user.id] ?? [];
-    if (rolesForUser.length === 0) {
-      setError("Escolha ao menos um papel para aprovar.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch(`/users/${user.id}/approve`, {
-        method: "POST",
-        body: JSON.stringify({ roles: rolesForUser }),
-      });
-      load();
-    } catch (caught) {
-      setError(userFacingError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const reject = async (userId: string | number) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await apiFetch(`/users/${userId}/reject`, { method: "POST" });
-      load();
-    } catch (caught) {
-      setError(userFacingError(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const resetPassword = async (user: PendingUser) => {
     setBusy(true);
@@ -173,8 +113,8 @@ export function UserApprovals({
           Cadastros aguardando aprovação
         </h2>
         <p className="mt-1 text-sm text-[var(--muted)]">
-          Quem tem a permissão de autorizar usuários define o papel e libera o
-          acesso.
+          Abra o cadastro para conferir os dados. Papéis não são definidos nesta
+          etapa — use aprovar ou informar pendência (notificação e WhatsApp).
         </p>
         {pending.length === 0 ? (
           <p className="mt-4 text-sm text-[var(--muted)]">
@@ -185,47 +125,20 @@ export function UserApprovals({
             {pending.map((user) => (
               <li
                 key={user.id}
-                className="rounded-lg border border-[var(--border)] p-4"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-4"
               >
-                <p className="font-medium">{user.name}</p>
-                <p className="text-sm text-[var(--muted)]">
-                  {contactLine(user)}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {options.map((option) => (
-                    <label
-                      key={option.code}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--border)] px-3 text-sm"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={(selectedRoles[user.id] ?? []).includes(
-                          option.code,
-                        )}
-                        onChange={() => toggleRole(user.id, option.code)}
-                      />
-                      {option.name}
-                    </label>
-                  ))}
+                <div>
+                  <p className="font-medium">{user.name}</p>
+                  <p className="text-sm text-[var(--muted)]">
+                    {contactLine(user)}
+                  </p>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    className="btn-primary min-h-11"
-                    disabled={busy}
-                    onClick={() => void approve(user)}
-                  >
-                    Aprovar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-danger min-h-11"
-                    disabled={busy}
-                    onClick={() => void reject(user.id)}
-                  >
-                    Recusar
-                  </button>
-                </div>
+                <Link
+                  href={signupApprovalGestaoPath(user.id, "view")}
+                  className="btn-primary inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold"
+                >
+                  Analisar cadastro
+                </Link>
               </li>
             ))}
           </ul>

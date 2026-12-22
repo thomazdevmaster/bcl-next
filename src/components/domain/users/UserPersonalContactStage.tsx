@@ -28,6 +28,7 @@ import {
   type PersonDetailsFormValues,
   personDetailsSchema,
 } from "@/domains/users/schemas/person-details.schema";
+import { UserApprovalPersonDataReview } from "@/components/domain/users/UserApprovalDataReview";
 import { uploadMediaFile } from "@/lib/uploadMedia";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -36,6 +37,8 @@ type Props = {
   onChange: (name: string, value: unknown) => void;
   onRegisterHandlers: (handlers: PersonalContactFormHandlers | null) => void;
   readOnly?: boolean;
+  /** Análise de cadastro: foto em prévia, sem seletor de origem da imagem. */
+  approvalReview?: boolean;
 };
 
 export type PersonalContactFormHandlers = {
@@ -96,8 +99,10 @@ function localToday(): string {
   return now.toISOString().slice(0, 10);
 }
 
+
 export function UserPersonalContactStage({
   values,
+  approvalReview = false,
   onChange,
   onRegisterHandlers,
   readOnly = false,
@@ -193,6 +198,15 @@ export function UserPersonalContactStage({
     if (valueName) onChange(valueName, form.getValues(name));
   };
 
+  if (approvalReview && readOnly) {
+    return (
+      <UserApprovalPersonDataReview
+        values={values}
+        onRegisterHandlers={onRegisterHandlers}
+      />
+    );
+  }
+
   return (
     <FormProvider {...form}>
       <div className="grid gap-2">
@@ -274,41 +288,43 @@ export function UserPersonalContactStage({
               optionalMessage="Opcional."
               onEdit={syncField("profession")}
             />
-            <div className="grid min-w-0 gap-4 sm:col-span-2">
-              <PhotoSourceSelect
-                disabled={readOnly}
-                onValueChange={(value) => {
-                  onChange("photoSource", value);
-                  onChange("photoUrl", "");
-                }}
-              />
-              {photoSource === "external" ? (
-                <FormStageField<PersonDetailsFormValues>
-                  name="photoUrl"
-                  label="URL externa da foto"
-                  type="url"
-                  placeholder="https://…"
+            {approvalReview && readOnly ? null : (
+              <div className="grid min-w-0 gap-4 sm:col-span-2">
+                <PhotoSourceSelect
                   disabled={readOnly}
-                  required
-                  validateOnChange="photoUrl"
-                  onEdit={syncField("photoUrl")}
-                />
-              ) : photoSource === "upload" ? (
-                <ProfilePhotoPicker
-                  photoUrl={photoUrl}
-                  readOnly={readOnly}
-                  onUploaded={(url) => {
-                    setValue("photoUrl", url, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                    onChange("photoUrl", url);
+                  onValueChange={(value) => {
+                    onChange("photoSource", value);
+                    onChange("photoUrl", "");
                   }}
                 />
-              ) : (
-                <div aria-hidden="true" className="min-h-11" />
-              )}
-            </div>
+                {photoSource === "external" ? (
+                  <FormStageField<PersonDetailsFormValues>
+                    name="photoUrl"
+                    label="URL externa da foto"
+                    type="url"
+                    placeholder="https://…"
+                    disabled={readOnly}
+                    required
+                    validateOnChange="photoUrl"
+                    onEdit={syncField("photoUrl")}
+                  />
+                ) : photoSource === "upload" ? (
+                  <ProfilePhotoPicker
+                    photoUrl={photoUrl}
+                    readOnly={readOnly}
+                    onUploaded={(url) => {
+                      setValue("photoUrl", url, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                      onChange("photoUrl", url);
+                    }}
+                  />
+                ) : (
+                  <div aria-hidden="true" className="min-h-11" />
+                )}
+              </div>
+            )}
             <div className="sm:col-span-2">
               <PersonalSelectField
                 name="status"

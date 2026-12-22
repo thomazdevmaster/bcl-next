@@ -1,8 +1,6 @@
 import { getApiUrl } from "@/config/environment";
-import { getDocument } from "@/domains/documents/api";
 import {
   documentFileKind,
-  fetchDocumentFile,
   type DocumentFileKind,
 } from "@/domains/documents/documentFile";
 import { ApiError } from "@/lib/api";
@@ -63,24 +61,10 @@ async function fetchBlobFromUrl(
   return { filename, contentType, kind, blob };
 }
 
+/** Pré-visualização para aceite legal — sempre via rotas públicas (sem gestão de documentos). */
 export async function loadLegalPolicyDocumentPreview(
   policy: Pick<PublicLegalAcceptancePolicy, "code" | "title" | "documentId">,
 ): Promise<LegalPolicyDocumentPreview> {
-  if (policy.documentId != null && policy.documentId > 0) {
-    const record = await getDocument(policy.documentId);
-    if (!record.hasFile || !record.fileUrl) {
-      throw new ApiError("Este documento ainda não tem arquivo para visualizar.", 404);
-    }
-    const file = await fetchDocumentFile(record);
-    return {
-      title: policy.title,
-      filename: file.filename,
-      contentType: file.contentType,
-      kind: file.kind,
-      blob: file.blob,
-    };
-  }
-
   const meta = await fetchPublicLegalMeta(policy.code);
   const file = await fetchBlobFromUrl(
     meta.fileUrl,

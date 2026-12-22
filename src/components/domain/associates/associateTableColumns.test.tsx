@@ -10,5 +10,9 @@ describe("associate table defaults", () => {
     expect(ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY.userActive).toBe(false);
     expect(ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY.fullName).toBe(true);
     expect(ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY.username).toBe(true);
+    expect(ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY.isUser).toBe(true);
+    expect(ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY.administrativeCompletion).toBe(
+      true,
+    );
   });
 });

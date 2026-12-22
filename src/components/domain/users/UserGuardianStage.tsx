@@ -21,6 +21,7 @@ import {
   type GuardianFormValues,
   guardianSchema,
 } from "@/domains/users/schemas/guardian.schema";
+import { UserApprovalGuardianDataReview } from "@/components/domain/users/UserApprovalDataReview";
 
 export const NEW_GUARDIAN_VALUE = "__new_guardian__";
 
@@ -37,6 +38,7 @@ type Props = {
   onChange: (name: string, value: unknown) => void;
   onRegisterHandlers: (handlers: GuardianStageHandlers | null) => void;
   readOnly?: boolean;
+  approvalReview?: boolean;
 };
 
 function stringValue(values: Record<string, unknown>, name: string): string {
@@ -56,6 +58,7 @@ export function UserGuardianStage({
   onChange,
   onRegisterHandlers,
   readOnly = false,
+  approvalReview = false,
 }: Props) {
   const form = useForm<GuardianFormValues>({
     defaultValues: {
@@ -98,6 +101,17 @@ export function UserGuardianStage({
         onChange(path, form.getValues(path));
       }
     };
+
+  if (approvalReview && readOnly) {
+    return (
+      <UserApprovalGuardianDataReview
+        values={values}
+        people={people}
+        relationshipOptions={relationshipOptions}
+        onRegisterHandlers={onRegisterHandlers}
+      />
+    );
+  }
 
   return (
     <FormProvider {...form}>

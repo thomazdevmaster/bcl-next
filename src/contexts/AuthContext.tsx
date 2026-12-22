@@ -60,6 +60,8 @@ type AuthContextValue = {
     credential: string,
     keepLoggedIn: boolean,
   ) => Promise<SessionUser>;
+  /** Persiste token e usuário após signup ou outro fluxo que já retornou sessão. */
+  establishSession: (session: LoginPayload, keepLoggedIn: boolean) => SessionUser;
   /** Overlay de “Entrando com Google…” até sair de login/cadastro. */
   googleSignInPending: boolean;
   dismissGoogleSignInPending: () => void;
@@ -162,6 +164,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const dismissGoogleSignInPending = useCallback(() => {
     setGoogleSignInPending(false);
+  }, []);
+
+  const establishSession = useCallback((session: LoginPayload, keepLoggedIn: boolean) => {
+    setAccessToken(session.token, keepLoggedIn);
+    setUser(session.user);
+    persist(session.user, keepLoggedIn);
+    emitAuthLoggedIn();
+    return session.user;
   }, []);
 
   const loginWithGoogle = useCallback(
@@ -267,6 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       permissions,
       displayName: hydratedUser ? hydratedUser.name.split(" ")[0] : null,
       login,
+      establishSession,
       loginWithGoogle,
       googleSignInPending,
       dismissGoogleSignInPending,
@@ -279,6 +290,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     activeRoles,
     login,
+    establishSession,
     loginWithGoogle,
     googleSignInPending,
     dismissGoogleSignInPending,

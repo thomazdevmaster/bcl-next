@@ -16,10 +16,15 @@ export interface AppUser extends Auditable {
   mustChangePassword?: boolean;
   /** Conta criada via Google: falta telefone e usuário definitivo. */
   needsProfileCompletion?: boolean;
-  approvalStatus?: 'pending' | 'approved';
+  approvalStatus?: 'pending' | 'awaiting_approval' | 'approved';
+  /** Pendência de cadastro informada pela secretaria (conta aguardando aprovação). */
+  signupPendencyMessage?: string | null;
   passwordResetRequested?: boolean;
   pictureUrl?: string | null;
   phone?: string | null;
+  birthDate?: string | null;
+  cpf?: string | null;
+  rg?: string | null;
   postalCode?: string | null;
   street?: string | null;
   addressNumber?: string | null;

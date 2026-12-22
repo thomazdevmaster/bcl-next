@@ -202,6 +202,46 @@ describe("resolveNotificationLink", () => {
     });
   });
 
+  it("opens signup approval from targetUrl when payload omits userId", () => {
+    const item: NotificationItem = {
+      id: 22,
+      type: "signup_approval_pending",
+      title: "Cadastro aguardando aprovação",
+      body: "Analise.",
+      targetUrl: "/gestao/usuarios?conta=46&modo=ver",
+      payload: null,
+      actorUserId: 1,
+      createdAt: "2026-12-22T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/gestao/associados?conta=46&modo=ver",
+      external: false,
+    });
+  });
+
+  it("opens signup approval on associados gestão", () => {
+    const item: NotificationItem = {
+      id: 21,
+      type: "signup_approval_pending",
+      title: "Cadastro pendente",
+      body: "Analise a solicitação.",
+      targetUrl: "/gestao/usuarios?conta=46&modo=ver",
+      payload: { userId: 46 },
+      actorUserId: 1,
+      createdAt: "2026-12-22T12:00:00Z",
+      readAt: null,
+      archived: false,
+    };
+
+    expect(resolveNotificationLink(item)).toEqual({
+      href: "/gestao/associados?conta=46&modo=ver",
+      external: false,
+    });
+  });
+
   it("opens repertoire notifications in the score playground", () => {
     const item: NotificationItem = {
       id: 2,

@@ -95,6 +95,7 @@ O produto reúne comunicação pública, gestão da associação e estudo de mú
 - `README.md`: visão geral, funcionalidades, stack, rotas, contas demo, domínios e fluxos atuais.
 - `docs/arquitetura-backend.md`: integração atual do frontend com o backend `bcl-api`.
 - `docs/historia-banda.md`: base factual obrigatória para conteúdo histórico.
+- `docs/maneiras-cadastro.md`: regras de produto para pessoa, associado, matrícula e usuário (fonte da verdade; ver `AGENTS.md`).
 - `src/assets/A PRESENÇA DA MÚSICA NA HISTÓRIA LUMINARENSE (2023).pdf`: fonte histórica primária.
 - `src/core/theme/tokens.css`: tokens de tema existentes; novas interfaces devem usar os tokens em vez de espalhar cores literais.
 - `public/assets/logo.png` e `public/imgs/`: ativos institucionais existentes.

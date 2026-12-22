@@ -1,7 +1,12 @@
 import { z } from "zod";
 
+import { isPostalCode, POSTAL_CODE_INVALID_MESSAGE } from "../../people/cep";
 import { hasValidPhoneNumber } from "../../people/formatting";
 import { personFullNameSchema } from "../../people/personName";
+import {
+  BRAZILIAN_STATES,
+  STRUCTURED_ADDRESS_EMPTY,
+} from "../../people/structuredAddress";
 import { isPersonUnderage } from "../../people/types";
 import { isValidUsername } from "../username";
 import { buildLegalAcceptancesSchema } from "../../privacy/schemas/legalAcceptance.schema";
@@ -24,6 +29,14 @@ const signupBaseSchema = z.object({
         (value) => value > todayIsoDate() || !isPersonUnderage(value),
         "Menores de idade são cadastrados pela banda junto com o responsável. Procure a secretaria.",
       ),
+    postalCode: z.string().refine(isPostalCode, POSTAL_CODE_INVALID_MESSAGE),
+    street: z.string().trim().min(1, "Informe o logradouro."),
+    addressNumber: z.string().trim().min(1, "Informe o número ou S/N."),
+    complement: z.string(),
+    unit: z.string(),
+    neighborhood: z.string().trim().min(1, "Informe o bairro."),
+    city: z.string().trim().min(1, "Informe a cidade."),
+    state: z.enum(BRAZILIAN_STATES, { error: "Selecione a UF." }),
     username: z
       .string()
       .trim()
@@ -34,6 +47,8 @@ const signupBaseSchema = z.object({
     password: z.string().min(8, "A senha precisa ter pelo menos 8 caracteres."),
     confirmPassword: z.string().min(1, "Confirme sua senha."),
   });
+
+export const signupAddressDefaults = { ...STRUCTURED_ADDRESS_EMPTY };
 
 export function buildSignupSchema(requiredLegalCodes: readonly string[]) {
   return signupBaseSchema

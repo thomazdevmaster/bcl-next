@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { OpenDocumentViewer } from "@/components/domain/documents/OpenDocumentViewer";
 import { MusicLoader } from "@/components/MusicLoader";
 import { useAuth } from "@/contexts/AuthContext";
+import { can } from "@/core/auth/permissions";
 import {
   DOCUMENT_MODAL_QUERY_PARAM,
   parseDocumentIdFromModalHost,
@@ -26,7 +27,8 @@ import { userFacingError } from "@/lib/userMessages";
 export default function MinhasPendenciasPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { isHydrated, isLoggedIn } = useAuth();
+  const { isHydrated, isLoggedIn, roles, permissions } = useAuth();
+  const canViewPendencies = can(roles, "pendencies", "read", permissions);
   const [items, setItems] = useState<PendencyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,12 @@ export default function MinhasPendenciasPage() {
       setItems([]);
       return;
     }
+    if (!canViewPendencies) {
+      setLoading(false);
+      setError("Você não tem permissão para ver pendências.");
+      setItems([]);
+      return;
+    }
     let active = true;
     setLoading(true);
     void listMyPendencies()
@@ -77,7 +85,7 @@ export default function MinhasPendenciasPage() {
     return () => {
       active = false;
     };
-  }, [isHydrated, isLoggedIn]);
+  }, [isHydrated, isLoggedIn, canViewPendencies]);
 
   useEffect(() => {
     return loadPendencies();
@@ -99,7 +107,8 @@ export default function MinhasPendenciasPage() {
           Minhas pendências
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Documentos, enquetes e solicitações LGPD que aguardam sua ação.
+          Cadastro, documentos, enquetes e solicitações LGPD que aguardam sua
+          ação.
         </p>
       </header>
 
