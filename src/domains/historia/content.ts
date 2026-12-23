@@ -14,7 +14,7 @@ export const BOOK = {
 } as const;
 
 export const BAND_CONTACT = {
-  phone: '(35) 99727-5401',
+  phone: '(35) 9888-7088',
   email: 'bandacarmelitanalms@gmail.com',
   sobreHref: '/sobre#contato',
 } as const;

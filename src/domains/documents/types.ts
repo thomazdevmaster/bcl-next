@@ -286,6 +286,7 @@ export interface DocumentRecipientStatus {
   userId: number;
   displayName?: string | null;
   username?: string | null;
+  lastSeenAt?: string | null;
   notifications?: DocumentRecipientNotificationRef[];
   requiresAwareness?: boolean;
   aware?: boolean;

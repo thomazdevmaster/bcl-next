@@ -11,6 +11,7 @@ import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { EntityDialog } from "@/components/shared/EntityDialog";
 import { FormStageField } from "@/components/forms/FormStageField";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import { useAuth } from "@/contexts/AuthContext";
 import { adminOverridesCatalogStatus, can } from "@/core/auth/permissions";
 import { usePolling } from "@/hooks/usePolling";
@@ -886,6 +887,7 @@ function ParticipationBlock({
     recipients: Array<{
       userId: number;
       displayName: string;
+      lastSeenAt?: string | null;
       status: string;
       votedAt?: string;
     }>;
@@ -897,7 +899,11 @@ function ParticipationBlock({
       <ul className="mt-3 divide-y divide-[var(--border)] text-sm">
         {block.recipients.map((person) => (
           <li key={person.userId} className="flex flex-col gap-1 py-2 sm:flex-row sm:justify-between">
-            <span>{person.displayName}</span>
+            <PersonPresenceLabel
+              userId={person.userId}
+              displayName={person.displayName}
+              lastSeenAt={person.lastSeenAt}
+            />
             <span className="text-[var(--muted)]">
               {person.status === "pending"
                 ? "Pendente"

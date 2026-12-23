@@ -7,6 +7,7 @@ import { EntityDialog } from "@/components/shared/EntityDialog";
 import { listInternalAgendaParticipantStatuses } from "@/domains/internalAgenda/api";
 import { internalAgendaItemDisplayTitle } from "@/domains/internalAgenda/itemListLabels";
 import type { InternalAgendaParticipantRow } from "@/domains/internalAgenda/types";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import { userFacingError } from "@/lib/userMessages";
 
 function participantLabel(row: InternalAgendaParticipantRow): string {
@@ -93,7 +94,11 @@ export function InternalAgendaParticipantCountCell({
                 key={row.userId}
                 className="rounded-lg border border-[var(--border)] bg-[var(--card-secondary)] px-3 py-2"
               >
-                {participantLabel(row)}
+                <PersonPresenceLabel
+                  userId={row.userId}
+                  displayName={participantLabel(row)}
+                  lastSeenAt={row.lastSeenAt}
+                />
               </li>
             ))}
           </ul>

@@ -3,6 +3,7 @@ import { formatPhoneNumber } from "@/domains/people/formatting";
 import { registrationStatusLabel } from "@/domains/people/registrationStatus";
 import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import { formatCpf } from "@/domains/people/types";
+import { formatPresenceAccessLabel } from "@/domains/users/presence";
 import type { CrudColumn, CrudOption } from "@/domains/crudConfig";
 import { getValue } from "@/domains/crudConfig";
 
@@ -139,6 +140,11 @@ export function formatCell(
     return name || "—";
   }
   if (column.format === "roles") return formatRoles(value, roleChoices);
+  if (column.format === "presence") {
+    return formatPresenceAccessLabel(
+      value == null || value === "" ? null : String(value),
+    );
+  }
   if (
     ["personId", "assignedPersonId", "guardianId"].includes(column.path) &&
     value

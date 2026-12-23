@@ -6,7 +6,7 @@ import {
   SortableContext,
   horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { useCreateAtom } from "@tanstack/react-store";
+import { useCreateAtom, useSelector } from "@tanstack/react-store";
 import { Subscribe, createColumnHelper, useTable } from "@tanstack/react-table";
 import type {
   CellSelectionState,
@@ -50,7 +50,8 @@ import type { MobileTableAction } from "./table-actions";
 import { tableFeatures } from "./table-features";
 import type { TableColumnDef, TableState } from "./table-features";
 import type { TableColumnPresentation } from "./tableColumnPresentation";
-import { getExpandedColumnSizes } from "./tableColumnSizing";
+import { withTableColumnMinSize } from "./tableColumnHeaderLayout";
+import { resolveTableColumnSizes } from "./tableColumnSizing";
 import { tableButtonMotion, tableIconMotion } from "./tableMotion";
 
 import {
@@ -226,6 +227,8 @@ export interface TableViewProps<TData extends RowData> {
   canSelectRow?: (row: TData) => boolean;
   onDeleteSelected?: (rows: TData[], clearSelection: () => void) => void;
   onRowClick?: (row: TData) => void;
+  getRowClassName?: (row: TData) => string | undefined;
+  getRowTitle?: (row: TData) => string | undefined;
   serverPagination?: {
     pagination: PaginationState;
     rowCount: number;
@@ -297,6 +300,8 @@ export function TableView<TData extends RowData>({
   canSelectRow,
   onDeleteSelected,
   onRowClick,
+  getRowClassName,
+  getRowTitle,
   serverPagination,
   serverSearch,
   exportReportTitle,
@@ -396,7 +401,7 @@ export function TableView<TData extends RowData>({
         }),
       );
     }
-    result.push(...columns);
+    result.push(...columns.map((column) => withTableColumnMinSize(column)));
     if (renderRowActions) {
       result.push(
         columnHelper.display({
@@ -464,7 +469,7 @@ export function TableView<TData extends RowData>({
         ? { onPaginationChange: serverPagination.onChange }
         : {}),
       columnResizeMode: "onChange",
-      defaultColumn: { minSize: 120, maxSize: 600, sortFn: "ptBR" },
+      defaultColumn: { minSize: 132, maxSize: 600, sortFn: "ptBR" },
       initialState: {
         columnPinning: {
           start: rowControlsEnabled ? [ROW_CONTROLS_ID] : [],
@@ -492,7 +497,13 @@ export function TableView<TData extends RowData>({
     }),
   );
 
+  const columnSizingState = useSelector(
+    table.atoms.columnSizing,
+    (state) => state,
+  );
+
   const tableRef = useRef<HTMLDivElement>(null);
+  const columnLayoutBaselineRef = useRef<Record<string, number>>({});
   const fullscreenContainerRef = useRef<HTMLElement>(null);
   const theadRef = useRef<HTMLTableSectionElement>(null);
   const tbodyRef = useRef<HTMLTableSectionElement>(null);
@@ -741,22 +752,27 @@ export function TableView<TData extends RowData>({
   ]);
 
   const visibleColumns = table.getVisibleLeafColumns();
-  const columnSizes = getExpandedColumnSizes(
-    visibleColumns.map((column) => ({
-      id: column.id,
-      size: column.getSize(),
-      maxSize:
-        column.columnDef.maxSize ??
-        table.getDefaultColumnDef().maxSize ??
-        Number.MAX_SAFE_INTEGER,
-      canResize: column.getCanResize(),
-      manuallySized: Object.prototype.hasOwnProperty.call(
-        table.state.columnSizing,
-        column.id,
-      ),
-    })),
+  const flexibleColumns = visibleColumns.map((column) => ({
+    id: column.id,
+    size: column.getSize(),
+    maxSize:
+      column.columnDef.maxSize ??
+      table.getDefaultColumnDef().maxSize ??
+      Number.MAX_SAFE_INTEGER,
+    canResize: column.getCanResize(),
+    manuallySized: Object.prototype.hasOwnProperty.call(
+      columnSizingState,
+      column.id,
+    ),
+  }));
+  const resolved = resolveTableColumnSizes(
+    flexibleColumns,
     availableTableWidth,
+    columnSizingState,
+    columnLayoutBaselineRef.current,
   );
+  columnLayoutBaselineRef.current = resolved.layoutBaseline;
+  const columnSizes = resolved.sizes;
   const totalColumnSize = visibleColumns.reduce(
     (total, column) => total + (columnSizes[column.id] ?? column.getSize()),
     0,
@@ -908,6 +924,7 @@ export function TableView<TData extends RowData>({
             // Resetting table state still works when browser storage is unavailable.
           }
           setResetKey((current) => current + 1);
+          columnLayoutBaselineRef.current = {};
           table.reset();
           serverSearch?.onChange("");
           serverPagination?.onChange({ pageIndex: 0, pageSize: 10 });
@@ -1017,7 +1034,7 @@ export function TableView<TData extends RowData>({
       >
         <table
           style={{ ...columnSizeVars, width: totalColumnSize } as CSSProperties}
-          className="border-separate border-spacing-0 text-left"
+          className="table-fixed border-separate border-spacing-0 text-left"
         >
           {/* Only headers participate in this drag context. TableCell uses the same column ids for display. */}
           <DndContext
@@ -1103,6 +1120,8 @@ export function TableView<TData extends RowData>({
                 {() => (
                   <TableAnimatedRow
                     index={row.getDisplayIndex()}
+                    className={getRowClassName?.(row.original) ?? ""}
+                    title={getRowTitle?.(row.original)}
                     onClick={
                       onRowClick
                         ? (event) => {

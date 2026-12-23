@@ -6,6 +6,8 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 interface TableAnimatedRowProps {
   children: ReactNode;
   index: number;
+  className?: string;
+  title?: string;
   onClick?: (event: MouseEvent<HTMLTableRowElement>) => void;
   onKeyDown?: (event: KeyboardEvent<HTMLTableRowElement>) => void;
   label?: string;
@@ -14,6 +16,8 @@ interface TableAnimatedRowProps {
 export function TableAnimatedRow({
   children,
   index,
+  className = "",
+  title,
   onClick,
   onKeyDown,
   label,
@@ -49,7 +53,8 @@ export function TableAnimatedRow({
   return (
     <tr
       ref={rowRef}
-      className={`group ${onClick ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ring)]" : ""}`}
+      className={`group ${className} ${onClick ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-[var(--ring)]" : ""}`}
+      title={title}
       onClick={onClick}
       onKeyDown={onKeyDown}
       tabIndex={onClick ? 0 : undefined}

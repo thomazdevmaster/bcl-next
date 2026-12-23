@@ -13,15 +13,43 @@ import {
   type AdministrativeCompletionStatus,
 } from "@/domains/users/administrativeCompletion";
 
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
+
 import {
   AssociateCategoryBadge,
   AssociationStatusBadge,
   RoleBadges,
+  EnrollmentSituationBadge,
+  RegistrationDraftSituationBadge,
   UserAccountBadge,
   UserActiveBadge,
 } from "./AssociateTableBadges";
+import {
+  ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS,
+  associateIsMinorWithoutGuardian,
+} from "@/domains/associates/guardianPending";
+import {
+  enrollmentSituationLabel,
+  parseEnrollmentSituation,
+} from "@/domains/enrollments/enrollmentSituation";
+import { formatPresenceAccessLabel } from "@/domains/users/presence";
 
 type AssociateRow = Record<string, unknown>;
+
+function MinorGuardianPendingText({
+  row,
+  children,
+}: {
+  row: AssociateRow;
+  children: string;
+}) {
+  if (!associateIsMinorWithoutGuardian(row)) {
+    return <>{children}</>;
+  }
+  return (
+    <span className={ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS}>{children}</span>
+  );
+}
 
 const helper = createColumnHelper<typeof tableFeatures, AssociateRow>();
 
@@ -30,8 +58,10 @@ export const ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY: Record<string, boolean> 
   {
     enrollmentNumber: true,
     fullName: true,
+    enrollmentSituation: true,
     birthDate: true,
     isUser: true,
+    registrationDraftPending: true,
     username: true,
     email: true,
     phone: true,
@@ -40,7 +70,7 @@ export const ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY: Record<string, boolean> 
     category: true,
     administrativeCompletion: true,
     registeredAt: false,
-    lastLoginAt: true,
+    lastSeenAt: true,
     status: false,
     userActive: false,
     createdBy: true,
@@ -113,7 +143,17 @@ export function createAssociateTableColumns(
       return "—";
     }
     if (path === "isUser") {
-      return associateHasUserAccount(row) ? "Sim" : "Não";
+      if (associateHasUserAccount(row)) return "Sim";
+      if (row.registrationDraftCreateUser === true) return "Rascunho";
+      return "Não";
+    }
+    if (path === "registrationDraftPending") {
+      return row.registrationDraftPending === true
+        ? "Rascunho"
+        : "—";
+    }
+    if (path === "enrollmentSituation") {
+      return enrollmentSituationLabel(row.enrollmentSituation);
     }
     if (path === "administrativeCompletion") {
       return COMPLETION_EXPORT_LABEL[completionStatusForRow(row)];
@@ -129,7 +169,11 @@ export function createAssociateTableColumns(
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "enrollmentNumber"),
       },
-      cell: ({ row }) => formatExport(row.original, "enrollmentNumber"),
+      cell: ({ row }) => (
+        <MinorGuardianPendingText row={row.original}>
+          {formatExport(row.original, "enrollmentNumber")}
+        </MinorGuardianPendingText>
+      ),
     }),
     helper.accessor((row) => fullNameFormValueFromItem(row), {
       id: "fullName",
@@ -138,8 +182,29 @@ export function createAssociateTableColumns(
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "fullName"),
       },
-      cell: ({ row }) => formatExport(row.original, "fullName"),
+      cell: ({ row }) => (
+        <MinorGuardianPendingText row={row.original}>
+          {formatExport(row.original, "fullName")}
+        </MinorGuardianPendingText>
+      ),
     }),
+    helper.accessor(
+      (row) => parseEnrollmentSituation(row.enrollmentSituation) || "absent",
+      {
+        id: "enrollmentSituation",
+        header: "Matrícula",
+        filterFn: "includesAnyString",
+        meta: {
+          filterVariant: "select",
+          exportValue: (row) => formatExport(row, "enrollmentSituation"),
+        },
+        cell: ({ row }) => (
+          <EnrollmentSituationBadge
+            value={row.original.enrollmentSituation ?? "absent"}
+          />
+        ),
+      },
+    ),
     helper.accessor((row) => {
       const value = row.birthDate;
       if (!value) return undefined;
@@ -152,7 +217,11 @@ export function createAssociateTableColumns(
         filterVariant: "date",
         exportValue: (row) => formatExport(row, "birthDate", "date"),
       },
-      cell: ({ row }) => formatExport(row.original, "birthDate", "date"),
+      cell: ({ row }) => (
+        <MinorGuardianPendingText row={row.original}>
+          {formatExport(row.original, "birthDate", "date")}
+        </MinorGuardianPendingText>
+      ),
     }),
     helper.accessor((row) => (associateHasUserAccount(row) ? "sim" : "nao"), {
       id: "isUser",
@@ -163,9 +232,29 @@ export function createAssociateTableColumns(
         exportValue: (row) => formatExport(row, "isUser"),
       },
       cell: ({ row }) => (
-        <UserAccountBadge isUser={associateHasUserAccount(row.original)} />
+        <UserAccountBadge
+          isUser={associateHasUserAccount(row.original)}
+          row={row.original}
+        />
       ),
     }),
+    helper.accessor(
+      (row) => (row.registrationDraftPending === true ? "rascunho" : ""),
+      {
+        id: "registrationDraftPending",
+        header: "Cadastro",
+        filterFn: "includesAnyString",
+        meta: {
+          filterVariant: "select",
+          exportValue: (row) => formatExport(row, "registrationDraftPending"),
+        },
+        cell: ({ row }) => (
+          <RegistrationDraftSituationBadge
+            pending={row.original.registrationDraftPending}
+          />
+        ),
+      },
+    ),
     helper.accessor((row) => String(row.username ?? ""), {
       id: "username",
       header: "Nome de usuário",
@@ -268,18 +357,32 @@ export function createAssociateTableColumns(
       cell: ({ row }) => formatExport(row.original, "registeredAt", "date"),
     }),
     helper.accessor((row) => {
-      const value = row.lastLoginAt;
+      const value = row.lastSeenAt ?? row.lastLoginAt;
       if (!value) return undefined;
       const date = new Date(String(value));
       return Number.isNaN(date.getTime()) ? undefined : date.getTime();
     }, {
-      id: "lastLoginAt",
+      id: "lastSeenAt",
       header: "Último acesso",
       meta: {
         filterVariant: "datetime",
-        exportValue: (row) => formatExport(row, "lastLoginAt", "datetime"),
+        exportValue: (row) =>
+          formatPresenceAccessLabel(
+            (row.lastSeenAt ?? row.lastLoginAt) as string | null | undefined,
+          ),
       },
-      cell: ({ row }) => formatExport(row.original, "lastLoginAt", "datetime"),
+      cell: ({ row }) => (
+        <PersonPresenceLabel
+          displayName=""
+          mode="access"
+          lastSeenAt={
+            (row.original.lastSeenAt ?? row.original.lastLoginAt) as
+              | string
+              | null
+              | undefined
+          }
+        />
+      ),
     }),
     helper.accessor((row) => String(row.status ?? ""), {
       id: "status",

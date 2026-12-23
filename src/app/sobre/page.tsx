@@ -18,7 +18,7 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = buildShareMetadata({
   title: 'Sobre',
   description:
-    'Fundada em 1894 em Luminárias (MG), a Banda Carmelitana Luminarense é patrimônio cultural vivo: mais de 130 anos de música, fé e formação gratuita de jovens músicos.',
+    'Fundada em 1894 em Luminárias (MG), a Banda Carmelitana Luminarense é patrimônio cultural vivo: mais de 130 anos de música, fé e formação gratuita de jovens músicos. Nossa missão é Preservar e transmitir a tradição musical de Luminárias desde 1894: levar música às celebrações, às ruas e às praças da cidade e formar, de forma gratuita, novos músicos, para que cada geração dê continuidade a esse patrimônio.',
   path: '/sobre',
 });
 
@@ -32,7 +32,7 @@ const ADDRESS = {
 /** Dados institucionais. URL/telefone/e-mail vazios aparecem sem link. */
 const CONTACT = {
   cnpj: '20.408.324/0001-70',
-  phone: '(35) 99727-5401',
+  phone: '(35) 9888-7088',
   whatsapp: '(35) 9888-7088',
   email: 'bandacarmelitanalms@gmail.com',
   instagram: 'https://www.instagram.com/carmelitana.luminarias/',

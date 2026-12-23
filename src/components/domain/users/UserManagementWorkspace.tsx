@@ -65,6 +65,7 @@ import {
   evaluateAdministrativeCompletion,
   getAdministrativeCompletionStatuses,
 } from "@/domains/users/administrativeCompletion";
+import { ADMINISTRATIVE_COMPLETION_BADGE } from "@/domains/users/administrativeCompletionBadge";
 import { accessSchema } from "@/domains/users/schemas/access.schema";
 import { guardianSchema } from "@/domains/users/schemas/guardian.schema";
 import { createPermissionsSchema } from "@/domains/users/schemas/permissions.schema";
@@ -582,30 +583,8 @@ export function UserManagementWorkspace({
       cell: ({ row }) => {
         const status =
           completionStatuses.get(String(row.original.id)) ?? "unverified";
-        const badge = {
-          incomplete: {
-            label: "Cadastro incompleto",
-            className:
-              "border-[var(--warning)]/40 bg-[var(--warning)]/10 text-[var(--warning)]",
-          },
-          complete: {
-            label: "Completo",
-            className:
-              "border-[var(--success)]/40 bg-[var(--success)]/10 text-[var(--success)]",
-          },
-          unverified: {
-            label: "Não foi possível verificar",
-            className:
-              "border-[var(--border)] bg-[var(--accent)] text-[var(--muted)]",
-          },
-        }[status];
-        return (
-          <span
-            className={`inline-flex min-h-8 items-center rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}
-          >
-            {badge.label}
-          </span>
-        );
+        const badge = ADMINISTRATIVE_COMPLETION_BADGE[status];
+        return <span className={badge.className}>{badge.label}</span>;
       },
     });
   }, [completionStatuses, resource]);

@@ -12,6 +12,8 @@ type Props = {
   onSaveDraft: () => void;
   onAdvance: () => void;
   onComplete: () => void;
+  completeLabel?: string;
+  completeBusyLabel?: string;
 };
 
 const buttonMotion =
@@ -29,6 +31,8 @@ export function EnrollmentActionBar({
   onSaveDraft,
   onAdvance,
   onComplete,
+  completeLabel = "Efetivar matrícula",
+  completeBusyLabel = "Efetivando…",
 }: Props) {
   return (
     <div className="grid gap-3 border-t border-[var(--border)] pt-4">
@@ -79,7 +83,7 @@ export function EnrollmentActionBar({
           disabled={busy || completeDisabled}
           className={`btn-primary inline-flex min-h-12 min-w-11 flex-1 items-center justify-center rounded-xl px-5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none ${buttonMotion}`}
         >
-          {busy ? "Efetivando…" : "Efetivar matrícula"}
+          {busy ? completeBusyLabel : completeLabel}
         </button>
       ) : null}
       </div>

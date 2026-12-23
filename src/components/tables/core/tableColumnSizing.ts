@@ -6,6 +6,38 @@ export interface FlexibleColumnSize {
   manuallySized: boolean;
 }
 
+/** Larguras exibidas: expande para preencher a área só enquanto não houver redimensionamento manual. */
+export function resolveTableColumnSizes(
+  columns: FlexibleColumnSize[],
+  availableWidth: number,
+  columnSizing: Record<string, number>,
+  layoutBaseline: Record<string, number>,
+): { sizes: Record<string, number>; layoutBaseline: Record<string, number> } {
+  const hasManualSizing = Object.keys(columnSizing).length > 0;
+  if (!hasManualSizing) {
+    const sizes = getExpandedColumnSizes(columns, availableWidth);
+    return { sizes, layoutBaseline: sizes };
+  }
+
+  let baseline = layoutBaseline;
+  if (Object.keys(baseline).length === 0 && availableWidth > 0) {
+    baseline = getExpandedColumnSizes(
+      columns.map((column) => ({ ...column, manuallySized: false })),
+      availableWidth,
+    );
+  }
+
+  const sizes = Object.fromEntries(
+    columns.map((column) => [
+      column.id,
+      columnSizing[column.id] ??
+        baseline[column.id] ??
+        column.size,
+    ]),
+  );
+  return { sizes, layoutBaseline: baseline };
+}
+
 export function getExpandedColumnSizes(
   columns: FlexibleColumnSize[],
   availableWidth: number,

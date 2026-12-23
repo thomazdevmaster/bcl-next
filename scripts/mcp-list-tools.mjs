@@ -1,13 +1,16 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const serverSh = path.join(root, 'scripts/browsermcp-server.sh');
+
 const transport = new StdioClientTransport({
-  command: '/home/thomaz/.cursor/bin/browsermcp-server.sh',
-  args: [],
-  env: {
-    ...process.env,
-    PATH: `/home/thomaz/.nvm/versions/node/v22.17.1/bin:${process.env.PATH ?? ''}`,
-  },
+  command: 'bash',
+  args: [serverSh],
+  env: { ...process.env },
 });
 
 const client = new Client({ name: 'mcp-test', version: '1.0.0' }, { capabilities: {} });

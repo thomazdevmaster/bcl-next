@@ -13,6 +13,7 @@ import {
   pollResultsSupportsChart,
   type PollResultsViewMode,
 } from "@/domains/polls/pollResultsView";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import type { PollResults } from "@/domains/polls/types";
 
 function formatWhen(value: string | undefined): string {
@@ -72,7 +73,11 @@ function PollResultsTextView({
               key={entry.userId}
               className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
             >
-              <span className="font-medium">{entry.displayName}</span>
+              <PersonPresenceLabel
+                userId={entry.userId}
+                displayName={entry.displayName}
+                lastSeenAt={entry.lastSeenAt}
+              />
               <span className="text-[var(--muted)]">
                 {entry.ballotStatus === "abstained" ? "Abstenção" : "Votou"}
                 {entry.votedAt ? ` · ${formatWhen(entry.votedAt)}` : ""}
@@ -135,7 +140,11 @@ function PollResultsTextView({
             <ul className="mt-2 space-y-1 text-sm">
               {choice.voters.map((voter) => (
                 <li key={voter.userId}>
-                  {voter.displayName}
+                  <PersonPresenceLabel
+                    userId={voter.userId}
+                    displayName={voter.displayName}
+                    lastSeenAt={voter.lastSeenAt}
+                  />
                   {voter.votedAt ? (
                     <span className="text-[var(--muted)]">
                       {" "}
@@ -156,7 +165,11 @@ function PollResultsTextView({
         >
           {entry.displayName ? (
             <p className="font-medium">
-              {entry.displayName}
+              <PersonPresenceLabel
+                userId={entry.userId}
+                displayName={entry.displayName ?? "Participante"}
+                lastSeenAt={entry.lastSeenAt}
+              />
               {entry.votedAt ? (
                 <span className="font-normal text-[var(--muted)]">
                   {" "}

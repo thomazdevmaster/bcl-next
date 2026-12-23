@@ -1,5 +1,13 @@
 {
   "mcpServers": {
+    "browsermcp": {
+      "type": "stdio",
+      "command": "/home/thomaz/projects/pss/bcl/bcl-next/scripts/browsermcp-server.sh",
+      "args": [],
+      "env": {
+        "PATH": "/home/thomaz/.nvm/versions/node/v20.20.2/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+      }
+    },
     "playwright": {
       "type": "stdio",
       "command": "/home/thomaz/.nvm/versions/node/v20.20.2/bin/npx",
@@ -7,14 +15,6 @@
       "env": {
         "PATH": "/home/thomaz/.nvm/versions/node/v20.20.2/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
         "DISPLAY": ":0"
-      }
-    },
-    "browsermcp": {
-      "type": "stdio",
-      "command": "/home/thomaz/.nvm/versions/node/v20.20.2/bin/npx",
-      "args": ["-y", "@browsermcp/mcp@latest"],
-      "env": {
-        "PATH": "/home/thomaz/.nvm/versions/node/v20.20.2/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
       }
     }
   }

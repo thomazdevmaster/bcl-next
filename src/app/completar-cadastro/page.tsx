@@ -13,6 +13,8 @@ import { MusicLoader } from "@/components/MusicLoader";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { useAuth, type SessionUser } from "@/contexts/AuthContext";
 import { postLoginRoute } from "@/core/auth/postLoginRoute";
+import { MINOR_GUARDIAN_LINK_PENDING_MESSAGE } from "@/domains/people/minorRegistration";
+import { isPersonUnderage } from "@/domains/people/types";
 import {
   GOOGLE_COMPLETION_DEFAULTS,
   googleCompletionPayload,
@@ -36,6 +38,9 @@ export default function CompletarCadastroPage() {
     mode: "onChange",
   });
   const { reset } = form;
+  const birthDate = form.watch("birthDate");
+  const minorCompletion =
+    Boolean(birthDate) && isPersonUnderage(String(birthDate));
 
   useEffect(() => {
     if (!auth.isHydrated) return;
@@ -142,7 +147,11 @@ export default function CompletarCadastroPage() {
                 type="date"
                 autoComplete="bday"
                 max={new Date().toISOString().slice(0, 10)}
-                infoMessage="Menores de 18 anos precisam ser cadastrados pela secretaria da banda."
+                infoMessage={
+                  minorCompletion
+                    ? MINOR_GUARDIAN_LINK_PENDING_MESSAGE
+                    : "Informe sua data de nascimento."
+                }
               />
               <FormStageField<GoogleCompletionFormValues>
                 name="username"

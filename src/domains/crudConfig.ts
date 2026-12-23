@@ -98,7 +98,8 @@ export interface CrudColumn {
     | "registrationStatus"
     | "phone"
     | "cpf"
-    | "personFullName";
+    | "personFullName"
+    | "presence";
 }
 
 /** Quem criou o registro ou fez a última alteração. */
@@ -275,7 +276,7 @@ const users: DomainCrudConfig = {
     { path: "email", label: "E-mail" },
     { path: "phone", label: "Telefone", format: "phone" },
     { path: "roles", label: "Perfis", format: "roles" },
-    { path: "lastLoginAt", label: "Último acesso", format: "datetime" },
+    { path: "lastSeenAt", label: "Último acesso", format: "presence" },
     { path: "isActive", label: "Ativo", format: "boolean" },
     {
       path: "registrationStatus",

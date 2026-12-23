@@ -44,23 +44,7 @@ const googleCompletionBaseSchema = z.object({
 
 /** Dados do complemento pós-Google (aceite legal já ocorre no modal de primeiro acesso). */
 export const googleCompletionSchema = googleCompletionBaseSchema.superRefine(
-  ({ birthDate, cpf, rg }, context) => {
-    const parsed = z.iso.date().safeParse(birthDate);
-    if (parsed.success) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const birth = new Date(`${birthDate}T00:00:00`);
-      const adultAt = new Date(birth);
-      adultAt.setFullYear(adultAt.getFullYear() + 18);
-      if (adultAt > today) {
-        context.addIssue({
-          code: "custom",
-          path: ["birthDate"],
-          message:
-            "Menores de idade são cadastrados pela banda junto com o responsável.",
-        });
-      }
-    }
+  ({ cpf, rg }, context) => {
     const cpfValue = cpf.trim();
     if (cpfValue && !isValidCpf(cpfValue)) {
       context.addIssue({

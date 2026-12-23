@@ -36,4 +36,6 @@ export interface AppUser extends Auditable {
   registrationStatus?: RegistrationStatus;
   /** ISO — preenchido pela API após login bem-sucedido. */
   lastLoginAt?: string | null;
+  /** ISO — última requisição autenticada (presença no portal). */
+  lastSeenAt?: string | null;
 }

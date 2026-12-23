@@ -24,6 +24,9 @@ pnpm-workspace.yaml
 
 # misc
 .DS_Store
+/promptGPT.md
+/maneiras_cadastro.md
+/regras.html
 *.pem
 
 # dumps / backups locais — nunca versionar

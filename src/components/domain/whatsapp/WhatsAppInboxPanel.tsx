@@ -14,6 +14,7 @@ import {
   type WhatsAppConversationSummary,
   type WhatsAppThreadMessage,
 } from "@/domains/whatsapp/api";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import { failureMessage } from "@/lib/userMessages";
 
 import { WhatsAppChatView } from "./WhatsAppChatView";
@@ -29,6 +30,7 @@ export function WhatsAppInboxPanel({ canSend }: Props) {
   const [conversations, setConversations] = useState<WhatsAppConversationSummary[]>([]);
   const [selectedWaId, setSelectedWaId] = useState<string | null>(null);
   const [headerName, setHeaderName] = useState<string>("");
+  const [headerLastSeenAt, setHeaderLastSeenAt] = useState<string | null>(null);
   const [sessionOpen, setSessionOpen] = useState(false);
   const [optedIn, setOptedIn] = useState(false);
   const [linkedUserId, setLinkedUserId] = useState<number | null>(null);
@@ -64,6 +66,7 @@ export function WhatsAppInboxPanel({ canSend }: Props) {
         getWhatsAppConversationMessages(waId),
       ]);
       setHeaderName(ctx.displayName);
+      setHeaderLastSeenAt(ctx.lastSeenAt ?? null);
       setSessionOpen(ctx.sessionOpen);
       setOptedIn(ctx.optedIn);
       setLinkedUserId(ctx.userId);
@@ -203,7 +206,12 @@ export function WhatsAppInboxPanel({ canSend }: Props) {
                       }`}
                       onClick={() => openConversation(row.waId)}
                     >
-                      <span className="truncate font-semibold">{row.displayName}</span>
+                      <PersonPresenceLabel
+                        userId={row.userId}
+                        displayName={row.displayName}
+                        lastSeenAt={row.lastSeenAt}
+                        className="truncate font-semibold"
+                      />
                       <span className="line-clamp-2 text-xs text-[var(--muted)]">
                         {row.lastDirection === "outbound" ? "Você: " : ""}
                         {row.lastBody}
@@ -244,7 +252,12 @@ export function WhatsAppInboxPanel({ canSend }: Props) {
                   ←
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{headerName || "Conversa"}</p>
+                  <PersonPresenceLabel
+                    userId={linkedUserId}
+                    displayName={headerName || "Conversa"}
+                    lastSeenAt={headerLastSeenAt}
+                    className="truncate font-semibold"
+                  />
                   <p className="truncate text-xs text-[var(--muted)]">
                     {optedIn ? "Opt-in ativo" : "Sem opt-in"}
                     {sessionOpen ? " · pode responder em texto livre" : " · só templates automáticos"}

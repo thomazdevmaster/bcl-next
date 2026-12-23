@@ -71,7 +71,8 @@ export function resolveNotificationLink(
   switch (type) {
     case "signup_approval_pending":
     case "signup_incomplete":
-    case "signup_completed": {
+    case "signup_completed":
+    case "password_reset_pending": {
       const approval = resolveSignupApprovalLink(payload, item.targetUrl);
       if (approval) return approval;
       break;

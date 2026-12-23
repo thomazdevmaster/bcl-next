@@ -10,6 +10,8 @@ interface TableFilterPopoverProps {
   triggerLabel: string;
   icon: string;
   active?: boolean;
+  /** Botão na mesma linha do título (cabeçalho compacto). */
+  inline?: boolean;
   children: ReactNode;
 }
 
@@ -18,6 +20,7 @@ export function TableFilterPopover({
   triggerLabel,
   icon,
   active = false,
+  inline = false,
   children,
 }: TableFilterPopoverProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -63,7 +66,13 @@ export function TableFilterPopover({
   }, [isOpen]);
 
   return (
-    <div className="mt-2 flex w-full justify-center">
+    <div
+      className={
+        inline
+          ? "flex shrink-0"
+          : "mt-2 flex w-full justify-center"
+      }
+    >
       <button
         ref={triggerRef}
         type="button"

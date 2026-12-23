@@ -14,6 +14,7 @@ import {
 } from "@/domains/documents/recipientNotificationHistory";
 import type { DocumentRecord, DocumentRecipientStatus } from "@/domains/documents/types";
 import { formatDocumentDateTime } from "@/domains/documents/documentFormat";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import { userFacingError } from "@/lib/userMessages";
 
 import { DocumentIgnoreAwarenessDialog } from "./DocumentIgnoreAwarenessDialog";
@@ -25,6 +26,23 @@ function recipientDisplayName(recipient: DocumentRecipientStatus): string {
     recipient.displayName?.trim() ||
     recipient.username?.trim() ||
     `Usuário ${recipient.userId}`
+  );
+}
+
+function RecipientPresenceName({
+  recipient,
+  className = "",
+}: {
+  recipient: DocumentRecipientStatus;
+  className?: string;
+}) {
+  return (
+    <PersonPresenceLabel
+      userId={recipient.userId}
+      displayName={recipientDisplayName(recipient)}
+      lastSeenAt={recipient.lastSeenAt}
+      className={`font-medium text-[var(--foreground)] ${className}`.trim()}
+    />
   );
 }
 
@@ -131,9 +149,7 @@ function HistoryTableRow({
           rowSpan={recipientRowSpan}
           className="border-r border-[var(--border)] bg-[var(--card)] px-3 py-3 align-top"
         >
-          <p className="font-medium text-[var(--foreground)]">
-            {recipientDisplayName(row.recipient)}
-          </p>
+          <RecipientPresenceName recipient={row.recipient} />
           {row.recipient.username?.trim() ? (
             <p className="text-xs text-[var(--muted)]">
               @{row.recipient.username.trim()}
@@ -326,9 +342,10 @@ function HistoryMobileUserGroup({
   return (
     <li className="overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--card)]">
       <div className="border-b border-[var(--border)] bg-[var(--background)]/60 px-4 py-3">
-        <p className="font-semibold text-[var(--foreground)]">
-          {recipientDisplayName(recipient)}
-        </p>
+        <RecipientPresenceName
+          recipient={recipient}
+          className="font-semibold"
+        />
         {recipient.username?.trim() ? (
           <p className="text-xs text-[var(--muted)]">@{recipient.username.trim()}</p>
         ) : null}

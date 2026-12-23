@@ -7,6 +7,7 @@ import { EntityDialog } from "@/components/shared/EntityDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import { signupApprovalGestaoPath } from "@/domains/users/signupApprovalLinks";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import { apiFetch } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
 
@@ -16,6 +17,7 @@ type PendingUser = {
   name: string;
   email?: string | null;
   signupSource?: "google" | "password" | null;
+  lastSeenAt?: string | null;
 };
 
 const contactLine = (user: PendingUser) => {
@@ -128,7 +130,12 @@ export function UserApprovals({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-4"
               >
                 <div>
-                  <p className="font-medium">{user.name}</p>
+                  <PersonPresenceLabel
+                    userId={user.id}
+                    displayName={user.name}
+                    lastSeenAt={user.lastSeenAt}
+                    className="font-medium"
+                  />
                   <p className="text-sm text-[var(--muted)]">
                     {contactLine(user)}
                   </p>
@@ -157,7 +164,12 @@ export function UserApprovals({
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] p-4"
               >
                 <div>
-                  <p className="font-medium">{user.name}</p>
+                  <PersonPresenceLabel
+                    userId={user.id}
+                    displayName={user.name}
+                    lastSeenAt={user.lastSeenAt}
+                    className="font-medium"
+                  />
                   <p className="text-sm text-[var(--muted)]">
                     {contactLine(user)}
                   </p>

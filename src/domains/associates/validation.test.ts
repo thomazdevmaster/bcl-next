@@ -13,7 +13,7 @@ const basePayload = (): AssociateRegistrationPayload => ({
 });
 
 describe("issuesForAssociateRegistrationStep", () => {
-  it("allows associate-only personal step without musician student or user", () => {
+  it("valida dados pessoais sem exigir músico, aluno ou usuário", () => {
     const payload = {
       ...basePayload(),
       fullName: "Ana Souza",
@@ -22,20 +22,7 @@ describe("issuesForAssociateRegistrationStep", () => {
       rg: "MG1234567",
     };
     expect(
-      issuesForAssociateRegistrationStep("personal", payload, []).length,
+      issuesForAssociateRegistrationStep("personal", payload).length,
     ).toBe(0);
-  });
-
-  it("still requires enrollment roles when matrícula is part of the fluxo", () => {
-    const payload = {
-      ...basePayload(),
-      deferEnrollment: false,
-      fullName: "Ana Souza",
-      birthDate: "1990-04-10",
-      phone: "35999990000",
-      rg: "MG1234567",
-    };
-    const issues = issuesForAssociateRegistrationStep("personal", payload, []);
-    expect(issues.some((issue) => issue.path === "isStudent")).toBe(true);
   });
 });

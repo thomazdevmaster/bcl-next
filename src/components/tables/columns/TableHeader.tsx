@@ -15,6 +15,7 @@ import type { TableState } from "../core/table-features";
 import { getColumnPinningStyles } from "./tablePinningStyles";
 import { DEFAULT_COLUMN_PRESENTATION } from "../core/tableColumnPresentation";
 import type { TableColumnPresentation } from "../core/tableColumnPresentation";
+import { isCompactTableColumnHeader } from "../core/tableColumnHeaderLayout";
 import { tableButtonMotion, tableIconMotion, tableSortableMotion } from "../core/tableMotion";
 
 type TableInstance<TData extends RowData> = ReactTable<typeof tableFeatures, TData, TableState>;
@@ -51,16 +52,19 @@ export function TableHeader<TData extends RowData>({
   const maxSize = column.columnDef.maxSize ?? table.getDefaultColumnDef().maxSize ?? Number.MAX_SAFE_INTEGER;
   const hasColumnOptions = canReorder || column.getCanPin() || column.getCanGroup() || column.getCanResize();
   const displaySize = columnSizes[column.id] ?? column.getSize();
+  const narrowHeader =
+    compact || isCompactTableColumnHeader(displaySize);
   const pinningStyles = getColumnPinningStyles(column, table, columnSizes);
   const style: CSSProperties = {
     ...pinningStyles,
     background: undefined,
     opacity: isDragging ? 0.75 : 1,
     transform: CSS.Translate.toString(transform),
-    whiteSpace: "nowrap",
+    whiteSpace: narrowHeader ? undefined : "nowrap",
     width: `calc(var(--header-${header.id}-size) * 1px)`,
     zIndex: isDragging ? 3 : pinningStyles.zIndex,
   };
+  const filterLayout = narrowHeader ? "inline" : "stacked";
 
   return (
     <Subscribe source={table.store} selector={(state) => ({ grouping: state.grouping })}>
@@ -79,9 +83,9 @@ export function TableHeader<TData extends RowData>({
           className={`relative border-b border-r border-[var(--border)] bg-[var(--table-header-bg)] p-3 text-left align-top text-xs font-semibold uppercase tracking-wide text-[var(--table-header-fg)] ${tableSortableMotion}`}
         >
           {header.isPlaceholder ? null : (
-            <div className={compact ? "min-w-0" : "min-w-32"}>
+            <div className="min-w-0 overflow-hidden">
               <div className="flex min-h-11 items-center gap-1 text-[var(--table-header-fg)]">
-                {canReorder && (
+                {canReorder && !narrowHeader && (
                   <button
                     type="button"
                     {...attributes}
@@ -104,15 +108,17 @@ export function TableHeader<TData extends RowData>({
                         ? "Ordem crescente"
                         : column.getIsSorted() === "desc"
                           ? "Ordem decrescente"
-                          : "Ordenar alfabeticamente"
+                          : columnLabel
                     }
                     onClick={column.getToggleSortingHandler()}
-                    className={`group min-h-11 min-w-0 cursor-pointer flex-1 text-left hover:text-[var(--color-brand-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${tableButtonMotion}`}
+                    className={`group flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-0.5 text-left hover:text-[var(--color-brand-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${tableButtonMotion}`}
                   >
-                    <table.FlexRender header={header} />
+                    <span className="min-w-0 truncate">
+                      <table.FlexRender header={header} />
+                    </span>
                     {column.getIsSorted() && (
                       <span
-                        className={`material-icons ml-1 align-middle text-base ${tableIconMotion} ${column.getIsSorted() === "desc" ? "rotate-180" : ""}`}
+                        className={`material-icons shrink-0 text-base ${tableIconMotion} ${column.getIsSorted() === "desc" ? "rotate-180" : ""}`}
                         aria-hidden="true"
                       >
                         arrow_upward
@@ -120,7 +126,20 @@ export function TableHeader<TData extends RowData>({
                     )}
                   </button>
                 ) : (
-                  <table.FlexRender header={header} />
+                  <span
+                    className="flex min-h-11 min-w-0 flex-1 items-center truncate"
+                    title={columnLabel}
+                  >
+                    <table.FlexRender header={header} />
+                  </span>
+                )}
+                {narrowHeader && column.getCanFilter() && (
+                  <TableColumnFilter
+                    column={column}
+                    columnLabel={columnLabel}
+                    resetKey={resetKey}
+                    layout={filterLayout}
+                  />
                 )}
                 {hasColumnOptions && (
                   <button
@@ -140,8 +159,13 @@ export function TableHeader<TData extends RowData>({
                   </button>
                 )}
               </div>
-              {column.getCanFilter() && (
-                <TableColumnFilter column={column} columnLabel={columnLabel} resetKey={resetKey} />
+              {!narrowHeader && column.getCanFilter() && (
+                <TableColumnFilter
+                  column={column}
+                  columnLabel={columnLabel}
+                  resetKey={resetKey}
+                  layout={filterLayout}
+                />
               )}
             </div>
           )}
@@ -159,6 +183,19 @@ export function TableHeader<TData extends RowData>({
               maxSize={maxSize}
             />
           )}
+          {header.column.getCanResize() ? (
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={`Redimensionar coluna ${columnLabel}`}
+              onDoubleClick={() => header.column.resetSize()}
+              onMouseDown={header.getResizeHandler()}
+              onTouchStart={header.getResizeHandler()}
+              className={`absolute right-0 top-0 z-10 h-full w-2 translate-x-1/2 cursor-col-resize touch-none select-none hover:bg-[var(--primary)]/35 ${
+                header.column.getIsResizing() ? "bg-[var(--primary)]/50" : "bg-transparent"
+              }`}
+            />
+          ) : null}
         </th>
       )}
     </Subscribe>

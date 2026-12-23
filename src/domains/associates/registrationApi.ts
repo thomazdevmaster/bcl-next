@@ -1,17 +1,15 @@
 import { apiFetch } from "@/lib/api";
 
-import type { EnrollmentDraftPayload } from "@/domains/enrollments/types";
 import type { EnrollmentPreviewResult } from "@/domains/enrollments/types";
+import type { AssociateRegistrationDraftPayload } from "@/domains/associates/registrationPayload";
 
 export type AssociateRegistrationDraft = {
   id: number;
+  status?: string;
   enrollmentNumber: string;
   currentStep: string;
-  payload: EnrollmentDraftPayload & {
-    categoryId?: string;
-    registeredAt?: string;
-    deferEnrollment?: boolean;
-  };
+  updatedAt?: string;
+  payload: AssociateRegistrationDraftPayload;
 };
 
 export type AssociateRegistrationSubmitResult = {
@@ -21,6 +19,24 @@ export type AssociateRegistrationSubmitResult = {
   enrollmentId?: number;
   temporaryPassword?: string;
 };
+
+export function listAssociateRegistrationDrafts(): Promise<
+  AssociateRegistrationDraft[]
+> {
+  return apiFetch<AssociateRegistrationDraft[]>("/associate-registrations");
+}
+
+export function getAssociateRegistrationDraft(
+  id: number,
+): Promise<AssociateRegistrationDraft> {
+  return apiFetch<AssociateRegistrationDraft>(`/associate-registrations/${id}`);
+}
+
+export function deleteAssociateRegistrationDraft(id: number): Promise<void> {
+  return apiFetch<void>(`/associate-registrations/${id}`, {
+    method: "DELETE",
+  });
+}
 
 export function createAssociateRegistrationDraft(body: {
   currentStep?: string;
@@ -51,6 +67,32 @@ export function submitAssociateRegistration(
   return apiFetch<AssociateRegistrationSubmitResult>(
     `/associate-registrations/${id}/submit`,
     { method: "POST" },
+  );
+}
+
+export function commitAssociateRegistrationPersonal(
+  id: number,
+  payload: AssociateRegistrationDraft["payload"],
+): Promise<AssociateRegistrationDraft> {
+  return apiFetch<AssociateRegistrationDraft>(
+    `/associate-registrations/${id}/commit-personal`,
+    {
+      method: "POST",
+      body: JSON.stringify({ payload }),
+    },
+  );
+}
+
+export function commitAssociateRegistrationProfiles(
+  id: number,
+  payload: AssociateRegistrationDraft["payload"],
+): Promise<AssociateRegistrationDraft & { temporaryPassword?: string }> {
+  return apiFetch<AssociateRegistrationDraft & { temporaryPassword?: string }>(
+    `/associate-registrations/${id}/commit-profiles`,
+    {
+      method: "POST",
+      body: JSON.stringify({ payload }),
+    },
   );
 }
 

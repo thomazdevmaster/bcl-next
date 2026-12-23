@@ -1,3 +1,5 @@
+import { statusBadgeClass } from "@/components/shared/statusBadgeTone";
+
 /**
  * Status de renovação do cadastro (pessoa = associado).
  * Calculado pela API a partir de `people.updated_at` (fuso America/Sao_Paulo).
@@ -32,14 +34,14 @@ export function registrationStatusClass(value: unknown): string {
   const key = String(value ?? "");
   switch (key) {
     case "active":
-      return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200";
+      return statusBadgeClass("emerald");
     case "expiring":
-      return "bg-amber-500/15 text-amber-900 dark:text-amber-100";
+      return statusBadgeClass("amber");
     case "expired":
-      return "bg-red-500/15 text-red-800 dark:text-red-200";
+      return statusBadgeClass("red");
     case "inactive":
-      return "bg-zinc-500/15 text-zinc-700 dark:text-zinc-200";
+      return statusBadgeClass("neutral");
     default:
-      return "bg-[var(--card-secondary)] text-[var(--muted)]";
+      return statusBadgeClass("muted");
   }
 }

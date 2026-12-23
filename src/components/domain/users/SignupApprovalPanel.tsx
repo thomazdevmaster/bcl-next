@@ -80,16 +80,16 @@ export function SignupApprovalIntro({
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
             {origin ? (
-              <span className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1 text-xs font-semibold">
+              <span className="bcl-status-badge bcl-status-badge--tall bcl-status-badge--muted">
                 {origin}
               </span>
             ) : null}
             {username ? (
-              <span className="rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1 text-xs font-semibold">
+              <span className="bcl-status-badge bcl-status-badge--tall bcl-status-badge--muted">
                 @{username}
               </span>
             ) : null}
-            <span className="rounded-full border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-1 text-xs font-semibold text-[var(--primary)]">
+            <span className="bcl-status-badge bcl-status-badge--tall bcl-status-badge--amber">
               Aguardando aprovação
             </span>
           </div>
@@ -125,12 +125,19 @@ export function SignupApprovalIntro({
         Detalhes completos nos blocos abaixo. Na aprovação entram{" "}
         <strong className="font-semibold text-[var(--foreground)]">
           Amigos
-        </strong>{" "}
-        e{" "}
-        <strong className="font-semibold text-[var(--foreground)]">
-          Sócio
-        </strong>{" "}
-        automaticamente.
+        </strong>
+        {minor && !hasGuardian
+          ? " (somente até o vínculo com responsável)."
+          : (
+            <>
+              {" "}
+              e{" "}
+              <strong className="font-semibold text-[var(--foreground)]">
+                Sócio
+              </strong>{" "}
+              automaticamente.
+            </>
+          )}
       </p>
       {minor ? (
         <p
@@ -139,7 +146,7 @@ export function SignupApprovalIntro({
         >
           {hasGuardian
             ? "Menor de idade com responsável vinculado — pode aprovar se os dados estiverem corretos."
-            : "Menor de idade: vincule o responsável na etapa correspondente ou informe pendência."}
+            : "Menor sem responsável: a conta fica só com papel amigos até vincular em Associados → Vínculo menor/responsável."}
         </p>
       ) : null}
     </section>
@@ -166,9 +173,7 @@ export function SignupApprovalActions({
     setRegistrationCorrect(false);
   }, [userId]);
 
-  const canApproveMinor = !minor || hasGuardian;
-  const canApprove =
-    canApproveMinor && registrationCorrect;
+  const canApprove = registrationCorrect;
 
   const onApprove = async () => {
     setBusy(true);
@@ -251,12 +256,13 @@ export function SignupApprovalActions({
         icon="verified_user"
         label="Cadastro correto"
         checked={registrationCorrect}
-        disabled={busy || !canApproveMinor}
+        disabled={busy}
         onChange={setRegistrationCorrect}
       />
-      {!canApproveMinor ? (
+      {minor && !hasGuardian ? (
         <p className="text-xs text-[var(--muted)]">
-          Vincule o responsável do menor antes de marcar o cadastro como correto.
+          Sem responsável, a conta aprovada permanece só com papel amigos até o
+          vínculo em Associados.
         </p>
       ) : null}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

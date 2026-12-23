@@ -90,6 +90,7 @@ export type PollBallot = {
 export type PollResultsParticipant = {
   userId: number;
   displayName: string;
+  lastSeenAt?: string | null;
   votedAt: string;
   ballotStatus: "voted" | "abstained";
   answer?: string;
@@ -107,6 +108,7 @@ export type PollResultsChoice = {
   voters?: Array<{
     userId: number;
     displayName: string;
+    lastSeenAt?: string | null;
     votedAt?: string;
   }>;
 };
@@ -127,6 +129,7 @@ export type PollResults = {
     mine?: boolean;
     userId?: number;
     displayName?: string;
+    lastSeenAt?: string | null;
     votedAt?: string;
   }>;
 };

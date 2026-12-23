@@ -14,6 +14,8 @@ export interface NavItem {
   icon: string;
   /** Contagem exibida no menu (ex.: pendências). */
   badgeCount?: number | null;
+  /** Bolinha de atenção (sem número), ex.: menores sem responsável. */
+  attentionDot?: boolean;
 }
 
 export type AuthenticatedNavGroupId =

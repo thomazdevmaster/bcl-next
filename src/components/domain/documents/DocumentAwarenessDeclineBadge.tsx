@@ -30,7 +30,7 @@ export function DocumentAwarenessDeclineBadge({
         className="inline-flex shrink-0 cursor-help rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"
         aria-label={ariaLabel}
       >
-        <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--warning)_45%,var(--border))] bg-[color-mix(in_srgb,var(--warning)_16%,var(--card))] px-1.5 text-[10px] font-bold leading-none text-[var(--warning)]">
+        <span className="bcl-status-badge min-h-6 min-w-6 px-1.5 text-[10px] font-bold leading-none bcl-status-badge--amber">
           {count}
         </span>
       </button>
