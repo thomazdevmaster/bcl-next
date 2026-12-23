@@ -1,7 +1,7 @@
 import { apiFetch } from "@/lib/api";
 
-import type { EnrollmentDraftPayload } from "@/domains/enrollments/types";
 import type { EnrollmentPreviewResult } from "@/domains/enrollments/types";
+import type { AssociateRegistrationDraftPayload } from "@/domains/associates/registrationPayload";
 
 export type AssociateRegistrationDraft = {
   id: number;
@@ -9,11 +9,7 @@ export type AssociateRegistrationDraft = {
   enrollmentNumber: string;
   currentStep: string;
   updatedAt?: string;
-  payload: EnrollmentDraftPayload & {
-    categoryId?: string;
-    registeredAt?: string;
-    deferEnrollment?: boolean;
-  };
+  payload: AssociateRegistrationDraftPayload;
 };
 
 export type AssociateRegistrationSubmitResult = {

@@ -86,7 +86,7 @@ export function GuardianMinorLinksPanel({
     [people],
   );
 
-  const minorOptions: IconSelectOption[] = useMemo(
+  const minorOptions: IconSelectOption<string>[] = useMemo(
     () => [
       { value: EMPTY, label: "Selecione…", icon: "person" },
       ...minorsWithoutLink.map((person) => ({
@@ -98,7 +98,7 @@ export function GuardianMinorLinksPanel({
     [minorsWithoutLink],
   );
 
-  const adultOptions: IconSelectOption[] = useMemo(
+  const adultOptions: IconSelectOption<string>[] = useMemo(
     () => [
       { value: EMPTY, label: "Selecione…", icon: "person" },
       ...adults.map((person) => ({
@@ -110,7 +110,7 @@ export function GuardianMinorLinksPanel({
     [adults],
   );
 
-  const relationshipOptions: IconSelectOption[] = useMemo(
+  const relationshipOptions: IconSelectOption<string>[] = useMemo(
     () => [
       { value: EMPTY, label: "Selecione…", icon: "family_restroom" },
       ...Object.entries(GUARDIAN_RELATIONSHIP_LABEL).map(([value, label]) => ({
@@ -269,35 +269,32 @@ export function GuardianMinorLinksPanel({
             até o vínculo. A matrícula continua exigindo responsável.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="font-medium">Menor</span>
+            <div className="grid gap-1 text-sm sm:col-span-2">
               <IconSelect
+                label="Menor"
                 value={minorId}
                 options={minorOptions}
                 onChange={setMinorId}
-                ariaLabel="Menor de idade"
               />
-            </label>
-            <label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="font-medium">Responsável (maior de idade)</span>
+            </div>
+            <div className="grid gap-1 text-sm sm:col-span-2">
               <IconSelect
+                label="Responsável (maior de idade)"
                 value={guardianId}
                 options={adultOptions}
                 onChange={setGuardianId}
-                ariaLabel="Responsável"
               />
-            </label>
-            <label className="grid gap-1 text-sm sm:col-span-2">
-              <span className="font-medium">Parentesco</span>
+            </div>
+            <div className="grid gap-1 text-sm sm:col-span-2">
               <IconSelect
+                label="Parentesco"
                 value={relationship}
                 options={relationshipOptions}
                 onChange={(value) =>
                   setRelationship(value as GuardianRelationship | "")
                 }
-                ariaLabel="Parentesco"
               />
-            </label>
+            </div>
           </div>
           <button
             type="button"

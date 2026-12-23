@@ -367,11 +367,13 @@ function GenericDomainWorkspace({
         can(roles, "enrollments", "create", permissions) &&
         row.canStartEnrollment !== false
       ) {
+        const enrollmentHref = `/gestao/secretaria/matriculas/nova?associado=${encodeURIComponent(String(row.id ?? ""))}`;
         extras.push({
           id: "start-enrollment",
           label: "Efetivar matrícula",
           icon: "school",
-          href: `/gestao/secretaria/matriculas/nova?associado=${encodeURIComponent(String(row.id ?? ""))}`,
+          href: enrollmentHref,
+          onSelect: () => window.location.assign(enrollmentHref),
         });
       }
       const registrationDraftId = row.registrationDraftId;
@@ -381,11 +383,13 @@ function GenericDomainWorkspace({
         registrationDraftId != null &&
         String(registrationDraftId).trim() !== ""
       ) {
+        const draftHref = `/gestao/associados/rascunhos/${encodeURIComponent(String(registrationDraftId))}`;
         extras.unshift({
           id: "continue-registration",
           label: "Continuar cadastro",
           icon: "edit_note",
-          href: `/gestao/associados/rascunhos/${encodeURIComponent(String(registrationDraftId))}`,
+          href: draftHref,
+          onSelect: () => window.location.assign(draftHref),
         });
       }
       const showView = includeView || resource === "associates";

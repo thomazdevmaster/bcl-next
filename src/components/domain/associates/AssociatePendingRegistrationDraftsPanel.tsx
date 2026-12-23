@@ -148,9 +148,10 @@ export function AssociatePendingRegistrationDraftsPanel({
         title="Excluir rascunho"
         description="O rascunho será descartado. Nenhum sócio criado por ele será removido automaticamente."
         confirmLabel={busy ? "Excluindo…" : "Excluir"}
-        confirmDisabled={busy}
+        busy={busy}
+        danger
         onConfirm={() => void confirmDelete()}
-        onCancel={() => {
+        onClose={() => {
           if (!busy) setPendingDeleteId(null);
         }}
       />

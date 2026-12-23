@@ -3,6 +3,12 @@ import type { EnrollmentRole } from "@/domains/enrollments/types";
 
 import type { AssociateRegistrationPayload } from "./steps";
 
+/** Corpo JSON do rascunho na API (sem confirmação de senha em texto). */
+export type AssociateRegistrationDraftPayload = Omit<
+  AssociateRegistrationPayload,
+  "password" | "confirmPassword"
+> & { password?: string };
+
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -31,7 +37,6 @@ export function defaultAssociateRegistrationPayload(): AssociateRegistrationPayl
     registeredAt: todayIso(),
     deferEnrollment: true,
     personId: null,
-    associateId: null,
     userAccountCreated: false,
     password: "",
     confirmPassword: "",
@@ -59,7 +64,10 @@ export function mergeAssociateRegistrationPayload(
         : base.registeredAt,
     deferEnrollment: true,
     personId: committedId(raw?.personId, base.personId),
-    associateId: committedId(raw?.associateId, base.associateId),
+    associateId: (() => {
+      const id = committedId(raw?.associateId, base.associateId);
+      return id == null ? "" : String(id);
+    })(),
     userAccountCreated: raw?.userAccountCreated === true,
     password: "",
     confirmPassword: "",
@@ -71,16 +79,14 @@ export function associateRegistrationPayloadForApi(
   values: AssociateRegistrationPayload,
   sealedPassword?: string,
   preserveIds?: Pick<AssociateRegistrationPayload, "personId" | "associateId">,
-): Omit<AssociateRegistrationPayload, "password" | "confirmPassword"> & {
-  password?: string;
-} {
+): AssociateRegistrationDraftPayload {
   const { password: _p, confirmPassword: _c, ...rest } = values;
   const personId = committedId(rest.personId, preserveIds?.personId);
   const associateId = committedId(rest.associateId, preserveIds?.associateId);
   const body = {
     ...rest,
     personId,
-    associateId,
+    associateId: associateId == null ? "" : String(associateId),
   };
   if (sealedPassword) {
     return { ...body, password: sealedPassword };

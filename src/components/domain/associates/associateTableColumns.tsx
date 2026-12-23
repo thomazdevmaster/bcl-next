@@ -247,7 +247,6 @@ export function createAssociateTableColumns(
         meta: {
           filterVariant: "select",
           exportValue: (row) => formatExport(row, "registrationDraftPending"),
-          minWidth: 120,
         },
         cell: ({ row }) => (
           <RegistrationDraftSituationBadge
