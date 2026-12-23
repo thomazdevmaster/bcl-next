@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -12,52 +12,44 @@ import { useAuth } from "@/contexts/AuthContext";
 import { hasRole } from "@/core/auth/roles";
 import { listAssociateCategories } from "@/domains/associates/api";
 import {
+  commitAssociateRegistrationPersonal,
+  commitAssociateRegistrationProfiles,
   createAssociateRegistrationDraft,
+  getAssociateRegistrationDraft,
   submitAssociateRegistration,
   updateAssociateRegistrationDraft,
 } from "@/domains/associates/registrationApi";
 import {
-  associateRegistrationStepsFor,
+  applyEmAdmissaoCategoryId,
+  associateRegistrationPayloadForApi,
+  defaultAssociateRegistrationPayload,
+  mergeAssociateRegistrationPayload,
+  syncAssociateUserRoles,
+} from "@/domains/associates/registrationPayload";
+import {
+  associateSecretaryStepsFor,
+  normalizeAssociateSecretaryStepId,
+  shouldCommitPersonalAfterStep,
   type AssociateRegistrationPayload,
 } from "@/domains/associates/steps";
-import type { AssociateCategory } from "@/domains/associates/types";
-import { mergeEnrollmentPayload, impliedEnrollmentRoles } from "@/domains/enrollments/defaults";
-import { listEnrollmentRequiredDocuments } from "@/domains/enrollments/api";
 import {
-  associateRegistrationStepStatuses,
-  issuesForAssociateRegistrationStep,
-} from "@/domains/associates/validation";
-import { defaultSelectedDocumentIds } from "@/domains/enrollments/validation";
-import type { EnrollmentRequiredDocument } from "@/domains/enrollments/types";
+  associateSecretaryStepStatuses,
+  issuesForAssociateSecretaryStep,
+} from "@/domains/associates/secretaryValidation";
+import type { AssociateCategory } from "@/domains/associates/types";
+import { sealPassword } from "@/lib/passwordCipher";
 import type { CatalogInstrument } from "@/domains/instruments/types";
 import type { Person } from "@/domains/people/types";
 import { apiFetch } from "@/lib/api";
 import { userFacingError } from "@/lib/userMessages";
 
 import { AssociateRegistrationExtras } from "./AssociateRegistrationExtras";
+import { AssociateRegistrationProfilesStep } from "./AssociateRegistrationProfilesStep";
+import { AssociateRegistrationSummaryStep } from "./AssociateRegistrationSummaryStep";
 import { EnrollmentActionBar } from "../enrollments/EnrollmentActionBar";
-import { EnrollmentGuardianStep } from "../enrollments/EnrollmentGuardianStep";
-import { EnrollmentMusicianStep } from "../enrollments/EnrollmentMusicianStep";
 import { EnrollmentPersonalStep } from "../enrollments/EnrollmentPersonalStep";
-import { EnrollmentStudentStep } from "../enrollments/EnrollmentStudentStep";
-import { EnrollmentUserStep } from "../enrollments/EnrollmentUserStep";
 
 const draftSchema = z.record(z.string(), z.unknown());
-
-function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function defaultRegistrationPayload(
-  forceEnrollment: boolean,
-): AssociateRegistrationPayload {
-  return {
-    ...mergeEnrollmentPayload(null),
-    categoryId: "",
-    registeredAt: todayIso(),
-    deferEnrollment: !forceEnrollment,
-  };
-}
 
 type Props = {
   draftId?: number;
@@ -65,13 +57,9 @@ type Props = {
 
 export function AssociateRegistrationWizard({ draftId }: Props) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const forceEnrollment =
-    searchParams.get("etapa") === "matricula" ||
-    searchParams.get("origem") === "matriculas";
   const { roles } = useAuth();
   const form = useForm<AssociateRegistrationPayload>({
-    defaultValues: defaultRegistrationPayload(forceEnrollment),
+    defaultValues: defaultAssociateRegistrationPayload(),
     resolver: zodResolver(draftSchema as never),
     mode: draftId ? "onChange" : "onTouched",
   });
@@ -84,43 +72,26 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
   const [people, setPeople] = useState<Person[]>([]);
   const [categories, setCategories] = useState<AssociateCategory[]>([]);
   const [instruments, setInstruments] = useState<CatalogInstrument[]>([]);
-  const [requiredDocuments, setRequiredDocuments] = useState<
-    EnrollmentRequiredDocument[]
-  >([]);
   const [showStepStatus, setShowStepStatus] = useState(Boolean(draftId));
   const [completeSummary, setCompleteSummary] = useState<string | null>(null);
-  const lastSaved = useRef(defaultRegistrationPayload(forceEnrollment));
+  const lastSaved = useRef(defaultAssociateRegistrationPayload());
 
   const values = form.watch();
   const steps = useMemo(
-    () =>
-      associateRegistrationStepsFor({
-        ...values,
-        deferEnrollment: forceEnrollment ? false : values.deferEnrollment,
-      }),
-    [forceEnrollment, values],
+    () => associateSecretaryStepsFor(values),
+    [values.birthDate],
   );
   const current = steps[Math.min(stepIndex, steps.length - 1)] ?? steps[0];
-  const stageStatuses = useMemo<Record<string, FormStageStatus>>(
-    () =>
-      showStepStatus
-        ? {
-            ...associateRegistrationStepStatuses(values, requiredDocuments, {
-              forceEnrollment,
-            }),
-            personal:
-              values.categoryId.trim().length > 0 ? "valid" : "invalid",
-          }
-        : {},
-    [requiredDocuments, showStepStatus, values],
-  );
+  const stageStatuses = useMemo<Record<string, FormStageStatus>>(() => {
+    if (!showStepStatus) return {};
+    return associateSecretaryStepStatuses(values);
+  }, [showStepStatus, values]);
 
-  const completeReadiness = useMemo(() => {
-    if (values.deferEnrollment && !forceEnrollment) {
-      return { ready: true, reason: null };
-    }
-    return { ready: true, reason: null };
-  }, [forceEnrollment, values.deferEnrollment]);
+  const categoryName = useMemo(() => {
+    const id = applyEmAdmissaoCategoryId(categories);
+    const row = categories.find((item) => String(item.id) === id);
+    return row?.name ?? "Em admissão";
+  }, [categories]);
 
   useEffect(() => {
     if (stepIndex > steps.length - 1) {
@@ -132,28 +103,47 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
     let cancelled = false;
     void (async () => {
       try {
-        const [peopleRows, instrumentRows, documentRows, categoryRows] =
-          await Promise.all([
-            apiFetch<Person[]>("/people"),
-            apiFetch<CatalogInstrument[]>("/instruments"),
-            listEnrollmentRequiredDocuments(),
-            listAssociateCategories(),
-          ]);
+        const [peopleRows, instrumentRows, categoryRows] = await Promise.all([
+          apiFetch<Person[]>("/people"),
+          apiFetch<CatalogInstrument[]>("/instruments"),
+          listAssociateCategories(),
+        ]);
         if (cancelled) return;
         setPeople(peopleRows);
         setInstruments(instrumentRows);
-        setRequiredDocuments(documentRows);
-        setCategories(categoryRows.filter((item) => item.active));
-        const payload = form.getValues();
-        if (payload.selectedDocumentIds.length === 0) {
-          form.setValue(
-            "selectedDocumentIds",
-            defaultSelectedDocumentIds(documentRows, payload.birthDate),
+        const activeCategories = categoryRows.filter((item) => item.active);
+        setCategories(activeCategories);
+        const emAdmissaoId = applyEmAdmissaoCategoryId(activeCategories);
+
+        if (draftId) {
+          const detail = await getAssociateRegistrationDraft(draftId);
+          if (cancelled) return;
+          const payload = mergeAssociateRegistrationPayload(detail.payload);
+          if (emAdmissaoId) payload.categoryId = emAdmissaoId;
+          form.reset(payload);
+          lastSaved.current = payload;
+          setSavedId(detail.id);
+          setEnrollmentNumber(detail.enrollmentNumber);
+          const loadedSteps = associateSecretaryStepsFor(payload);
+          const normalizedStep = normalizeAssociateSecretaryStepId(
+            detail.currentStep,
           );
+          const savedIndex = Math.max(
+            0,
+            loadedSteps.findIndex((step) => step.id === normalizedStep),
+          );
+          setStepIndex(savedIndex);
+          setMaxReachable(savedIndex);
+          setShowStepStatus(true);
+          form.clearErrors();
+          return;
         }
-        if (!payload.categoryId && categoryRows[0]) {
-          form.setValue("categoryId", String(categoryRows[0].id));
+
+        const payload = form.getValues();
+        if (emAdmissaoId) {
+          form.setValue("categoryId", emAdmissaoId);
         }
+        form.setValue("registeredAt", payload.registeredAt || new Date().toISOString().slice(0, 10));
       } catch (caught) {
         if (!cancelled) {
           setError(userFacingError(caught, "Não foi possível carregar o assistente."));
@@ -163,53 +153,45 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [form]);
+  }, [draftId, form]);
 
   useEffect(() => {
     if (!values.createUser) return;
-    const currentRoles = form.getValues("roles");
-    if (currentRoles.length > 0) return;
-    form.setValue("roles", impliedEnrollmentRoles(values), { shouldDirty: true });
-  }, [form, values.createUser, values.isMusician, values.isStudent, values]);
+    form.setValue(
+      "roles",
+      syncAssociateUserRoles(values.isMusician, values.isStudent),
+      { shouldDirty: true },
+    );
+  }, [form, values.createUser, values.isMusician, values.isStudent]);
 
-  const persist = useCallback(
-    async (stepId: string) => {
-      const payload = form.getValues();
-      if (forceEnrollment) {
-        payload.deferEnrollment = false;
-      }
+  const saveDraftJson = useCallback(
+    async (stepId: string, options?: { deferUrlReplace?: boolean }) => {
+      const payload = associateRegistrationPayloadForApi(
+        form.getValues(),
+        undefined,
+        lastSaved.current,
+      );
       const body = { currentStep: stepId, payload };
+      const isCreate = savedId == null;
       const saved =
-        savedId == null
+        isCreate
           ? await createAssociateRegistrationDraft(body)
           : await updateAssociateRegistrationDraft(savedId, body);
       setSavedId(saved.id);
       setEnrollmentNumber(saved.enrollmentNumber);
-      lastSaved.current = {
-        ...defaultRegistrationPayload(forceEnrollment),
-        ...saved.payload,
-      };
-      if (savedId == null) {
+      const merged = mergeAssociateRegistrationPayload(saved.payload);
+      lastSaved.current = merged;
+      form.reset(merged, { keepDefaultValues: false });
+      if (isCreate && !options?.deferUrlReplace) {
         router.replace(`/gestao/associados/rascunhos/${saved.id}`);
       }
       return saved.id;
     },
-    [forceEnrollment, form, router, savedId],
+    [form, router, savedId],
   );
 
   async function validateCurrent(): Promise<boolean> {
-    const issues = issuesForAssociateRegistrationStep(
-      current.id,
-      form.getValues(),
-      requiredDocuments,
-      { forceEnrollment },
-    );
-  if (current.id === "personal" && !form.getValues("categoryId").trim()) {
-      issues.push({
-        path: "categoryId",
-        message: "Selecione a categoria do associado.",
-      });
-    }
+    const issues = issuesForAssociateSecretaryStep(current.id, form.getValues());
     setShowStepStatus(true);
     if (issues.length === 0) {
       form.clearErrors();
@@ -225,18 +207,67 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
     return false;
   }
 
+  async function commitProfilesFromForm(draftId: number) {
+    const raw = form.getValues();
+    const sealed =
+      raw.password.trim().length > 0
+        ? await sealPassword(raw.password)
+        : undefined;
+    const committed = await commitAssociateRegistrationProfiles(
+      draftId,
+      associateRegistrationPayloadForApi(raw, sealed, lastSaved.current),
+    );
+    const merged = mergeAssociateRegistrationPayload(committed.payload);
+    lastSaved.current = merged;
+    form.reset(merged);
+    if (committed.temporaryPassword) {
+      setCompleteSummary(
+        `Usuário criado. Senha temporária: ${committed.temporaryPassword}`,
+      );
+    }
+  }
+
   async function handleAdvance() {
     setError(null);
     const valid = await validateCurrent();
     if (!valid) return;
+    const nextIndex = Math.min(stepIndex + 1, steps.length - 1);
+    const nextStep = steps[nextIndex];
     setBusy(true);
+    const draftWasNew = savedId == null;
     try {
-      await persist(steps[stepIndex + 1]?.id ?? current.id);
-      const next = Math.min(stepIndex + 1, steps.length - 1);
-      setStepIndex(next);
-      setMaxReachable((value) => Math.max(value, next));
+      const persistStep =
+        current.id === "profiles" ? current.id : (nextStep?.id ?? current.id);
+      let id = await saveDraftJson(persistStep, {
+        deferUrlReplace: draftWasNew,
+      });
+      if (shouldCommitPersonalAfterStep(current.id, nextStep?.id)) {
+        const committed = await commitAssociateRegistrationPersonal(
+          id,
+          associateRegistrationPayloadForApi(
+            form.getValues(),
+            undefined,
+            lastSaved.current,
+          ),
+        );
+        const merged = mergeAssociateRegistrationPayload(committed.payload);
+        lastSaved.current = merged;
+        form.reset(merged);
+        setEnrollmentNumber(committed.enrollmentNumber);
+      }
+      if (current.id === "profiles") {
+        await commitProfilesFromForm(id);
+        id = await saveDraftJson(nextStep?.id ?? current.id, {
+          deferUrlReplace: draftWasNew,
+        });
+      }
+      setStepIndex(nextIndex);
+      setMaxReachable((value) => Math.max(value, nextIndex));
+      if (draftWasNew) {
+        router.replace(`/gestao/associados/rascunhos/${id}`);
+      }
     } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível salvar o rascunho."));
+      setError(userFacingError(caught, "Não foi possível avançar."));
     } finally {
       setBusy(false);
     }
@@ -246,7 +277,7 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
     setError(null);
     setBusy(true);
     try {
-      await persist(current.id);
+      await saveDraftJson(current.id);
       router.push("/gestao/associados");
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível salvar o rascunho."));
@@ -257,34 +288,61 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
 
   function handleCancel() {
     form.reset(lastSaved.current);
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
     router.push("/gestao/associados");
+  }
+
+  async function handleBack() {
+    setError(null);
+    setBusy(true);
+    try {
+      const prevIndex = Math.max(0, stepIndex - 1);
+      const prevStep = steps[prevIndex];
+      await saveDraftJson(prevStep?.id ?? current.id);
+      setStepIndex(prevIndex);
+    } catch (caught) {
+      setError(userFacingError(caught, "Não foi possível salvar o rascunho."));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleCreate() {
     setError(null);
     const valid = await validateCurrent();
     if (!valid) return;
-    if (!completeReadiness.ready) {
-      setError(completeReadiness.reason);
+    const raw = form.getValues();
+    const profilesIndex = steps.findIndex((step) => step.id === "profiles");
+    if (
+      raw.createUser &&
+      !lastSaved.current.userAccountCreated &&
+      !raw.userAccountCreated
+    ) {
+      if (profilesIndex >= 0) {
+        setStepIndex(profilesIndex);
+        setMaxReachable((value) => Math.max(value, profilesIndex));
+      }
+      setError(
+        "O usuário ainda não foi gravado. Em Perfis e acesso, informe nome de usuário e senha e clique em Avançar nessa etapa antes de confirmar.",
+      );
       return;
     }
     setBusy(true);
     try {
-      const id = await persist(current.id);
+      const id = await saveDraftJson("summary");
       const result = await submitAssociateRegistration(id);
       const passwordNote = result.temporaryPassword
         ? ` Senha temporária: ${result.temporaryPassword}.`
         : "";
       setCompleteSummary(
-        `Associado cadastrado. Inscrição ${result.enrollmentNumber}.${passwordNote}`,
+        `Associado confirmado. Inscrição ${result.enrollmentNumber}.${passwordNote}`,
       );
-      if (result.enrollmentId) {
-        router.push(`/gestao/secretaria/matriculas/${result.enrollmentId}`);
-        return;
-      }
-      router.push(`/gestao/associados`);
+      router.push("/gestao/associados");
     } catch (caught) {
-      setError(userFacingError(caught, "Não foi possível concluir o cadastro."));
+      setError(userFacingError(caught, "Não foi possível confirmar o cadastro."));
     } finally {
       setBusy(false);
     }
@@ -297,8 +355,8 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
         title={savedId ? "Novo associado (rascunho)" : "Novo associado"}
         description={
           enrollmentNumber
-            ? `Número reservado: ${enrollmentNumber}. Revise os dados e conclua com Criar.`
-            : "Cadastro único de pessoa e sócio. Matrícula e documentos podem ser feitos agora ou depois."
+            ? `Nº ${enrollmentNumber}. Salve o rascunho a qualquer momento ou confirme na etapa Resumo.`
+            : "Cadastro de pessoa e associado na secretaria. A matrícula com documentos é feita depois."
         }
         noValidate
         onSubmit={(event) => {
@@ -324,7 +382,9 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
           stages={steps}
           active={stepIndex}
           maxReachable={maxReachable}
-          onSelect={setStepIndex}
+          onSelect={(index) => {
+            if (index <= maxReachable) setStepIndex(index);
+          }}
           statuses={showStepStatus ? stageStatuses : {}}
         />
         {current.id === "personal" ? (
@@ -332,37 +392,32 @@ export function AssociateRegistrationWizard({ draftId }: Props) {
             <EnrollmentPersonalStep
               people={people}
               hideExistingPersonLink
+              hideRoleFlags
+              showMinorGuardianPendingHint
             />
-            <AssociateRegistrationExtras
-              categories={categories}
-              forceEnrollment={forceEnrollment}
-            />
+            <AssociateRegistrationExtras enrollmentNumber={enrollmentNumber} />
           </>
         ) : null}
-        {current.id === "guardian" ? (
-          <EnrollmentGuardianStep people={people} />
+        {current.id === "profiles" ? (
+          <AssociateRegistrationProfilesStep
+            instruments={instruments}
+            allowExtraRoles={hasRole(roles, "admin")}
+          />
         ) : null}
-        {current.id === "musician" ? (
-          <EnrollmentMusicianStep instruments={instruments} />
-        ) : null}
-        {current.id === "student" ? <EnrollmentStudentStep /> : null}
-        {current.id === "user" ? (
-          <EnrollmentUserStep allowExtraRoles={hasRole(roles, "admin")} />
-        ) : null}
-        {current.id === "documents" ? (
-          <p className="text-sm text-[var(--muted)]">
-            Os documentos selecionados serão gerados ao concluir o cadastro. Você
-            poderá assinar e efetivar a matrícula na tela seguinte.
-          </p>
+        {current.id === "summary" ? (
+          <AssociateRegistrationSummaryStep
+            enrollmentNumber={enrollmentNumber}
+            categoryName={categoryName}
+          />
         ) : null}
         <EnrollmentActionBar
           isFirst={stepIndex === 0}
           isLast={stepIndex === steps.length - 1}
           busy={busy}
-          completeDisabled={!completeReadiness.ready}
-          completeHint={completeReadiness.reason}
+          completeLabel="Confirmar e salvar"
+          completeBusyLabel="Confirmando…"
           onCancel={handleCancel}
-          onBack={() => setStepIndex((value) => Math.max(0, value - 1))}
+          onBack={() => void handleBack()}
           onSaveDraft={() => void handleSaveDraft()}
           onAdvance={() => void handleAdvance()}
           onComplete={() => void handleCreate()}

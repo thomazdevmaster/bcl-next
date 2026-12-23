@@ -9,6 +9,7 @@ import { LegalFooterLinks } from "@/components/public/LegalFooterLinks";
 import { BrandLogo } from "@/components/shared/BrandLogo";
 import { UserAvatar } from "@/components/auth/UserAvatar";
 import { needsRegistrationRenewalStatus } from "@/domains/associates/registrationStatus";
+import { useMinorsWithoutGuardianAttention } from "@/domains/associates/useMinorsWithoutGuardianAttention";
 import { NotificationBellStack } from "@/components/notifications/NotificationBellStack";
 import { NotificationInbox } from "@/components/notifications/NotificationInbox";
 import { PushPermissionPromptDialog } from "@/components/notifications/PushPermissionPromptDialog";
@@ -36,13 +37,24 @@ import { useAuth } from "../contexts/AuthContext";
 function applyNavBadges(
   groups: AuthenticatedNavGroup[],
   pendingCount: number,
+  guardianPendingAttention: boolean,
 ): AuthenticatedNavGroup[] {
   const decorate = (items: NavItem[]) =>
-    items.map((item) =>
-      item.href === "/minhas-pendencias"
-        ? { ...item, badgeCount: pendingCount > 0 ? pendingCount : null }
-        : item,
-    );
+    items.map((item) => {
+      if (item.href === "/minhas-pendencias") {
+        return {
+          ...item,
+          badgeCount: pendingCount > 0 ? pendingCount : null,
+        };
+      }
+      if (item.href === "/gestao/associados") {
+        return {
+          ...item,
+          attentionDot: guardianPendingAttention || undefined,
+        };
+      }
+      return item;
+    });
   return groups.map((group) => ({
     ...group,
     items: decorate(group.items),
@@ -53,14 +65,44 @@ function formatSidebarCount(count: number): string {
   return count > 99 ? "99+" : String(count);
 }
 
+function navItemShowsAttentionDot(item: NavItem): boolean {
+  const badge = item.badgeCount != null && item.badgeCount > 0 ? item.badgeCount : 0;
+  return Boolean(item.attentionDot && badge === 0);
+}
+
+function navItemAriaLabel(item: NavItem): string {
+  const badge = item.badgeCount != null && item.badgeCount > 0 ? item.badgeCount : 0;
+  if (badge > 0) return `${item.label}, ${badge} pendências`;
+  if (item.attentionDot) {
+    return `${item.label}, pendência de vínculo com responsável`;
+  }
+  return item.label;
+}
+
+function NavItemLabel({ item, className = "text-sm" }: { item: NavItem; className?: string }) {
+  return (
+    <span className={`inline-flex min-w-0 items-center gap-2 ${className}`}>
+      <span className="truncate">{item.label}</span>
+      {navItemShowsAttentionDot(item) ? (
+        <span
+          className="size-2.5 shrink-0 rounded-full bg-[var(--destructive)]"
+          aria-hidden
+        />
+      ) : null}
+    </span>
+  );
+}
+
 /** Contador sobre o ícone, no mesmo estilo do sino de notificações. */
 function SidebarNavIcon({
   icon,
   count = 0,
+  attentionDot = false,
   className = "text-2xl",
 }: {
   icon: string;
   count?: number;
+  attentionDot?: boolean;
   className?: string;
 }) {
   return (
@@ -73,6 +115,8 @@ function SidebarNavIcon({
         <span className="absolute -right-2 -top-2 inline-flex min-h-5 min-w-5 items-center justify-center rounded-full border-2 border-[var(--sidebar-bg)] bg-[var(--destructive)] px-1 text-[10px] font-bold leading-none text-white">
           {formatSidebarCount(count)}
         </span>
+      ) : attentionDot ? (
+        <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full border-2 border-[var(--sidebar-bg)] bg-[var(--destructive)]" />
       ) : null}
     </span>
   );
@@ -107,13 +151,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       can(auth.roles, "pendencies", "read", auth.permissions),
     auth.user?.id,
   );
+  const guardianAttentionEnabled =
+    auth.isHydrated &&
+    auth.isLoggedIn &&
+    (can(auth.roles, "associates", "read", auth.permissions) ||
+      can(auth.roles, "associates", "update", auth.permissions) ||
+      can(auth.roles, "users", "approve", auth.permissions));
+  const { hasAttention: guardianPendingAttention } =
+    useMinorsWithoutGuardianAttention(guardianAttentionEnabled);
   const navGroups = useMemo(
     () =>
       applyNavBadges(
         getAuthenticatedNavGroups(auth.roles, auth.permissions),
         pendenciesCount,
+        guardianPendingAttention,
       ),
-    [auth.roles, auth.permissions, pendenciesCount],
+    [auth.roles, auth.permissions, pendenciesCount, guardianPendingAttention],
   );
   const {
     count: unreadCount,
@@ -281,11 +334,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isNavSectionExpanded = (group: AuthenticatedNavGroup) =>
     sidenavCollapsed || navSectionsOpen[group.id] !== false;
 
-  const NavLink = ({ href, label, icon, badgeCount }: NavItem) => {
+  const NavLink = ({ item }: { item: NavItem }) => {
+    const { href, label, icon, badgeCount } = item;
     const badge =
       badgeCount != null && badgeCount > 0 ? badgeCount : 0;
-    const ariaLabel =
-      badge > 0 ? `${label}, ${badge} pendências` : label;
     return (
       <Link
         href={href}
@@ -295,11 +347,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
         } ${sidenavCollapsed ? "justify-center px-0" : ""}`}
         title={label}
-        aria-label={ariaLabel}
+        aria-label={navItemAriaLabel(item)}
         aria-current={isActiveRoute(href) ? "page" : undefined}
       >
-        <SidebarNavIcon icon={icon} count={badge} />
-        {!sidenavCollapsed ? <span className="text-sm">{label}</span> : null}
+        <SidebarNavIcon
+          icon={icon}
+          count={badge}
+          attentionDot={navItemShowsAttentionDot(item)}
+        />
+        {!sidenavCollapsed ? <NavItemLabel item={item} /> : null}
       </Link>
     );
   };
@@ -354,20 +410,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               ? "bg-[var(--sidebar-active-bg)] font-semibold text-[var(--sidebar-active-fg)]"
               : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
           }`}
-          aria-label={
-            item.badgeCount != null && item.badgeCount > 0
-              ? `${item.label}, ${item.badgeCount} pendências`
-              : item.label
-          }
+          aria-label={navItemAriaLabel(item)}
           aria-current={isActiveRoute(item.href) ? "page" : undefined}
           onClick={onNavigate}
         >
           <SidebarNavIcon
             icon={item.icon}
             count={item.badgeCount ?? 0}
+            attentionDot={navItemShowsAttentionDot(item)}
             className="text-[24px]"
           />
-          <span>{item.label}</span>
+          <NavItemLabel item={item} />
         </Link>
       ) : subsectionIndent ? (
         <Link
@@ -381,21 +434,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               : "text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]"
           }`}
           title={item.label}
-          aria-label={item.label}
+          aria-label={navItemAriaLabel(item)}
           aria-current={isActiveRoute(item.href) ? "page" : undefined}
         >
-          <span
-            className="material-icons text-2xl w-6 flex-shrink-0"
-            aria-hidden
-          >
-            {item.icon}
-          </span>
-          {!sidenavCollapsed ? (
-            <span className="text-sm">{item.label}</span>
-          ) : null}
+          <SidebarNavIcon
+            icon={item.icon}
+            count={item.badgeCount ?? 0}
+            attentionDot={navItemShowsAttentionDot(item)}
+            className="text-2xl"
+          />
+          {!sidenavCollapsed ? <NavItemLabel item={item} /> : null}
         </Link>
       ) : (
-        <NavLink key={`${keyPrefix}-${item.href}`} {...item} />
+        <NavLink key={`${keyPrefix}-${item.href}`} item={item} />
       ),
     );
 

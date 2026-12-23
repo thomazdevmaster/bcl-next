@@ -32,7 +32,7 @@ describe("SignupApprovalActions", () => {
     expect(approve.hasAttribute("disabled")).toBe(false);
   });
 
-  it("não permite marcar cadastro correto para menor sem responsável", () => {
+  it("permite aprovar menor sem responsável com aviso de papel amigos", async () => {
     render(
       <SignupApprovalActions
         userId={12}
@@ -42,14 +42,20 @@ describe("SignupApprovalActions", () => {
       />,
     );
 
+    expect(
+      screen.getByText(/permanece só com papel amigos/i),
+    ).toBeTruthy();
+
     const checkbox = screen.getByRole("checkbox", {
       name: /cadastro correto/i,
     }) as HTMLInputElement;
-    expect(checkbox.disabled).toBe(true);
+    expect(checkbox.disabled).toBe(false);
+
+    await userEvent.click(checkbox);
     expect(
       screen.getByRole("button", { name: /aprovar cadastro/i }).hasAttribute(
         "disabled",
       ),
-    ).toBe(true);
+    ).toBe(false);
   });
 });

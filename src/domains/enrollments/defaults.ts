@@ -49,6 +49,8 @@ export const ENROLLMENT_EMPTY_PAYLOAD: EnrollmentDraftPayload = {
     level: "",
   },
   username: "",
+  password: "",
+  confirmPassword: "",
   roles: [],
   selectedDocumentIds: [],
   documentBodyHtml: {},

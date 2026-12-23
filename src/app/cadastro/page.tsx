@@ -13,7 +13,9 @@ import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField, type FormStageFieldProps } from "@/components/forms/FormStageField";
 import { postLoginRoute } from "@/core/auth/postLoginRoute";
 import { useAuth } from "@/contexts/AuthContext";
+import { MINOR_GUARDIAN_LINK_PENDING_MESSAGE } from "@/domains/people/minorRegistration";
 import { splitPersonFullName } from "@/domains/people/personName";
+import { isPersonUnderage } from "@/domains/people/types";
 import { loadSignupLegalPolicies } from "@/domains/privacy/legalAcceptanceFlow";
 import {
   emptyLegalAcceptanceValues,
@@ -228,6 +230,9 @@ function CadastroEmailSignupForm({
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const busy = saving || form.formState.isSubmitting;
+  const birthDate = form.watch("birthDate");
+  const minorSignup =
+    Boolean(birthDate) && isPersonUnderage(String(birthDate));
 
   const onSubmit = async (values: SignupFormValues) => {
     setError(null);
@@ -284,6 +289,9 @@ function CadastroEmailSignupForm({
                   <FormStageField<SignupFormValues>
                     key={field.name}
                     {...field}
+                    {...(field.name === "birthDate" && minorSignup
+                      ? { infoMessage: MINOR_GUARDIAN_LINK_PENDING_MESSAGE }
+                      : {})}
                     onEdit={() => setError(null)}
                   />
                 ))}
@@ -295,7 +303,7 @@ function CadastroEmailSignupForm({
         <FormFeedback error={error} notice={notice} picture={googlePicture} />
         <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] pt-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="m-0 text-xs leading-5 text-[var(--muted)]">
-            Os campos com * são obrigatórios. Menores de idade devem fazer o cadastro pela secretaria.
+            Os campos com * são obrigatórios. Menores podem se cadastrar; o vínculo com o responsável é feito depois pela secretaria.
           </p>
           <button
             type="submit"

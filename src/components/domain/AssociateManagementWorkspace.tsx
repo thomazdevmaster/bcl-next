@@ -1,21 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ResponsiveTabs } from "@/components/shared/ResponsiveTabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import { importAssociatesCsv } from "@/domains/associates/api";
+import { useMinorsWithoutGuardianAttention } from "@/domains/associates/useMinorsWithoutGuardianAttention";
 import { userFacingError } from "@/lib/userMessages";
 
 import { UserApprovals } from "@/components/domain/UserApprovals";
 import { SignupAccountReviewHost } from "@/components/domain/users/SignupAccountReviewHost";
 
 import { AssociateCategoriesPanel } from "./AssociateCategoriesPanel";
+import { AssociatePendingRegistrationDraftsPanel } from "./associates/AssociatePendingRegistrationDraftsPanel";
+import { GuardianMinorLinksPanel } from "./associates/GuardianMinorLinksPanel";
 import { DomainWorkspace } from "./DomainWorkspace";
+import { hasRole } from "@/core/auth/roles";
 
-type AssociatesSection = "associates" | "categories";
+type AssociatesSection = "associates" | "guardian-links" | "categories";
 
 const associatesTabs = [
   {
@@ -24,6 +28,13 @@ const associatesTabs = [
     icon: "badge",
     tabId: "associates-list-tab",
     panelId: "associates-list-panel",
+  },
+  {
+    value: "guardian-links",
+    label: "Vínculo menor/responsável",
+    icon: "family_restroom",
+    tabId: "associates-guardian-links-tab",
+    panelId: "associates-guardian-links-panel",
   },
   {
     value: "categories",
@@ -44,12 +55,44 @@ export function AssociateManagementWorkspace() {
   const { roles, permissions } = useAuth();
   const canImport = can(roles, "associates", "update", permissions);
   const canRegister = can(roles, "associate_registrations", "create", permissions);
+  const canManageRegistrationDrafts = can(
+    roles,
+    "associate_registrations",
+    "read",
+    permissions,
+  );
+  const canDiscardRegistrationDrafts = can(
+    roles,
+    "associate_registrations",
+    "delete",
+    permissions,
+  );
   const canApproveSignups = can(roles, "users", "approve", permissions);
+  const canLinkGuardians = can(roles, "associates", "update", permissions);
+  const canSeeGuardianAttention =
+    can(roles, "associates", "read", permissions) ||
+    can(roles, "associates", "update", permissions) ||
+    can(roles, "users", "approve", permissions);
+  const { hasAttention: guardianPendingAttention } =
+    useMinorsWithoutGuardianAttention(canSeeGuardianAttention);
+  const isAdmin = hasRole(roles, "admin");
+
+  const tabOptions = useMemo(
+    () =>
+      associatesTabs.map((tab) =>
+        tab.value === "guardian-links"
+          ? { ...tab, attentionDot: guardianPendingAttention }
+          : tab,
+      ),
+    [guardianPendingAttention],
+  );
 
   const panelId =
     section === "associates"
       ? "associates-list-panel"
-      : "associates-categories-panel";
+      : section === "guardian-links"
+        ? "associates-guardian-links-panel"
+        : "associates-categories-panel";
 
   const onImportFile = async (file: File) => {
     setImporting(true);
@@ -88,7 +131,7 @@ export function AssociateManagementWorkspace() {
 
       <ResponsiveTabs
         label="Seções de associados"
-        options={associatesTabs}
+        options={tabOptions}
         value={section}
         onChange={setSection}
         className="w-full"
@@ -99,7 +142,9 @@ export function AssociateManagementWorkspace() {
           aria-labelledby={
             section === "associates"
               ? "associates-list-tab"
-              : "associates-categories-tab"
+              : section === "guardian-links"
+                ? "associates-guardian-links-tab"
+                : "associates-categories-tab"
           }
           className="min-w-0 p-3 sm:p-4"
         >
@@ -154,6 +199,11 @@ export function AssociateManagementWorkspace() {
                   {importMessage}
                 </p>
               ) : null}
+              <AssociatePendingRegistrationDraftsPanel
+                enabled={canManageRegistrationDrafts}
+                canDelete={canDiscardRegistrationDrafts}
+                onChanged={() => setRefreshKey((value) => value + 1)}
+              />
               <DomainWorkspace
                 key={refreshKey}
                 resource="associates"
@@ -162,6 +212,12 @@ export function AssociateManagementWorkspace() {
                 createNoun="associado"
               />
             </div>
+          ) : section === "guardian-links" ? (
+            <GuardianMinorLinksPanel
+              canUpdate={canLinkGuardians}
+              isAdmin={isAdmin}
+              onChanged={() => setRefreshKey((value) => value + 1)}
+            />
           ) : (
             <AssociateCategoriesPanel />
           )}

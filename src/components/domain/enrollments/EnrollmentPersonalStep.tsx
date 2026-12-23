@@ -1,15 +1,21 @@
 "use client";
 
-import { Controller, useFormContext } from "react-hook-form";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 
 import { FormStageBlock } from "@/components/forms/FormStageBlock";
 import { FormStageField } from "@/components/forms/FormStageField";
+import { StructuredAddressFields } from "@/components/forms/StructuredAddressFields";
 import { FormFieldValidationShell } from "@/components/forms/validations/FormFieldValidationShell";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
-import { BRAZILIAN_STATES } from "@/domains/people/structuredAddress";
-import { formatCpf, formatRg, personFullName, type Person } from "@/domains/people/types";
+import { MINOR_GUARDIAN_LINK_PENDING_MESSAGE } from "@/domains/people/minorRegistration";
+import {
+  formatCpf,
+  formatRg,
+  isPersonUnderage,
+  personFullName,
+  type Person,
+} from "@/domains/people/types";
 import { formatPhoneNumber } from "@/domains/people/formatting";
-import { formatPostalCode } from "@/domains/people/cep";
 import type { EnrollmentDraftPayload } from "@/domains/enrollments/types";
 
 import {
@@ -21,13 +27,27 @@ type Props = {
   people: Person[];
   readOnly?: boolean;
   hideExistingPersonLink?: boolean;
+  /** Oculta músico/aluno/usuário (etapa de perfis no cadastro de associado). */
+  hideRoleFlags?: boolean;
+  /** Aviso de vínculo pendente quando a data indica menor (cadastro secretaria / matrícula). */
+  showMinorGuardianPendingHint?: boolean;
 };
 
 export function EnrollmentPersonalStep({
   people,
   readOnly = false,
   hideExistingPersonLink = false,
+  hideRoleFlags = false,
+  showMinorGuardianPendingHint = false,
 }: Props) {
+  const birthDate = useWatch<EnrollmentDraftPayload, "birthDate">({
+    name: "birthDate",
+  });
+  const minorHint =
+    showMinorGuardianPendingHint &&
+    birthDate &&
+    isPersonUnderage(String(birthDate));
+
   const peopleOptions = [
     EMPTY_SELECT_OPTION,
     ...people.map((person) => ({
@@ -36,15 +56,6 @@ export function EnrollmentPersonalStep({
       icon: "person",
     })),
   ];
-  const stateOptions = [
-    EMPTY_SELECT_OPTION,
-    ...BRAZILIAN_STATES.map((state) => ({
-      value: state,
-      label: state,
-      icon: "map",
-    })),
-  ];
-
   return (
     <FormStageBlock
       title="Dados pessoais"
@@ -75,6 +86,9 @@ export function EnrollmentPersonalStep({
           type="date"
           required
           disabled={readOnly}
+          infoMessage={
+            minorHint ? MINOR_GUARDIAN_LINK_PENDING_MESSAGE : undefined
+          }
         />
         <FormStageField<EnrollmentDraftPayload>
           name="phone"
@@ -99,7 +113,11 @@ export function EnrollmentPersonalStep({
           disabled={readOnly}
           inputMode="numeric"
           formatValue={formatCpf}
-          optionalMessage="Opcional."
+          optionalMessage={
+            minorHint
+              ? "Opcional para menores."
+              : "Opcional."
+          }
         />
         <FormStageField<EnrollmentDraftPayload>
           name="rg"
@@ -108,63 +126,23 @@ export function EnrollmentPersonalStep({
           formatValue={formatRg}
           optionalMessage="Opcional."
         />
-        <FormStageField<EnrollmentDraftPayload>
-          name="postalCode"
-          label="CEP"
-          disabled={readOnly}
-          inputMode="numeric"
-          formatValue={formatPostalCode}
-          optionalMessage="Opcional."
-        />
-        <FormStageField<EnrollmentDraftPayload>
-          name="street"
-          label="Logradouro"
-          disabled={readOnly}
-          optionalMessage="Opcional."
-        />
-        <FormStageField<EnrollmentDraftPayload>
-          name="addressNumber"
-          label="Número"
-          disabled={readOnly}
-          optionalMessage="Opcional."
-        />
-        <FormStageField<EnrollmentDraftPayload>
-          name="complement"
-          label="Complemento"
-          disabled={readOnly}
-          optionalMessage="Opcional."
-        />
-        <FormStageField<EnrollmentDraftPayload>
-          name="unit"
-          label="Unidade"
-          disabled={readOnly}
-          optionalMessage="Opcional."
-        />
-        <FormStageField<EnrollmentDraftPayload>
-          name="neighborhood"
-          label="Bairro"
-          disabled={readOnly}
-          optionalMessage="Opcional."
-        />
-        <FormStageField<EnrollmentDraftPayload>
-          name="city"
-          label="Cidade"
-          disabled={readOnly}
-          optionalMessage="Opcional."
-        />
-        <EnrollmentSelectField
-          name="state"
-          label="UF"
-          options={stateOptions}
-          disabled={readOnly}
-          optionalMessage="Opcional."
+        <StructuredAddressFields<EnrollmentDraftPayload>
+          readOnly={readOnly}
+          className="sm:col-span-2"
         />
       </div>
-      <div className="mt-5 grid gap-3">
-        <FlagCheckbox name="isMusician" label="Músico" icon="music_note" disabled={readOnly} />
-        <FlagCheckbox name="isStudent" label="Aluno" icon="school" disabled={readOnly} />
-        <FlagCheckbox name="createUser" label="Usuário do sistema" icon="manage_accounts" disabled={readOnly} />
-      </div>
+      {hideRoleFlags ? null : (
+        <div className="mt-5 grid gap-3">
+          <FlagCheckbox name="isMusician" label="Músico" icon="music_note" disabled={readOnly} />
+          <FlagCheckbox name="isStudent" label="Aluno" icon="school" disabled={readOnly} />
+          <FlagCheckbox
+            name="createUser"
+            label="Usuário do sistema"
+            icon="manage_accounts"
+            disabled={readOnly}
+          />
+        </div>
+      )}
     </FormStageBlock>
   );
 }

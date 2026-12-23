@@ -17,6 +17,6 @@ describe("registrationStatus", () => {
     expect(registrationStatusClass("active")).toContain("emerald");
     expect(registrationStatusClass("expiring")).toContain("amber");
     expect(registrationStatusClass("expired")).toContain("red");
-    expect(registrationStatusClass("inactive")).toContain("zinc");
+    expect(registrationStatusClass("inactive")).toContain("neutral");
   });
 });

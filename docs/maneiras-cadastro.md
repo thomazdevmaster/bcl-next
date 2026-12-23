@@ -28,14 +28,14 @@ Implementações legadas podem ainda usar `pending` no lugar de `awaiting_approv
 3. Ao entrar, é obrigatório os aceites dos termos e permissões necessárias (notificação e whatsapp)
 4. É obrigatório o complemento dos dados obrigatórios faltantes do google (os que já tiver podem vir preenchidos) — **sem repetir** o aceite de termos/políticas na tela de complemento (já registrado no passo 3)
 - Data de nascimento
-  - Caso seja menor de idade deve ser informado que será obrigatório o cadastro de um responsável
+  - Menor de idade: **sem** etapa de responsável no fluxo; cadastro fica **pendente de vínculo** (aba Associados → Vínculo menor/responsável). Sessão só com `amigos` até o vínculo. **CPF opcional** para menores.
 - Telefone (whatsapp)
 - Endereço
 5. Quem tiver a permissão "Autorizar cadastros e senhas" deve receber a notificação de Selecionar esta notificação "Cadastro aguardando aprovação"
-- Caso for menor de idade, deve ser destacado
+- Caso for menor de idade, deve ser destacado (vínculo com responsável ainda pendente, se for o caso)
 - Ao clicar na notificação deve abrir a modal do usuário
 - deve verificar os dados e caso contenha alguma divergência, deve ter um campo para contactar o usuário (whatsapp)
-- Caso seja menor de idade, deve ser informado que será obrigatório o cadastro de um responsável
+- Menor sem responsável vinculado: informar que a aprovação concede só `amigos` até o vínculo na secretaria
 - Ao aprovar, deve gravar quem foi o aprovador
 - **Ao aprovar:** cria o `AssociateProfile` com categoria «Em admissão» e número de inscrição conforme a lógica existente; atribui o papel `socio` (além de `amigos` e dos demais papéis que o aprovador confirmar)
 
@@ -51,7 +51,7 @@ Implementações legadas podem ainda usar `pending` no lugar de `awaiting_approv
 - endereço
 - nome de usuário, se deixar em branco o sistema usa primeironome.ultimonome
 2. Clica em enviar cadastro, e já loga no sistema
-- Caso seja menor de idade deve ser informado que será obrigatório o cadastro de um responsável
+- Menor de idade: permitido; aviso de vínculo pendente com responsável e CPF opcional (mesmas regras de sessão §1)
 3. Ao acessar pela primeira vez, a pessoa é criada da seguinte forma:
 - Cria a pessoa PersonEntity com os dados fornecidos
 - **Não** cria ainda `AssociateProfile` (cadastro de associado vem na aprovação)
@@ -60,10 +60,10 @@ Implementações legadas podem ainda usar `pending` no lugar de `awaiting_approv
 - Atribui **somente** o papel `amigos`
 4. Ao entrar, é obrigatório os aceites dos termos e permissões necessárias (notificação e whatsapp)
 5. Quem tiver a permissão "Autorizar cadastros e senhas" deve receber a notificação de Selecionar esta notificação "Cadastro aguardando aprovação"
-- Caso for menor de idade, deve ser destacado
+- Caso for menor de idade, deve ser destacado (vínculo com responsável ainda pendente, se for o caso)
 - Ao clicar na notificação deve abrir a modal do usuário
 - deve verificar os dados e caso contenha alguma divergência, deve ter um campo para contactar o usuário (whatsapp)
-- Caso seja menor de idade, deve ser informado que será obrigatório o cadastro de um responsável
+- Menor sem responsável vinculado: informar que a aprovação concede só `amigos` até o vínculo na secretaria
 - Ao aprovar, deve gravar quem foi o aprovador
 - **Ao aprovar:** cria o `AssociateProfile` com categoria «Em admissão» e número de inscrição conforme a lógica existente; atribui o papel `socio` (além de `amigos` e dos demais papéis que o aprovador confirmar)
 
@@ -71,36 +71,37 @@ Implementações legadas podem ainda usar `pending` no lugar de `awaiting_approv
 - Caso seja menor de idade, só pode avançar para a matrícula após ter um responsável vinculado
 
 ## 3. Cadastro pelo sistema realizado por quem tem permissão
-1. Necessária a permissão para cadastro de associados
-2. Usuário clica em secretaria/associados
-3. Usuario clica em novo associado
-4. Preenche os dados pessoais
-- Nome completo
-- data de nascimento
-- telefone
-- e-mail
-- endereço
-- Caso seja menor de idade deve ser informado que será obrigatório o cadastro de um responsável
-- Seleciona se será usuário ou não
-5. Clica em avançar se Usuário marcado vai para a aba usuário senão avança para etapa 6:
-5.1. preenche os dados de usuário
-- username, se deixar em branco será atribuído primeironome.ultimonome
-- define uma senha inicial, confirma a senha
+1. Necessária a permissão para cadastro de associados (`associate_registrations:create` / atualização do rascunho).
+2. Usuário acessa **Secretaria → Associados** e clica em **Novo associado** (`/gestao/associados/novo`).
+3. O assistente é um **rascunho** (JSON em `associate_registration_drafts`) com número de inscrição reservado. Em **todas as etapas** aparecem as ações:
+   - **Cancelar** — descarta alterações não salvas na sessão e volta à página anterior (lista de associados).
+   - **Voltar** — (exceto na primeira aba) salva o rascunho e retorna à etapa anterior.
+   - **Salvar rascunho e sair** — persiste o JSON do rascunho e volta à lista.
+   - **Avançar** — (exceto na última aba) valida a etapa, salva o rascunho e segue; nas transições abaixo também grava no banco.
+   - **Confirmar e salvar** — (última aba) encerra o rascunho (`status = submitted`); a pessoa e o associado já existem desde o primeiro avanço com persistência.
 
-6 A pessoa é criada da seguinte forma
-- Cria a pessoa PersonEntity com os dados fornecidos
-- Cria o AssociateProfile com categoria "Em admissão" com número de matricula seguindo a lógica existente
-6.1 Se usuario marcado
-- Cria o `UserAccount` com username `primeironome.ultimonome`, `approvalStatus = awaiting_approval`, `active = true`, e a senha definida
-- Atribui **somente** o papel `amigos` até a aprovação administrativa (o associado do passo 6 já existe; o papel `socio` entra **ao aprovar** o usuário)
+### Etapas do assistente (secretaria)
 
-7. Deve ter um avançar para matrícula, para efetivar a matrícula do usuário, caso seja algum músico ou aluno
-- Caso seja menor de idade, só pode avançar para a matrícula após ter um responsável vinculado
+| Etapa | Conteúdo | Ao clicar em **Avançar** |
+| --- | --- | --- |
+| **Dados pessoais** | Nome, nascimento, telefone, e-mail, endereço (CEP com busca automática, como nos demais cadastros). Menor: aviso de **vínculo pendente** (sem etapa Responsável no assistente); **CPF opcional**. Categoria fixa **Em admissão**; data de associação = **hoje** (fuso da banda). | Valida e grava rascunho. Ao sair para Perfis: **`POST …/commit-personal`** — cria/atualiza `PersonEntity` e `AssociateProfile` (categoria slug `em-admissao`, inscrição reservada no rascunho). |
+| **Perfis e acesso** | Checkboxes independentes: **músico**, **aluno**, **usuário do sistema** (formulário com nome de usuário opcional — default `primeironome.ultimonome` —, **senha** e **confirmar senha**; lista de **papéis** só informativa, espelhando músico/aluno/sócio/amigos conforme as marcações, **sem edição** no bloco usuário). Nenhum perfil é obrigatório. | **`POST …/commit-profiles`** — persiste perfis quando marcados; se usuário marcado, cria `UserAccount` com senha informada (selada no cliente), `approvalStatus = awaiting_approval`, `active = true`, papel efetivo só `amigos` até aprovação; `syncImpliedRoles` prepara músico/aluno na conta quando aprovada. |
+| **Resumo** | Conferência somente leitura. | **Confirmar e salvar** → `POST …/submit` (finaliza rascunho). **Não** abre matrícula nem documentos aqui. |
+
+4. **Matrícula** (músico/aluno, documentos, efetivação) fica no fluxo **Secretaria → Matrículas** (`/gestao/secretaria/matriculas`), não neste assistente.
+5. Na **lista de associados**:
+   - Rascunhos **antes** de `commit-personal` aparecem no bloco **Cadastros salvos (ainda sem sócio na lista)** com **Continuar cadastro**.
+   - Depois de `commit-personal`, o sócio entra na tabela com coluna **Cadastro** = badge **Rascunho** (roxo) até **Confirmar e salvar** no assistente; ação **Continuar cadastro** retoma `/gestao/associados/rascunhos/[id]`.
+   - Na coluna **Usuário**, se marcou usuário no rascunho mas a conta ainda não foi criada (`commit-profiles`), exibir **Rascunho** em vez de «Não».
+   - Coluna **Matrícula** (após o nome): badge da situação (`Sem matrícula`, rascunho, aguardando assinatura, ativa, a vencer, vencida, inativa), com as mesmas cores da lista em Secretaria → Matrículas.
+   - Ação **Efetivar matrícula** (quem tem `enrollments:create` e o associado **não** tem matrícula bloqueante) abre **`/gestao/secretaria/matriculas/nova?associado={id}`** com o sócio já selecionado.
+6. Usuário criado na secretaria segue **§3 antigo (6.1)**: `awaiting_approval` + só `amigos` até quem tem `users:approve` aprovar e conceder `socio` (associado já existe desde o commit-personal).
+7. Menor de idade (secretaria, Google e cadastro público): **sem** etapa/aba de responsável no fluxo de cadastro; pendência de **vínculo** na aba **Vínculo menor/responsável**; sessão **somente `amigos`** até o vínculo (e na aprovação sem responsável, sem `socio`). **CPF opcional** para menores. **Matrícula** continua exigindo responsável.
 
 # Vínculo menor de idade com responsável
-- Somente quem tiver permissão de criar ou editar associado
+- Somente quem tiver permissão de criar ou editar associado (`associates:update` para vincular; `admin` para remover vínculo)
 1. Usuário clica em secretaria/associados
-2. clica na aba vinculo menor/resposável
+2. clica na aba **Vínculo menor/responsável** (`GET/PUT/DELETE /associates/guardian-links`)
 3. Exibe uma lista com os vínculos existentes, com as colunas:
 - Nome menor
 - telefone menor
@@ -240,7 +241,7 @@ Permissões citadas neste documento mapeiam para o catálogo (`users:approve`, `
 | Nova matrícula | `/gestao/secretaria/matriculas/nova` e wizard por id | `enrollments:create` |
 | Documentos obrigatórios de matrícula | Configuração em secretaria/matriculas (aba documentos) | `enrollment_documents:*` |
 
-Notificações automáticas de cadastro pendente destinam-se a contas com permissão efetiva **`users:approve`** (preferências por tipo `signup_approval_pending` no centro de notificações).
+Notificações automáticas de cadastro pendente destinam-se a contas com permissão efetiva **`users:approve`** (preferências por tipo `signup_approval_pending` no centro de notificações). **Pedido de nova senha** (`/auth/forgot-password`) gera o mesmo público com tipo `password_reset_pending`.
 
 ## Matriz especificado × implementado (referência)
 
@@ -256,7 +257,8 @@ Atualizar esta tabela quando código ou regras mudarem. **Prevalece sempre o cor
 | Signup §2: enviar e **já logar** | Sim | Legado: login bloqueado enquanto `pending`/`awaiting_approval` |
 | Google: transação não perde cadastro pendente ao exibir 403 | Sim (efeito desejado) | Corrigido com provisionamento em transação isolada (`GoogleFriendAccountProvisioner`) |
 | Secretaria §3: usuário novo com `awaiting_approval` | Sim | Assistência `openUser`: **`approved`** + `active` + senha temporária |
-| Só associado sem músico/aluno/usuário (matrícula depois) | Implícito no fluxo secretaria | Validação do wizard ajustada para não exigir músico/aluno/usuário quando `deferEnrollment` |
+| Assistente secretaria: etapas Dados → (Responsável) → Perfis → Resumo; commits parciais | Sim (§3) | Implementado com `commit-personal`, `commit-profiles` e matrícula via lista |
+| Só associado sem músico/aluno/usuário (matrícula depois) | Sim (§3) | Perfis opcionais; matrícula em `/gestao/secretaria/matriculas` |
 | Aba dedicada vínculo menor/responsável em associados | Sim | UI dedicada **ainda não** espelhada fielmente; vínculo parcialmente via wizard de matrícula/associado e gestão de pessoas |
 | Modal de aprovação com WhatsApp e registro do aprovador | Sim | Aprovação em `/gestao/associados` (`?conta=`); campos WhatsApp/aprovador **parciais** |
 | «Avançar para matrícula» pós-aprovação Google/signup | Sim | Fluxo **parcial** (matrícula via secretaria / enrollments) |

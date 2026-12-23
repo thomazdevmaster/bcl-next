@@ -86,6 +86,7 @@ export type InternalAgendaParticipantRow = {
   userId: number;
   displayName?: string;
   firstName?: string;
+  lastSeenAt?: string | null;
   invitedAt?: string | null;
   attendanceStatus: "pending" | "confirmed" | "declined";
   justification?: string | null;

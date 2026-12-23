@@ -77,6 +77,8 @@ export type EnrollmentDraftPayload = {
   musician: EnrollmentMusicianPayload;
   student: EnrollmentStudentPayload;
   username: string;
+  password: string;
+  confirmPassword: string;
   roles: EnrollmentRole[];
   selectedDocumentIds: number[];
   documentBodyHtml: Record<string, string>;

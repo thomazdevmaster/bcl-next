@@ -7,7 +7,6 @@ import {
   BRAZILIAN_STATES,
   STRUCTURED_ADDRESS_EMPTY,
 } from "../../people/structuredAddress";
-import { isPersonUnderage } from "../../people/types";
 import { isValidUsername } from "../username";
 import { buildLegalAcceptancesSchema } from "../../privacy/schemas/legalAcceptance.schema";
 
@@ -24,10 +23,6 @@ const signupBaseSchema = z.object({
       .refine(
         (value) => value <= todayIsoDate(),
         "A data de nascimento não pode ser futura.",
-      )
-      .refine(
-        (value) => value > todayIsoDate() || !isPersonUnderage(value),
-        "Menores de idade são cadastrados pela banda junto com o responsável. Procure a secretaria.",
       ),
     postalCode: z.string().refine(isPostalCode, POSTAL_CODE_INVALID_MESSAGE),
     street: z.string().trim().min(1, "Informe o logradouro."),

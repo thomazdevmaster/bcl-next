@@ -1,5 +1,6 @@
 import type { Auditable, EntityId, RecordStatus } from "../shared";
 import type { RegistrationStatus } from "@/domains/people/registrationStatus";
+import type { EnrollmentSituation } from "@/domains/enrollments/enrollmentSituation";
 
 export type MaritalStatus =
   | "solteiro"
@@ -88,8 +89,20 @@ export interface Associate extends Auditable {
   username?: string | null;
   roles?: string[];
   lastLoginAt?: string | null;
+  lastSeenAt?: string | null;
   userActive?: boolean;
   cardPayload?: Record<string, unknown> | null;
+  /** Sem matrícula em andamento ou vigente — pode abrir nova matrícula. */
+  canStartEnrollment?: boolean;
+  /** Assistente Novo associado ainda não confirmado (rascunho aberto). */
+  registrationDraftId?: EntityId | null;
+  registrationDraftPending?: boolean;
+  registrationDraftStep?: string | null;
+  /** Marcou usuário no rascunho, conta ainda não criada no commit-profiles. */
+  registrationDraftCreateUser?: boolean;
+  /** Situação da matrícula vigente ou em andamento; `absent` = sem matrícula. */
+  enrollmentSituation?: EnrollmentSituation;
+  enrollmentId?: EntityId | null;
   createdBy?: EntityId | null;
   updatedBy?: EntityId | null;
 }

@@ -41,6 +41,23 @@ function makeRangeColumn(
   >;
 }
 
+function makeTextColumn(
+  filterValue = "",
+): Column<typeof tableFeatures, Record<string, unknown>, unknown> {
+  return {
+    id: "name",
+    columnDef: { meta: { filterVariant: "text" } },
+    getFilterValue: () => filterValue,
+    getFacetedUniqueValues: () => new Map([["Ana", 1]]),
+    setFilterValue: vi.fn(),
+    table: { store: {} },
+  } as unknown as Column<
+    typeof tableFeatures,
+    Record<string, unknown>,
+    unknown
+  >;
+}
+
 function makeSelectColumn(
   filterValue?: string | string[],
   facetedValues: ReadonlyArray<readonly [string, number]> = [
@@ -283,5 +300,41 @@ describe("TableColumnFilter", () => {
     );
 
     expect(column.setFilterValue).toHaveBeenCalledWith(undefined);
+  });
+
+  it("no modo inline, select abre filtro em popover compacto", async () => {
+    const user = userEvent.setup();
+    const column = makeSelectColumn();
+    render(
+      <TableColumnFilter
+        column={column}
+        columnLabel="Matrícula"
+        layout="inline"
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Matrícula: Selecione…" }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Abrir filtros de Matrícula" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Matrícula: Selecione…" }),
+    ).toBeTruthy();
+  });
+
+  it("no modo inline, texto usa botão de popover em vez de campo embutido", () => {
+    render(
+      <TableColumnFilter
+        column={makeTextColumn()}
+        columnLabel="Nome"
+        layout="inline"
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: "Abrir filtro de Nome" }),
+    ).toBeTruthy();
   });
 });

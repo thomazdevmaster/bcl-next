@@ -32,6 +32,15 @@ describe("googleCompletionSchema postalCode", () => {
     ).toBe(true);
   });
 
+  it("acceptsMinorBirthDate", () => {
+    expect(
+      googleCompletionSchema.safeParse({
+        ...validCompletion,
+        birthDate: "2014-03-20",
+      }).success,
+    ).toBe(true);
+  });
+
   it("rejectsIncompleteCep", () => {
     expect(
       googleCompletionSchema.safeParse({

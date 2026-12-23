@@ -10,6 +10,12 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "browsermcp:doctor": "node scripts/browsermcp-doctor.mjs",
+    "browsermcp:reset": "bash scripts/kill-browsermcp-zombies.sh",
+    "e2e:cadastros:smoke": "node scripts/e2e-cadastros-smoke.mjs",
+    "e2e:cadastros:browsermcp": "node scripts/e2e-cadastros-browsermcp.mjs",
+    "fluxo:cadastro-normal": "node scripts/fluxo-cadastro-normal.mjs",
+    "fluxo:cadastro-completo": "node scripts/fluxo-cadastro-completo.mjs",
     "icons:generate": "node scripts/generate-portal-icons.mjs",
     "vendor:pdfjs": "cp node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/vendor/pdfjs/pdf.worker.min.mjs"
   },
@@ -51,7 +57,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@browsermcp/mcp": "^0.1.2",
+    "@browsermcp/mcp": "^2.5.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
@@ -62,6 +68,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.2",
     "jsdom": "^26.1.0",
+    "playwright": "^1.49.1",
     "prettier": "^3.9.10",
     "sharp": "^0.34.5",
     "tailwindcss": "^4",

@@ -1,0 +1,245 @@
+/**
+ * Badges de status — contraste alto no tema claro (evita herança da célula da tabela).
+ */
+
+.bcl-status-badge {
+  --bcl-badge-fg: var(--color-ink);
+  --bcl-badge-bg: var(--card-secondary);
+  --bcl-badge-border: var(--border);
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--bcl-badge-border);
+  background-color: var(--bcl-badge-bg);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--bcl-badge-fg) !important;
+}
+
+.bcl-status-badge--tall {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+}
+
+/* —— Tema claro (padrão) —— */
+.bcl-status-badge--neutral {
+  --bcl-badge-fg: #18181b;
+  --bcl-badge-bg: #d4d4d8;
+  --bcl-badge-border: #52525b;
+}
+
+.bcl-status-badge--muted {
+  --bcl-badge-fg: #334155;
+  --bcl-badge-bg: #e2e8f0;
+  --bcl-badge-border: #64748b;
+}
+
+.bcl-status-badge--emerald {
+  --bcl-badge-fg: #022c22;
+  --bcl-badge-bg: #6ee7b7;
+  --bcl-badge-border: #047857;
+}
+
+.bcl-status-badge--violet {
+  --bcl-badge-fg: #2e1065;
+  --bcl-badge-bg: #c4b5fd;
+  --bcl-badge-border: #6d28d9;
+}
+
+.bcl-status-badge--sky {
+  --bcl-badge-fg: #0c4a6e;
+  --bcl-badge-bg: #7dd3fc;
+  --bcl-badge-border: #0369a1;
+}
+
+.bcl-status-badge--fuchsia {
+  --bcl-badge-fg: #4a044e;
+  --bcl-badge-bg: #f0abfc;
+  --bcl-badge-border: #a21caf;
+}
+
+.bcl-status-badge--rose {
+  --bcl-badge-fg: #4c0519;
+  --bcl-badge-bg: #fda4af;
+  --bcl-badge-border: #be123c;
+}
+
+.bcl-status-badge--amber {
+  --bcl-badge-fg: #451a03;
+  --bcl-badge-bg: #fcd34d;
+  --bcl-badge-border: #b45309;
+}
+
+.bcl-status-badge--orange {
+  --bcl-badge-fg: #431407;
+  --bcl-badge-bg: #fdba74;
+  --bcl-badge-border: #c2410c;
+}
+
+.bcl-status-badge--red {
+  --bcl-badge-fg: #450a0a;
+  --bcl-badge-bg: #fca5a5;
+  --bcl-badge-border: #b91c1c;
+}
+
+.bcl-status-badge--pink {
+  --bcl-badge-fg: #500724;
+  --bcl-badge-bg: #f9a8d4;
+  --bcl-badge-border: #be185d;
+}
+
+.bcl-status-badge--blue {
+  --bcl-badge-fg: #1e3a8a;
+  --bcl-badge-bg: #93c5fd;
+  --bcl-badge-border: #1d4ed8;
+}
+
+.bcl-status-badge--teal {
+  --bcl-badge-fg: #134e4a;
+  --bcl-badge-bg: #5eead4;
+  --bcl-badge-border: #0f766e;
+}
+
+.bcl-status-badge--indigo {
+  --bcl-badge-fg: #1e1b4b;
+  --bcl-badge-bg: #a5b4fc;
+  --bcl-badge-border: #4338ca;
+}
+
+.bcl-status-badge--cyan {
+  --bcl-badge-fg: #164e63;
+  --bcl-badge-bg: #67e8f9;
+  --bcl-badge-border: #0e7490;
+}
+
+.bcl-status-badge--lime {
+  --bcl-badge-fg: #1a2e05;
+  --bcl-badge-bg: #bef264;
+  --bcl-badge-border: #4d7c0f;
+}
+
+.bcl-status-badge--destructive {
+  --bcl-badge-fg: #7f1d1d;
+  --bcl-badge-bg: #fecaca;
+  --bcl-badge-border: #dc2626;
+}
+
+.bcl-status-badge--brand {
+  --bcl-badge-fg: #0e4f55;
+  --bcl-badge-bg: #99f6e4;
+  --bcl-badge-border: #0f766e;
+}
+
+/* —— Tema escuro —— */
+.dark .bcl-status-badge--neutral {
+  --bcl-badge-fg: #f4f4f5;
+  --bcl-badge-bg: color-mix(in srgb, #71717a 24%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #a1a1aa 48%, var(--border));
+}
+
+.dark .bcl-status-badge--muted {
+  --bcl-badge-fg: #cbd5e1;
+  --bcl-badge-bg: color-mix(in srgb, #64748b 22%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #94a3b8 42%, var(--border));
+}
+
+.dark .bcl-status-badge--emerald {
+  --bcl-badge-fg: #a7f3d0;
+  --bcl-badge-bg: color-mix(in srgb, #10b981 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #34d399 42%, var(--border));
+}
+
+.dark .bcl-status-badge--violet {
+  --bcl-badge-fg: #ddd6fe;
+  --bcl-badge-bg: color-mix(in srgb, #8b5cf6 22%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #a78bfa 45%, var(--border));
+}
+
+.dark .bcl-status-badge--sky {
+  --bcl-badge-fg: #bae6fd;
+  --bcl-badge-bg: color-mix(in srgb, #0ea5e9 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #38bdf8 42%, var(--border));
+}
+
+.dark .bcl-status-badge--fuchsia {
+  --bcl-badge-fg: #f5d0fe;
+  --bcl-badge-bg: color-mix(in srgb, #d946ef 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #e879f9 42%, var(--border));
+}
+
+.dark .bcl-status-badge--rose {
+  --bcl-badge-fg: #fecdd3;
+  --bcl-badge-bg: color-mix(in srgb, #f43f5e 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #fb7185 42%, var(--border));
+}
+
+.dark .bcl-status-badge--amber {
+  --bcl-badge-fg: #fde68a;
+  --bcl-badge-bg: color-mix(in srgb, #f59e0b 22%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #fbbf24 45%, var(--border));
+}
+
+.dark .bcl-status-badge--orange {
+  --bcl-badge-fg: #fed7aa;
+  --bcl-badge-bg: color-mix(in srgb, #f97316 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #fb923c 42%, var(--border));
+}
+
+.dark .bcl-status-badge--red {
+  --bcl-badge-fg: #fecaca;
+  --bcl-badge-bg: color-mix(in srgb, #ef4444 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #f87171 42%, var(--border));
+}
+
+.dark .bcl-status-badge--pink {
+  --bcl-badge-fg: #fbcfe8;
+  --bcl-badge-bg: color-mix(in srgb, #ec4899 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #f472b6 42%, var(--border));
+}
+
+.dark .bcl-status-badge--blue {
+  --bcl-badge-fg: #bfdbfe;
+  --bcl-badge-bg: color-mix(in srgb, #3b82f6 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #60a5fa 42%, var(--border));
+}
+
+.dark .bcl-status-badge--teal {
+  --bcl-badge-fg: #99f6e4;
+  --bcl-badge-bg: color-mix(in srgb, #14b8a6 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #2dd4bf 42%, var(--border));
+}
+
+.dark .bcl-status-badge--indigo {
+  --bcl-badge-fg: #c7d2fe;
+  --bcl-badge-bg: color-mix(in srgb, #6366f1 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #818cf8 42%, var(--border));
+}
+
+.dark .bcl-status-badge--cyan {
+  --bcl-badge-fg: #a5f3fc;
+  --bcl-badge-bg: color-mix(in srgb, #06b6d4 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #22d3ee 42%, var(--border));
+}
+
+.dark .bcl-status-badge--lime {
+  --bcl-badge-fg: #d9f99d;
+  --bcl-badge-bg: color-mix(in srgb, #84cc16 20%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, #a3e635 42%, var(--border));
+}
+
+.dark .bcl-status-badge--destructive {
+  --bcl-badge-fg: #fecaca;
+  --bcl-badge-bg: color-mix(in srgb, var(--destructive) 18%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, var(--destructive) 45%, var(--border));
+}
+
+.dark .bcl-status-badge--brand {
+  --bcl-badge-fg: var(--color-brand);
+  --bcl-badge-bg: color-mix(in srgb, var(--color-brand) 16%, var(--card));
+  --bcl-badge-border: color-mix(in srgb, var(--color-brand) 40%, var(--border));
+}

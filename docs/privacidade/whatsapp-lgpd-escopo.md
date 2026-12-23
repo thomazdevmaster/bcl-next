@@ -6,7 +6,7 @@
 
 | Canal | Número | Uso |
 | --- | --- | --- |
-| Telefone institucional (voz e contato geral) | (35) 99727-5401 | Sobre, documentos, DOC-02 relatos |
+| Telefone institucional (voz e contato geral) | (35) 9888-7088 | Sobre, documentos, DOC-02 relatos |
 | WhatsApp oficial (Cloud API + coexistência Business) | (35) 9888-7088 | Atendimento e comunicação da secretaria |
 
 O perfil comercial do WhatsApp deve exibir o site `https://bandacarmelitana.org` e a Política de Privacidade.

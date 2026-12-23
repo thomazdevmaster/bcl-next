@@ -173,13 +173,6 @@ export const peopleCrudFormSchema = z
         message: "Informe um RG válido.",
       });
     }
-    if (minor && !values.guardianId) {
-      context.addIssue({
-        code: "custom",
-        path: ["guardianId"],
-        message: "Menor de idade precisa de uma pessoa responsável.",
-      });
-    }
     if (values.guardianId && !values.guardianRelationship) {
       context.addIssue({
         code: "custom",

@@ -14,6 +14,7 @@ export type ResponsiveTabOption<Value extends string> =
     tabId: string;
     panelId: string;
     completionStatus?: ResponsiveTabCompletionStatus;
+    attentionDot?: boolean;
   };
 
 type ResponsiveTabsProps<Value extends string> = {
@@ -56,6 +57,16 @@ function TabCompletionBadge({
   );
 }
 
+function TabAttentionDot({ show }: { show?: boolean }) {
+  if (!show) return null;
+  return (
+    <span
+      className="inline-block size-2 shrink-0 rounded-full bg-[var(--destructive)]"
+      aria-hidden
+    />
+  );
+}
+
 export function ResponsiveTabs<Value extends string>({
   label,
   options,
@@ -76,9 +87,17 @@ export function ResponsiveTabs<Value extends string>({
   };
   const tabListRef = useRef<HTMLDivElement>(null);
   const mobileOptions: IconSelectOption<Value>[] = options.map(
-    ({ value: optionValue, label: optionLabel, icon, completionStatus }) => ({
+    ({
       value: optionValue,
-      label: tabCompletionLabel(optionLabel, completionStatus),
+      label: optionLabel,
+      icon,
+      completionStatus,
+      attentionDot,
+    }) => ({
+      value: optionValue,
+      label: attentionDot
+        ? `${tabCompletionLabel(optionLabel, completionStatus)} •`
+        : tabCompletionLabel(optionLabel, completionStatus),
       icon,
     }),
   );
@@ -180,7 +199,11 @@ export function ResponsiveTabs<Value extends string>({
                   </span>
                 ) : null}
                 {option.label}
+                <TabAttentionDot show={option.attentionDot} />
                 <TabCompletionBadge status={option.completionStatus} />
+                {option.attentionDot ? (
+                  <span className="sr-only">, pendência de vínculo</span>
+                ) : null}
                 {completionHint ? (
                   <span className="sr-only">, {completionHint}</span>
                 ) : null}

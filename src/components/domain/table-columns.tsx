@@ -1,6 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
 
 import { RegistrationStatusBadge } from "@/components/domain/RegistrationStatusBadge";
+import { StatusFormatBadge } from "@/components/shared/StatusFormatBadge";
 import { tableFeatures } from "@/components/tables/core/table-features";
 import type { TableColumnDef } from "@/components/tables/core/table-features";
 import type { CrudResource } from "@/core/auth/permissions";
@@ -46,14 +47,17 @@ export function createDomainTableColumns(
         ...(filterVariant === "select"
           ? { filterFn: "includesAnyString" as const }
           : {}),
-        cell: ({ row }) =>
-          column.format === "registrationStatus" ? (
-            <RegistrationStatusBadge
-              value={getValue(row.original, column.path)}
-            />
-          ) : (
-            formatCell(row.original, column)
-          ),
+        cell: ({ row }) => {
+          const value = getValue(row.original, column.path);
+          if (column.format === "registrationStatus") {
+            return <RegistrationStatusBadge value={value} />;
+          }
+          if (column.format === "status") {
+            const label = formatCell(row.original, column);
+            return <StatusFormatBadge value={value} label={label} />;
+          }
+          return formatCell(row.original, column);
+        },
       },
     );
     if (column.format === "count") {

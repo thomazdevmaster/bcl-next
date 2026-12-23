@@ -46,6 +46,12 @@ import {
 } from "./domainWorkspaceChoiceHooks";
 import { formatCell, songHasScore } from "./formatCell";
 import {
+  ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS,
+  associateIsMinorWithoutGuardian,
+  associateMinorGuardianHoverTitle,
+  notifyGuardianPendingChanged,
+} from "@/domains/associates/guardianPending";
+import {
   ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY,
   createAssociateTableColumns,
 } from "./associates/associateTableColumns";
@@ -169,6 +175,9 @@ function GenericDomainWorkspace({
         rows = filterSongRecordsForCatalog(rows, roles, permissions);
       }
       setItems(rows);
+      if (resource === "associates") {
+        notifyGuardianPendingChanged();
+      }
     } catch (caught) {
       setError(
         failureMessage(
@@ -353,6 +362,32 @@ function GenericDomainWorkspace({
           onSelect: () => setLinkTarget(row),
         });
       }
+      if (
+        resource === "associates" &&
+        can(roles, "enrollments", "create", permissions) &&
+        row.canStartEnrollment !== false
+      ) {
+        extras.push({
+          id: "start-enrollment",
+          label: "Efetivar matrícula",
+          icon: "school",
+          href: `/gestao/secretaria/matriculas/nova?associado=${encodeURIComponent(String(row.id ?? ""))}`,
+        });
+      }
+      const registrationDraftId = row.registrationDraftId;
+      if (
+        resource === "associates" &&
+        can(roles, "associate_registrations", "update", permissions) &&
+        registrationDraftId != null &&
+        String(registrationDraftId).trim() !== ""
+      ) {
+        extras.unshift({
+          id: "continue-registration",
+          label: "Continuar cadastro",
+          icon: "edit_note",
+          href: `/gestao/associados/rascunhos/${encodeURIComponent(String(registrationDraftId))}`,
+        });
+      }
       const showView = includeView || resource === "associates";
       return createCrudTableRowActions({
         extras,
@@ -370,7 +405,7 @@ function GenericDomainWorkspace({
           : undefined,
       });
     },
-    [canDelete, canManageLinks, canUpdate, openItem, resource, user?.id],
+    [canDelete, canManageLinks, canUpdate, openItem, permissions, resource, roles, user?.id],
   );
 
   const renderRowActions = useCallback(
@@ -604,6 +639,11 @@ function GenericDomainWorkspace({
               emptyMessage={`Nenhum registro de ${domain.label.toLocaleLowerCase("pt-BR")} encontrado.`}
               noResultsMessage="Nenhum registro corresponde à busca ou aos filtros."
               getRowLabel={(row) => config.itemLabel(row)}
+              getRowTitle={
+                resource === "associates"
+                  ? (row) => associateMinorGuardianHoverTitle(row)
+                  : undefined
+              }
               mobilePrimaryLabel={
                 resource === "people" ? "Informações de" : undefined
               }
@@ -616,12 +656,31 @@ function GenericDomainWorkspace({
                             row.username ??
                             "Usuário",
                         )
-                    : resource === "people" || resource === "associates"
-                      ? (row) =>
-                          String(
+                    : resource === "associates"
+                      ? (row) => {
+                          const name = String(
                             row.fullName ??
                               `${String(row.firstName ?? "")} ${String(row.lastName ?? "")}`.trim(),
-                          )
+                          );
+                          if (associateIsMinorWithoutGuardian(row)) {
+                            return (
+                              <span
+                                className={
+                                  ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS
+                                }
+                              >
+                                {name}
+                              </span>
+                            );
+                          }
+                          return name;
+                        }
+                      : resource === "people"
+                        ? (row) =>
+                            String(
+                              row.fullName ??
+                                `${String(row.firstName ?? "")} ${String(row.lastName ?? "")}`.trim(),
+                            )
                       : resource === "patrimony"
                         ? (row) => String(row.name ?? "—")
                         : resource === "songs"
@@ -630,10 +689,26 @@ function GenericDomainWorkspace({
               }
               getMobilePrimaryLabel={
                 resource === "users" || resource === "associates"
-                  ? (row) =>
-                      resource === "associates"
-                        ? String(row.enrollmentNumber ?? "Inscrição")
-                        : String(row.username ?? "Usuário")
+                  ? (row) => {
+                      if (resource === "associates") {
+                        const label = String(
+                          row.enrollmentNumber ?? "Inscrição",
+                        );
+                        if (associateIsMinorWithoutGuardian(row)) {
+                          return (
+                            <span
+                              className={
+                                ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS
+                              }
+                            >
+                              {label}
+                            </span>
+                          );
+                        }
+                        return label;
+                      }
+                      return String(row.username ?? "Usuário");
+                    }
                   : resource === "patrimony"
                       ? (row) => String(row.code ?? "Código")
                       : resource === "songs"

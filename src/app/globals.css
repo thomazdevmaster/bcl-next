@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../core/theme/tokens.css";
+@import "../core/theme/status-badges.css";
 
 /*
  * Material Icons self-hosted via next/font (--font-material-icons no layout).

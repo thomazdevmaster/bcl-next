@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
@@ -62,6 +62,8 @@ type Props = {
 
 export function EnrollmentWizard({ enrollmentId }: Props) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const preselectedAssociateId = searchParams.get("associado");
   const { roles, permissions } = useAuth();
   const canUpdate = can(roles, "enrollments", "update", permissions);
   const form = useForm<EnrollmentDraftPayload>({
@@ -183,6 +185,9 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
               defaultSelectedDocumentIds(documentRows, payload.birthDate),
             );
           }
+          if (preselectedAssociateId?.trim()) {
+            form.setValue("associateId", preselectedAssociateId.trim());
+          }
         }
       } catch (caught) {
         if (!cancelled) {
@@ -193,7 +198,7 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [canUpdate, enrollmentId, form]);
+  }, [canUpdate, enrollmentId, form, preselectedAssociateId]);
 
   useEffect(() => {
     const next = defaultSelectedDocumentIds(requiredDocuments, values.birthDate);

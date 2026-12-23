@@ -13,15 +13,20 @@ import { tableControlMotion } from "../core/tableMotion";
 import { TableDebouncedInput } from "../inputs/TableDebouncedInput";
 import { TableFilterPopover } from "./TableFilterPopover";
 
+export type TableColumnFilterLayout = "stacked" | "inline";
+
 export function TableColumnFilter<TData extends RowData>({
   column,
   columnLabel,
   resetKey,
+  layout = "stacked",
 }: {
   column: Column<typeof tableFeatures, TData, unknown>;
   columnLabel: string;
   resetKey?: number;
+  layout?: TableColumnFilterLayout;
 }) {
+  const inline = layout === "inline";
   // State changes rerender through these subscriptions. Data replacement
   // rerenders the parent header through useTable's render-phase options update.
   useSelector(column.table.store, (state) => state.columnFilters);
@@ -38,10 +43,12 @@ export function TableColumnFilter<TData extends RowData>({
     ? Array.from(facetedValues.keys()).sort().slice(0, 500)
     : [];
   const inputClass = `mt-2 min-h-11 w-full touch-manipulation rounded-[var(--radius)] border border-[var(--border)] bg-[var(--input)] px-2 text-base font-normal text-[var(--foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] min-[960px]:text-sm ${tableControlMotion}`;
+  const flatInputClass = inputClass.replace("mt-2 ", "");
 
   if (isRange) {
     const range = filterValue as
-      [number | undefined, number | undefined] | undefined;
+      | [number | undefined, number | undefined]
+      | undefined;
     const inputType =
       variant === "date"
         ? "date"
@@ -74,7 +81,6 @@ export function TableColumnFilter<TData extends RowData>({
       minMax?.[1] === undefined || !isTemporal
         ? minMax?.[1]
         : formatTemporalFilterValue(minMax[1], variant);
-    const compactInputClass = inputClass.replace("mt-2 ", "");
     const renderRangeBound = (bound: "min" | "max", visibleLabel: string) => (
       <label
         htmlFor={`${column.id}-${bound}-filter`}
@@ -91,13 +97,14 @@ export function TableColumnFilter<TData extends RowData>({
           value={boundValue(bound)}
           onChange={(value) => setBound(bound, value)}
           placeholder={bound === "min" ? "Mín." : "Máx."}
-          className={compactInputClass}
+          className={flatInputClass}
         />
       </label>
     );
 
     return (
       <TableFilterPopover
+        inline={inline}
         label={`Filtros de ${columnLabel}`}
         triggerLabel={`Abrir filtros de ${columnLabel}`}
         icon={
@@ -145,10 +152,8 @@ export function TableColumnFilter<TData extends RowData>({
     );
     const hasSelectedFilter = selectedValues.length > 0;
 
-    return (
-      <div
-        className={`mt-2 flex items-center gap-1 ${hasSelectedFilter ? "w-max max-w-[calc(100vw-2rem)]" : "min-w-0"}`}
-      >
+    const selectControl = (
+      <>
         <IconSelect
           label={columnLabel}
           options={selectOptions}
@@ -163,10 +168,10 @@ export function TableColumnFilter<TData extends RowData>({
               ? "Selecione…"
               : `${selectedOptions.length} selecionado${selectedOptions.length === 1 ? "" : "s"}`
           }
-          className="relative min-w-0 flex-1"
+          className={inline ? "relative w-full min-w-56" : "relative min-w-0 flex-1"}
           triggerClassName={`min-h-11 rounded-[var(--radius)] bg-[var(--input)] px-2 font-normal ${tableControlMotion}`}
           expandMenuToContent
-          fitTriggerToContent={hasSelectedFilter}
+          fitTriggerToContent={!inline && hasSelectedFilter}
           wrapOptionLabels
         />
         {hasSelectedFilter ? (
@@ -181,7 +186,65 @@ export function TableColumnFilter<TData extends RowData>({
             </span>
           </button>
         ) : null}
+      </>
+    );
+
+    if (inline) {
+      return (
+        <TableFilterPopover
+          inline
+          label={`Filtros de ${columnLabel}`}
+          triggerLabel={`Abrir filtros de ${columnLabel}`}
+          icon="filter_list"
+          active={hasSelectedFilter}
+        >
+          <div className="flex min-w-56 flex-col gap-2 p-2">{selectControl}</div>
+        </TableFilterPopover>
+      );
+    }
+
+    return (
+      <div
+        className={`mt-2 flex items-center gap-1 ${hasSelectedFilter ? "w-max max-w-[calc(100vw-2rem)]" : "min-w-0"}`}
+      >
+        {selectControl}
       </div>
+    );
+  }
+
+  const textControl = (
+    <>
+      <datalist id={`${column.id}-options`}>
+        {uniqueValues.map((value) => (
+          <option key={String(value)} value={String(value)} />
+        ))}
+      </datalist>
+      <TableDebouncedInput
+        aria-label={`Filtrar ${columnLabel}`}
+        resetKey={resetKey}
+        type="text"
+        value={String(filterValue ?? "")}
+        onChange={(value) => column.setFilterValue(value)}
+        placeholder={`Buscar (${facetedValues?.size ?? 0})`}
+        className={flatInputClass}
+        list={`${column.id}-options`}
+      />
+    </>
+  );
+
+  const hasTextFilter = String(filterValue ?? "").length > 0;
+
+  if (inline) {
+    return (
+      <TableFilterPopover
+        inline
+        label={`Filtrar ${columnLabel}`}
+        triggerLabel={`Abrir filtro de ${columnLabel}`}
+        icon="search"
+        active={hasTextFilter}
+      >
+        <div className="min-w-56 p-2">{textControl}</div>
+      </TableFilterPopover>
     );
   }
 

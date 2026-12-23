@@ -7,6 +7,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { DocumentPublishNotificationFields } from "@/components/domain/documents/DocumentPublishNotificationFields";
 import { MusicLoader } from "@/components/MusicLoader";
 import { IconCheckbox } from "@/components/shared/IconCheckbox";
+import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 import {
   listInternalAgendaParticipantStatuses,
   setInternalAgendaParticipants,
@@ -478,7 +479,13 @@ export function InternalAgendaParticipantsTab({
                       />
                     </td>
                     <td className="px-3 py-2 align-top">
-                      {row.displayName ?? `Usuário #${row.userId}`}
+                      <PersonPresenceLabel
+                        userId={row.userId}
+                        displayName={
+                          row.displayName ?? `Usuário #${row.userId}`
+                        }
+                        lastSeenAt={row.lastSeenAt}
+                      />
                     </td>
                     <td className="px-3 py-2 align-top">
                       {formatInternalAgendaAttendanceStatus(

@@ -20,9 +20,15 @@ import {
 type Props = {
   people: Person[];
   readOnly?: boolean;
+  /** Assistente da secretaria: pode avançar sem responsável e vincular depois. */
+  deferAllowed?: boolean;
 };
 
-export function EnrollmentGuardianStep({ people, readOnly = false }: Props) {
+export function EnrollmentGuardianStep({
+  people,
+  readOnly = false,
+  deferAllowed = false,
+}: Props) {
   const { control } = useFormContext<EnrollmentDraftPayload>();
   const guardianId = useWatch({ control, name: "guardianId" });
   const peopleOptions = [
@@ -46,7 +52,11 @@ export function EnrollmentGuardianStep({ people, readOnly = false }: Props) {
   return (
     <FormStageBlock
       title="Responsável legal"
-      description="O matriculado é menor de 18 anos. Escolha um cadastro existente ou informe um responsável novo."
+      description={
+        deferAllowed
+          ? "Menor de 18 anos. Informe o responsável agora ou deixe em branco e vincule depois em Associados → Vínculo menor/responsável. Sem vínculo, a conta fica só com papel amigos."
+          : "O matriculado é menor de 18 anos. Escolha um cadastro existente ou informe um responsável novo."
+      }
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">

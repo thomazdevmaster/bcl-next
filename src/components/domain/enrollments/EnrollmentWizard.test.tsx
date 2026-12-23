@@ -14,6 +14,7 @@ const mockApiFetch = vi.fn();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({

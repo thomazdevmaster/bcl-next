@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { isPersonUnderage } from "@/domains/people/types";
+
 import { buildSignupSchema } from "./signup.schema";
 
 const validBase = {
@@ -22,6 +24,15 @@ const validBase = {
 };
 
 describe("buildSignupSchema", () => {
+  it("aceita menor de idade no cadastro público", () => {
+    const schema = buildSignupSchema(["DOC-01", "DOC-03"]);
+    const minorDate = "2015-06-01";
+    expect(isPersonUnderage(minorDate)).toBe(true);
+    expect(schema.safeParse({ ...validBase, birthDate: minorDate }).success).toBe(
+      true,
+    );
+  });
+
   it("exige endereço completo no cadastro público", () => {
     const schema = buildSignupSchema(["DOC-01", "DOC-03"]);
     expect(schema.safeParse(validBase).success).toBe(true);

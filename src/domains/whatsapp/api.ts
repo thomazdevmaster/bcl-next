@@ -67,6 +67,7 @@ export type WhatsAppConversationSummary = {
   waId: string;
   userId: number | null;
   displayName: string;
+  lastSeenAt?: string | null;
   optedIn: boolean;
   sessionOpen: boolean;
   lastMessageId: number;
@@ -81,6 +82,7 @@ export type WhatsAppConversationContext = {
   sessionOpen: boolean;
   userId: number | null;
   displayName: string;
+  lastSeenAt?: string | null;
   optedIn: boolean;
 };
 
