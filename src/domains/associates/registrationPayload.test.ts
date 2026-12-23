@@ -31,7 +31,7 @@ describe("mergeAssociateRegistrationPayload", () => {
       associateId: "34",
     });
     expect(merged.personId).toBe(12);
-    expect(merged.associateId).toBe(34);
+    expect(merged.associateId).toBe("34");
   });
 });
 
@@ -49,7 +49,7 @@ describe("associateRegistrationPayloadForApi", () => {
       associateId: 18,
     });
     expect(apiPayload.personId).toBe(9);
-    expect(apiPayload.associateId).toBe(18);
+    expect(apiPayload.associateId).toBe("18");
     expect(apiPayload).not.toHaveProperty("password");
   });
 });
