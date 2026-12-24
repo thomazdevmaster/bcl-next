@@ -6,6 +6,7 @@ import { formatCpf } from "@/domains/people/types";
 import { formatPresenceAccessLabel } from "@/domains/users/presence";
 import type { CrudColumn, CrudOption } from "@/domains/crudConfig";
 import { getValue } from "@/domains/crudConfig";
+import { formatDateOnlyCell } from "@/lib/formatIsoDate";
 
 interface PersonChoice extends CrudOption {
   hasUser?: boolean;
@@ -69,12 +70,13 @@ function formatCurrency(value: unknown): string {
 }
 
 function formatTemporal(value: unknown, format: CrudColumn["format"]): string {
+  if (format === "date") {
+    return formatDateOnlyCell(value);
+  }
   if (!value) return "—";
   const date = new Date(String(value));
   if (Number.isNaN(date.getTime())) return "—";
-  return format === "date"
-    ? date.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })
-    : date.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
+  return date.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
 }
 
 function formatRoles(value: unknown, choices: CrudOption[] | null): string {
