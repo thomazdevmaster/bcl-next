@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { EntityDialog } from "@/components/shared/EntityDialog";
+import { IconSelect } from "@/components/shared/IconSelect";
 import { TableRowActions } from "@/components/tables/core/TableRowActions";
 import { TableView } from "@/components/tables/core/TableView";
 import { createCrudTableRowActions } from "@/components/tables/core/table-actions";
@@ -55,6 +56,7 @@ import {
   ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY,
   createAssociateTableColumns,
 } from "./associates/associateTableColumns";
+import { AssociatePersonDocumentsPanel } from "./associates/AssociatePersonDocumentsPanel";
 import { createDomainTableColumns } from "./table-columns";
 import { UsersWorkspace } from "./users/UsersWorkspace";
 
@@ -111,6 +113,9 @@ function GenericDomainWorkspace({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
+  const [associateDialogTab, setAssociateDialogTab] = useState<
+    "profile" | "documents"
+  >("profile");
   const [selected, setSelected] = useState<Record<string, unknown> | null>(
     null,
   );
@@ -321,6 +326,7 @@ function GenericDomainWorkspace({
 
   const openItem = useCallback(
     (item: Record<string, unknown>, mode: "view" | "edit") => {
+      setAssociateDialogTab("profile");
       setSelected(item);
       setInitialValues({
         ...config.defaults,
@@ -328,6 +334,20 @@ function GenericDomainWorkspace({
       });
       setError(null);
       setDialogMode(mode);
+    },
+    [config],
+  );
+
+  const openAssociateDocuments = useCallback(
+    (item: Record<string, unknown>) => {
+      setSelected(item);
+      setInitialValues({
+        ...config.defaults,
+        ...(config.toForm ? config.toForm(item) : item),
+      });
+      setError(null);
+      setAssociateDialogTab("documents");
+      setDialogMode("view");
     },
     [config],
   );
@@ -360,6 +380,18 @@ function GenericDomainWorkspace({
           label: "Gerar link de atualização",
           icon: "link",
           onSelect: () => setLinkTarget(row),
+        });
+      }
+      if (
+        resource === "associates" &&
+        can(roles, "associates", "read", permissions) &&
+        can(roles, "documents", "read", permissions)
+      ) {
+        extras.push({
+          id: "person-documents",
+          label: "Documentos",
+          icon: "folder_shared",
+          onSelect: () => openAssociateDocuments(row),
         });
       }
       if (
@@ -409,7 +441,17 @@ function GenericDomainWorkspace({
           : undefined,
       });
     },
-    [canDelete, canManageLinks, canUpdate, openItem, permissions, resource, roles, user?.id],
+    [
+      canDelete,
+      canManageLinks,
+      canUpdate,
+      openAssociateDocuments,
+      openItem,
+      permissions,
+      resource,
+      roles,
+      user?.id,
+    ],
   );
 
   const renderRowActions = useCallback(
@@ -768,38 +810,96 @@ function GenericDomainWorkspace({
         onClose={closeDialog}
       >
         {dialogMode && isDomainCrudFormResource(resource) ? (
-          <EntityForm
-            key={`${resource}:${dialogMode}:${String(selected?.id ?? "novo")}`}
-            resource={resource}
-            fields={config.fields.filter(
-              (field) =>
-                ((field.name !== "createUser" && field.name !== "username") ||
-                  resource === "users" ||
-                  can(roles, "users", "create", permissions)) &&
-                (field.name !== "notifyAll" ||
-                  (dialogMode !== "view" &&
-                    (dialogMode === "create" ||
-                      selected?.status !== "scheduled" ||
-                      selected?.isPublic !== true))),
-            )}
-            values={initialValues}
-            readOnly={dialogMode === "view"}
-            editing={dialogMode === "edit"}
-            saving={saving}
-            error={error}
-            dynamicChoices={choices}
-            stages={getCrudFormStages(resource)}
-            genreSuggestions={genreSuggestions}
-            onRememberGenre={rememberGenre}
-            onSubmit={handleSave}
-            onRetrySongs={retrySongs}
-            onRetryAssociateCategories={retryAssociateCategories}
-            onEdit={
-              dialogMode === "view" && canUpdate && selected
-                ? () => openItem(selected, "edit")
-                : undefined
-            }
-          />
+          resource === "associates" && selected?.id != null ? (
+            <div className="flex min-h-0 flex-col gap-4">
+              <IconSelect
+                label="Seção"
+                value={associateDialogTab}
+                onChange={(value) =>
+                  setAssociateDialogTab(value as "profile" | "documents")
+                }
+                options={[
+                  {
+                    value: "profile",
+                    label: "Cadastro",
+                    icon: "badge",
+                  },
+                  {
+                    value: "documents",
+                    label: "Documentos pessoais",
+                    icon: "folder_shared",
+                  },
+                ]}
+              />
+              {associateDialogTab === "documents" ? (
+                <AssociatePersonDocumentsPanel
+                  associateId={Number(selected.id)}
+                  associateLabel={config.itemLabel(selected)}
+                />
+              ) : (
+                <EntityForm
+                  key={`${resource}:${dialogMode}:${String(selected.id)}:profile`}
+                  resource={resource}
+                  fields={config.fields.filter(
+                    (field) =>
+                      (field.name !== "createUser" &&
+                        field.name !== "username") ||
+                      can(roles, "users", "create", permissions),
+                  )}
+                  values={initialValues}
+                  readOnly={dialogMode === "view"}
+                  editing={dialogMode === "edit"}
+                  saving={saving}
+                  error={error}
+                  dynamicChoices={choices}
+                  stages={getCrudFormStages(resource)}
+                  genreSuggestions={genreSuggestions}
+                  onRememberGenre={rememberGenre}
+                  onSubmit={handleSave}
+                  onRetrySongs={retrySongs}
+                  onRetryAssociateCategories={retryAssociateCategories}
+                  onEdit={
+                    dialogMode === "view" && canUpdate && selected
+                      ? () => openItem(selected, "edit")
+                      : undefined
+                  }
+                />
+              )}
+            </div>
+          ) : (
+            <EntityForm
+              key={`${resource}:${dialogMode}:${String(selected?.id ?? "novo")}`}
+              resource={resource}
+              fields={config.fields.filter(
+                (field) =>
+                  ((field.name !== "createUser" && field.name !== "username") ||
+                    resource === "users" ||
+                    can(roles, "users", "create", permissions)) &&
+                  (field.name !== "notifyAll" ||
+                    (dialogMode !== "view" &&
+                      (dialogMode === "create" ||
+                        selected?.status !== "scheduled" ||
+                        selected?.isPublic !== true))),
+              )}
+              values={initialValues}
+              readOnly={dialogMode === "view"}
+              editing={dialogMode === "edit"}
+              saving={saving}
+              error={error}
+              dynamicChoices={choices}
+              stages={getCrudFormStages(resource)}
+              genreSuggestions={genreSuggestions}
+              onRememberGenre={rememberGenre}
+              onSubmit={handleSave}
+              onRetrySongs={retrySongs}
+              onRetryAssociateCategories={retryAssociateCategories}
+              onEdit={
+                dialogMode === "view" && canUpdate && selected
+                  ? () => openItem(selected, "edit")
+                  : undefined
+              }
+            />
+          )
         ) : null}
       </EntityDialog>
 

@@ -15,11 +15,16 @@ import { SignupAccountReviewHost } from "@/components/domain/users/SignupAccount
 
 import { AssociateCategoriesPanel } from "./AssociateCategoriesPanel";
 import { AssociatePendingRegistrationDraftsPanel } from "./associates/AssociatePendingRegistrationDraftsPanel";
+import { AssociateDocumentsLookupPanel } from "./associates/AssociateDocumentsLookupPanel";
 import { GuardianMinorLinksPanel } from "./associates/GuardianMinorLinksPanel";
 import { DomainWorkspace } from "./DomainWorkspace";
 import { hasRole } from "@/core/auth/roles";
 
-type AssociatesSection = "associates" | "guardian-links" | "categories";
+type AssociatesSection =
+  | "associates"
+  | "guardian-links"
+  | "personal-documents"
+  | "categories";
 
 const associatesTabs = [
   {
@@ -35,6 +40,13 @@ const associatesTabs = [
     icon: "family_restroom",
     tabId: "associates-guardian-links-tab",
     panelId: "associates-guardian-links-panel",
+  },
+  {
+    value: "personal-documents",
+    label: "Documentos pessoais",
+    icon: "folder_shared",
+    tabId: "associates-personal-documents-tab",
+    panelId: "associates-personal-documents-panel",
   },
   {
     value: "categories",
@@ -69,6 +81,9 @@ export function AssociateManagementWorkspace() {
   );
   const canApproveSignups = can(roles, "users", "approve", permissions);
   const canLinkGuardians = can(roles, "associates", "update", permissions);
+  const canSeePersonDocuments =
+    can(roles, "associates", "read", permissions) &&
+    can(roles, "documents", "read", permissions);
   const canSeeGuardianAttention =
     can(roles, "associates", "read", permissions) ||
     can(roles, "associates", "update", permissions) ||
@@ -79,12 +94,17 @@ export function AssociateManagementWorkspace() {
 
   const tabOptions = useMemo(
     () =>
-      associatesTabs.map((tab) =>
-        tab.value === "guardian-links"
-          ? { ...tab, attentionDot: guardianPendingAttention }
-          : tab,
-      ),
-    [guardianPendingAttention],
+      associatesTabs
+        .filter(
+          (tab) =>
+            tab.value !== "personal-documents" || canSeePersonDocuments,
+        )
+        .map((tab) =>
+          tab.value === "guardian-links"
+            ? { ...tab, attentionDot: guardianPendingAttention }
+            : tab,
+        ),
+    [canSeePersonDocuments, guardianPendingAttention],
   );
 
   const panelId =
@@ -92,7 +112,9 @@ export function AssociateManagementWorkspace() {
       ? "associates-list-panel"
       : section === "guardian-links"
         ? "associates-guardian-links-panel"
-        : "associates-categories-panel";
+        : section === "personal-documents"
+          ? "associates-personal-documents-panel"
+          : "associates-categories-panel";
 
   const onImportFile = async (file: File) => {
     setImporting(true);
@@ -144,7 +166,9 @@ export function AssociateManagementWorkspace() {
               ? "associates-list-tab"
               : section === "guardian-links"
                 ? "associates-guardian-links-tab"
-                : "associates-categories-tab"
+                : section === "personal-documents"
+                  ? "associates-personal-documents-tab"
+                  : "associates-categories-tab"
           }
           className="min-w-0 p-3 sm:p-4"
         >
@@ -218,6 +242,8 @@ export function AssociateManagementWorkspace() {
               isAdmin={isAdmin}
               onChanged={() => setRefreshKey((value) => value + 1)}
             />
+          ) : section === "personal-documents" ? (
+            <AssociateDocumentsLookupPanel />
           ) : (
             <AssociateCategoriesPanel />
           )}

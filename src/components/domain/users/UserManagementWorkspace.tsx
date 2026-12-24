@@ -56,6 +56,7 @@ import {
 } from "./SignupApprovalPanel";
 import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import { normalizeStructuredAddressFormValues } from "@/domains/people/structuredAddress";
+import { formatDateOnlyCell } from "@/lib/formatIsoDate";
 import { gestaoDeepLinkParam } from "@/lib/deepLink/gestaoDeepLinkParams";
 import { useGestaoDeepLink } from "@/lib/deepLink/useGestaoDeepLink";
 import { filterPeopleForRole } from "@/domains/people/visibility";
@@ -2436,13 +2437,14 @@ function formatCell(
         }).format(value)
       : "—";
   }
-  if (column.format === "date" || column.format === "datetime") {
+  if (column.format === "date") {
+    return formatDateOnlyCell(value);
+  }
+  if (column.format === "datetime") {
     if (!value) return "—";
     const date = new Date(String(value));
     if (Number.isNaN(date.getTime())) return "—";
-    return column.format === "date"
-      ? date.toLocaleDateString("pt-BR")
-      : date.toLocaleString("pt-BR");
+    return date.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
   }
   if (column.format === "roles" && Array.isArray(value)) {
     return value

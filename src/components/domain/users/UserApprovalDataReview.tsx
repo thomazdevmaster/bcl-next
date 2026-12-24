@@ -17,13 +17,9 @@ function stringValue(values: Record<string, unknown>, name: string): string {
   return String(values[name] ?? "").trim();
 }
 
-export function formatIsoDateForDisplay(iso: string): string {
-  const trimmed = iso.trim();
-  if (!trimmed) return "";
-  const [year, month, day] = trimmed.slice(0, 10).split("-");
-  if (!year || !month || !day) return trimmed;
-  return `${day}/${month}/${year}`;
-}
+import { formatIsoDateForDisplay } from "@/lib/formatIsoDate";
+
+export { formatIsoDateForDisplay };
 
 function labelForOption(options: CrudOption[], value: string): string {
   if (!value.trim()) return "";

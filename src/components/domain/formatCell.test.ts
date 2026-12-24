@@ -82,54 +82,55 @@ describe("formatCell", () => {
   });
 
   it("formats dates and handles empty or invalid cell values", () => {
-    const date = new Date("2025-03-04T01:30:00.000Z");
-    const previousTimeZone = process.env.TZ;
-    process.env.TZ = "UTC";
-    try {
-      expect(
-        formatCell(
-          { day: date.toISOString() },
-          { path: "day", label: "Data", format: "date" },
-          null,
-          null,
-        ),
-      ).toBe("03/03/2025");
-      expect(
-        formatCell(
-          { startsAt: date.toISOString() },
-          { path: "startsAt", label: "Início", format: "datetime" },
-          null,
-          null,
-        ),
-      ).toBe("03/03/2025, 22:30:00");
-      expect(
-        formatCell(
-          { day: "invalid" },
-          { path: "day", label: "Data", format: "date" },
-          null,
-          null,
-        ),
-      ).toBe("—");
-      expect(
-        formatCell(
-          { title: "" },
-          { path: "title", label: "Título" },
-          null,
-          null,
-        ),
-      ).toBe("—");
-      expect(
-        formatCell(
-          { createdBy: "" },
-          { path: "createdBy", label: "Criado por" },
-          null,
-          null,
-        ),
-      ).toBe("system");
-    } finally {
-      if (previousTimeZone === undefined) delete process.env.TZ;
-      else process.env.TZ = previousTimeZone;
-    }
+    const instant = new Date("2025-03-04T01:30:00.000Z");
+    expect(
+      formatCell(
+        { day: "2025-03-04" },
+        { path: "day", label: "Data", format: "date" },
+        null,
+        null,
+      ),
+    ).toBe("04/03/2025");
+    expect(
+      formatCell(
+        { day: "2025-03-04T00:00:00.000Z" },
+        { path: "day", label: "Data", format: "date" },
+        null,
+        null,
+      ),
+    ).toBe("04/03/2025");
+    expect(
+      formatCell(
+        { startsAt: instant.toISOString() },
+        { path: "startsAt", label: "Início", format: "datetime" },
+        null,
+        null,
+      ),
+    ).toBe("03/03/2025, 22:30:00");
+    expect(
+      formatCell(
+        { day: "invalid" },
+        { path: "day", label: "Data", format: "date" },
+        null,
+        null,
+      ),
+    ).toBe("—");
+    expect(
+      formatCell(
+        { title: "" },
+        { path: "title", label: "Título" },
+        null,
+        null,
+      ),
+    ).toBe("—");
+    expect(
+      formatCell(
+        { createdBy: "" },
+        { path: "createdBy", label: "Criado por" },
+        null,
+        null,
+      ),
+    ).toBe("system");
   });
 
   it("formats phone numbers for table cells", () => {

@@ -85,7 +85,6 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
   const [generated, setGenerated] = useState<EnrollmentGeneratedDocument[]>([]);
   const [readOnly, setReadOnly] = useState(Boolean(enrollmentId) && !canUpdate);
   const [status, setStatus] = useState<EnrollmentStatus>("draft");
-  const [completeSummary, setCompleteSummary] = useState<string | null>(null);
   const [showStepStatus, setShowStepStatus] = useState(Boolean(enrollmentId));
   const lastSaved = useRef<EnrollmentDraftPayload>(mergeEnrollmentPayload(null));
   const boundPerson = useRef("");
@@ -346,19 +345,9 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
     setBusy(true);
     try {
       const id = await persist("documents");
-      const result = await completeEnrollment(id);
-      setReadOnly(true);
-      setStatus("completed");
-      setGenerated(result.generatedDocuments ?? result.documents ?? []);
-      const passwordNote = result.temporaryPassword
-        ? ` Senha temporária: ${result.temporaryPassword}.`
-        : "";
-      const inscription = result.enrollmentNumber
-        ? ` Inscrição ${result.enrollmentNumber}.`
-        : "";
-      setCompleteSummary(
-        `Matrícula efetivada.${inscription}${passwordNote} Os documentos gerados estão em Documentos.`,
-      );
+      await completeEnrollment(id);
+      router.push("/gestao/secretaria/matriculas");
+      return;
     } catch (caught) {
       setError(userFacingError(caught, "Não foi possível efetivar a matrícula."));
     } finally {
@@ -389,11 +378,6 @@ export function EnrollmentWizard({ enrollmentId }: Props) {
         {error ? (
           <p role="alert" className="text-sm text-red-700">
             {error}
-          </p>
-        ) : null}
-        {completeSummary ? (
-          <p role="status" className="text-sm text-[var(--foreground)]">
-            {completeSummary}
           </p>
         ) : null}
         <FormStageProgress
