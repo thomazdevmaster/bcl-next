@@ -15,6 +15,7 @@ import {
 
 import { PersonPresenceLabel } from "@/components/shared/PersonPresenceLabel";
 
+import { AssociateTablePersonCell } from "./AssociateTablePersonCell";
 import {
   AssociateCategoryBadge,
   AssociationStatusBadge,
@@ -182,11 +183,7 @@ export function createAssociateTableColumns(
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "fullName"),
       },
-      cell: ({ row }) => (
-        <MinorGuardianPendingText row={row.original}>
-          {formatExport(row.original, "fullName")}
-        </MinorGuardianPendingText>
-      ),
+      cell: ({ row }) => <AssociateTablePersonCell row={row.original} />,
     }),
     helper.accessor(
       (row) => parseEnrollmentSituation(row.enrollmentSituation) || "absent",

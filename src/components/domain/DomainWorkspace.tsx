@@ -52,6 +52,7 @@ import {
   associateMinorGuardianHoverTitle,
   notifyGuardianPendingChanged,
 } from "@/domains/associates/guardianPending";
+import { AssociateTablePersonCell } from "./associates/AssociateTablePersonCell";
 import {
   ASSOCIATE_TABLE_DEFAULT_COLUMN_VISIBILITY,
   createAssociateTableColumns,
@@ -703,24 +704,7 @@ function GenericDomainWorkspace({
                             "Usuário",
                         )
                     : resource === "associates"
-                      ? (row) => {
-                          const name = String(
-                            row.fullName ??
-                              `${String(row.firstName ?? "")} ${String(row.lastName ?? "")}`.trim(),
-                          );
-                          if (associateIsMinorWithoutGuardian(row)) {
-                            return (
-                              <span
-                                className={
-                                  ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS
-                                }
-                              >
-                                {name}
-                              </span>
-                            );
-                          }
-                          return name;
-                        }
+                      ? (row) => <AssociateTablePersonCell row={row} />
                       : resource === "people"
                         ? (row) =>
                             String(

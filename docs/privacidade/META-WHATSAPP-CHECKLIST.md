@@ -39,11 +39,11 @@ Cadastrar e **obter aprovação da Meta** antes de ativar envio automático de a
 
 | Nome sugerido | Categoria | Uso |
 | --- | --- | --- |
-| `bcl_aviso` | Utilitário, `pt_BR` | Título + corpo do aviso + botão URL «Abrir no portal» (sufixo dinâmico do caminho, ex. `minhas-pendencias`) |
-| `bcl_documento` | Utilitário, `pt_BR` | Documento sem ciência — botão «Ver documento» com sufixo = id do documento (`https://bandacarmelitana.org/documentos/{id}` na base do template) |
-| `bcl_documento_ciencia` | Utilitário, `pt_BR` | Documento com ciência — botões URL «Ver documento» e «Dar ciência» (mesmo sufixo de id; ciência no portal autenticado) |
+| `bcl_{type}` | Utilitário, `pt_BR` | **Um modelo por tipo** de notificação (ex. `bcl_signup_completed`, `bcl_admin_message`) — texto fixo de conta/serviço; variáveis = nome, título, corpo; botão URL dinâmica no portal. Lista em [`../whatsapp-templates.md`](../whatsapp-templates.md). |
+| `bcl_documento` | Utilitário, `pt_BR` | Documento sem ciência — botão «Ver documento» com sufixo = id do documento |
+| `bcl_documento_ciencia` | Utilitário, `pt_BR` | Documento com ciência — botões «Ver documento» e «Ver minhas pendências» |
 
-Variáveis na API (opcional): `WHATSAPP_TEMPLATE_AVISO`, `WHATSAPP_TEMPLATE_DOCUMENTO`, `WHATSAPP_TEMPLATE_DOCUMENTO_CIENCIA` (padrões acima em `application.yml`).
+Variáveis na API (opcional): `WHATSAPP_TEMPLATE_DOCUMENTO`, `WHATSAPP_TEMPLATE_DOCUMENTO_CIENCIA`, `WHATSAPP_NOTIFICATION_TEMPLATES_ENABLED`; sobrescritas por tipo em `bcl.whatsapp.template-by-type`.
 
 **Desenvolvimento local sem envio:** `WHATSAPP_DRY_RUN=true` com `WHATSAPP_ENABLED=true` — ver `docs/dev-whatsapp-dry-run.md`.
 

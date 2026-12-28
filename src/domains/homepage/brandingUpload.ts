@@ -17,7 +17,7 @@ export const PORTAL_APP_ICON_UPLOAD_SPEC: PortalBrandingImageSpec = {
   minWidth: 512,
   minHeight: 512,
   maxBytes: PORTAL_BRANDING_UPLOAD_MAX_BYTES,
-  accept: "image/png,image/jpeg,image/webp",
+  accept: "image/png,image/jpeg",
   aspectHint: "formato quadrado (1:1)",
 };
 
@@ -64,7 +64,11 @@ export function validatePortalBrandingFileBasics(
     }
     return file.type === mime;
   });
-  if (!matches) return "Use PNG, JPEG ou WebP.";
+  if (!matches) {
+    return spec.id === "appIcon"
+      ? "Use PNG ou JPEG no ícone do atalho."
+      : "Use PNG, JPEG ou WebP.";
+  }
   return null;
 }
 
