@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RefObject } from "react";
 
+import { useTableFullscreen } from "./useTableFullscreen";
+
 interface TableOverflowFullscreenProps {
   containerRef: RefObject<HTMLElement | null>;
   tableRef: RefObject<HTMLDivElement | null>;
@@ -13,12 +15,12 @@ export function TableOverflowFullscreen({
   tableRef,
 }: TableOverflowFullscreenProps) {
   const hasHorizontalOverflow = useHorizontalOverflow(tableRef);
-  const { isFullscreen, toggleFullscreen } = useFullscreen(containerRef);
+  const { isFullscreen, toggleFullscreen } = useTableFullscreen(containerRef);
 
   if (!hasHorizontalOverflow) return null;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--card-secondary)] px-3 py-2 text-sm text-[var(--foreground)]">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--card-secondary)] px-3 py-2 text-sm text-[var(--foreground)] min-[960px]:hidden">
       <p className="m-0 flex min-w-0 flex-1 items-center gap-2">
         <span
           className="material-icons shrink-0 text-base text-[var(--info)]"
@@ -80,25 +82,4 @@ function useHorizontalOverflow(tableRef: TableOverflowFullscreenProps["tableRef"
   }, [measureOverflow, tableRef]);
 
   return hasHorizontalOverflow;
-}
-
-function useFullscreen(containerRef: TableOverflowFullscreenProps["containerRef"]) {
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  useEffect(() => {
-    const updateFullscreen = () =>
-      setIsFullscreen(document.fullscreenElement === containerRef.current);
-    document.addEventListener("fullscreenchange", updateFullscreen);
-    return () =>
-      document.removeEventListener("fullscreenchange", updateFullscreen);
-  }, [containerRef]);
-
-  const toggleFullscreen = async () => {
-    if (isFullscreen) {
-      await document.exitFullscreen();
-      return;
-    }
-    await containerRef.current?.requestFullscreen();
-  };
-  return { isFullscreen, toggleFullscreen };
 }

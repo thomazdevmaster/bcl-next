@@ -5,8 +5,10 @@ import { StatusFormatBadge } from "@/components/shared/StatusFormatBadge";
 import { tableFeatures } from "@/components/tables/core/table-features";
 import type { TableColumnDef } from "@/components/tables/core/table-features";
 import type { CrudResource } from "@/core/auth/permissions";
+import { ROLE_LABEL, type Role } from "@/core/auth/roles";
 import type { CrudColumn } from "@/domains/crudConfig";
 import { getValue } from "@/domains/crudConfig";
+import { normalizeFilterSelectCellTokens } from "@/components/tables/filters/tableColumnSelectFilterValues";
 
 type TableRecord = Record<string, unknown>;
 type CellFormatter = (row: TableRecord, column: CrudColumn) => string;
@@ -35,18 +37,51 @@ export function createDomainTableColumns(
 ): TableColumnDef<TableRecord>[] {
   return columns.map((column) => {
     const filterVariant = getFilterVariant(column, resource);
+    const filterable = column.filterable !== false;
     const definition = columnHelper.accessor(
       (row) => getColumnValue(row, column, formatCell),
       {
         id: column.path,
         header: column.label,
+        enableColumnFilter: filterable,
         meta: {
           filterVariant,
+          filterInPanelDefault: column.filterInPanelDefault,
+          defaultCellTextLayout: column.defaultCellTextLayout,
+          ...(column.format === "roles"
+            ? {
+                filterSelectFacet: "arrayElements" as const,
+                filterSelectOptionLabel: (role: string) =>
+                  ROLE_LABEL[role as Role] ?? role,
+              }
+            : {}),
           exportValue: (row: TableRecord) => formatCell(row, column),
         },
         ...(filterVariant === "select"
-          ? { filterFn: "includesAnyString" as const }
-          : {}),
+          ? {
+              filterFn:
+                column.format === "roles"
+                  ? ("includesAnyStringInCell" as const)
+                  : ("includesAnyString" as const),
+              ...(column.format === "roles"
+                ? {
+                    sortFn: (
+                      rowA: { getValue: (id: string) => unknown },
+                      rowB: { getValue: (id: string) => unknown },
+                      columnId: string,
+                    ) => {
+                      const join = (row: typeof rowA) =>
+                        normalizeFilterSelectCellTokens(row.getValue(columnId))
+                          .sort((a, b) => a.localeCompare(b, "pt-BR"))
+                          .join(",");
+                      return join(rowA).localeCompare(join(rowB), "pt-BR");
+                    },
+                  }
+                : {}),
+            }
+          : filterVariant === "text"
+            ? { filterFn: "textColumn" as const }
+            : {}),
         cell: ({ row }) => {
           const value = getValue(row.original, column.path);
           if (column.format === "registrationStatus") {
@@ -107,6 +142,10 @@ function getColumnValue(
     case "date":
     case "datetime":
       return temporalValue(value);
+    case "roles":
+      return Array.isArray(value)
+        ? value.map((item) => String(item)).filter(Boolean)
+        : [];
     case undefined:
       return value == null ? "" : String(value);
     default:

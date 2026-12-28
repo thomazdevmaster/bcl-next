@@ -87,6 +87,10 @@ export interface CrudField {
 export interface CrudColumn {
   path: string;
   label: string;
+  /** Quando false, a coluna não entra no painel nem aceita filtro por coluna. */
+  filterable?: boolean;
+  filterInPanelDefault?: boolean;
+  defaultCellTextLayout?: "truncate" | "wrap";
   format?:
     | "boolean"
     | "date"

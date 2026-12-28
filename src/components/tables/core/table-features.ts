@@ -26,10 +26,64 @@ import type {
   TableState as TanStackTableState,
 } from "@tanstack/react-table";
 
+import { matchesAnySelectedInCellTokens } from "../filters/tableColumnSelectFilterValues";
+
+export type TextColumnFilterMatch = "contains" | "exact";
+
+export interface TextColumnFilterValue {
+  text: string;
+  match: TextColumnFilterMatch;
+}
+
 interface ColumnMeta {
   filterVariant?: "text" | "range" | "date" | "datetime" | "select";
+  /** Opções do multiselect por item do array da célula (ex.: cada perfil). */
+  filterSelectFacet?: "arrayElements";
+  filterSelectOptionLabel?: (value: string) => string;
+  filterInPanelDefault?: boolean;
+  defaultCellTextLayout?: "truncate" | "wrap";
+  filterTextMatchDefault?: TextColumnFilterMatch;
   /** Texto exibido na impressão e no CSV; deve coincidir com a célula na tela. */
   exportValue?: (row: Record<string, unknown>) => string;
+}
+
+export function normalizeTextColumnFilterValue(
+  value: unknown,
+  defaultMatch: TextColumnFilterMatch = "contains",
+): TextColumnFilterValue {
+  if (value == null || value === "") {
+    return { text: "", match: defaultMatch };
+  }
+  if (typeof value === "string") {
+    return { text: value, match: defaultMatch };
+  }
+  if (typeof value === "object" && value !== null && "text" in value) {
+    const record = value as { text?: unknown; match?: unknown };
+    const text = typeof record.text === "string" ? record.text : "";
+    const match =
+      record.match === "exact" || record.match === "contains"
+        ? record.match
+        : defaultMatch;
+    return { text, match };
+  }
+  return { text: String(value), match: defaultMatch };
+}
+
+export function textColumnFilterMatches(
+  cellValue: unknown,
+  filterValue: unknown,
+  defaultMatch: TextColumnFilterMatch = "contains",
+): boolean {
+  const { text, match } = normalizeTextColumnFilterValue(
+    filterValue,
+    defaultMatch,
+  );
+  if (text.trim() === "") return true;
+  const haystack = String(cellValue ?? "");
+  if (match === "exact") {
+    return haystack.localeCompare(text, "pt-BR", { sensitivity: "base" }) === 0;
+  }
+  return haystack.toLocaleLowerCase("pt-BR").includes(text.toLocaleLowerCase("pt-BR"));
 }
 
 interface FuzzyFilterMeta {
@@ -71,6 +125,23 @@ const includesAnyStringFilter: FilterFn<FuzzyFeatures, RowData> = (
   filterValue,
 ) => matchesAnySelectedString(row.getValue<unknown>(columnId), filterValue);
 
+const textColumnFilter: FilterFn<FuzzyFeatures, RowData> = (
+  row,
+  columnId,
+  filterValue,
+) =>
+  textColumnFilterMatches(row.getValue<unknown>(columnId), filterValue, "contains");
+
+const includesAnyStringInCellFilter: FilterFn<FuzzyFeatures, RowData> = (
+  row,
+  columnId,
+  filterValue,
+) =>
+  matchesAnySelectedInCellTokens(
+    row.getValue<unknown>(columnId),
+    filterValue,
+  );
+
 const fuzzySort: SortFn<FuzzyFeatures, RowData> = (rowA, rowB, columnId) => {
   const rankA = rowA.columnFiltersMeta[columnId]?.itemRank;
   const rankB = rowB.columnFiltersMeta[columnId]?.itemRank;
@@ -107,6 +178,8 @@ export const tableFeatures = defineTableFeatures({
     ...filterFns,
     fuzzy: fuzzyFilter,
     includesAnyString: includesAnyStringFilter,
+    includesAnyStringInCell: includesAnyStringInCellFilter,
+    textColumn: textColumnFilter,
   },
   sortFns: { ...sortFns, fuzzy: fuzzySort, ptBR: ptBrSort },
   aggregationFns,

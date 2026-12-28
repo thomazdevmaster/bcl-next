@@ -174,39 +174,19 @@ export function AssociateManagementWorkspace() {
         >
           {section === "associates" ? (
             <div className="space-y-3">
-              <div className="flex flex-wrap justify-end gap-2">
-                {canRegister ? (
-                  <Link
-                    href="/gestao/associados/novo"
-                    className="btn-primary inline-flex min-h-11 items-center px-4"
-                  >
-                    Novo associado
-                  </Link>
-                ) : null}
               {canImport ? (
-                <>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".csv,text/csv"
-                    className="sr-only"
-                    aria-label="Arquivo CSV de associados"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      if (file) void onImportFile(file);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-outline-primary min-h-11 px-4"
-                    disabled={importing}
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {importing ? "Importando…" : "Importar CSV"}
-                  </button>
-                </>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="sr-only"
+                  aria-label="Arquivo CSV de associados"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) void onImportFile(file);
+                  }}
+                />
               ) : null}
-              </div>
               {importError ? (
                 <p
                   className="rounded-xl bg-[var(--destructive)]/10 p-3 text-sm text-[var(--destructive)]"
@@ -234,6 +214,16 @@ export function AssociateManagementWorkspace() {
                 hideHeader
                 hideCreateAction
                 createNoun="associado"
+                toolbarPrimaryAction={
+                  canRegister ? (
+                    <Link
+                      href="/gestao/associados/novo"
+                      className="btn-primary inline-flex min-h-11 w-full items-center justify-center px-4 min-[960px]:w-auto"
+                    >
+                      Novo associado
+                    </Link>
+                  ) : undefined
+                }
               />
             </div>
           ) : section === "guardian-links" ? (

@@ -1,6 +1,7 @@
 export type TableColumnAlignment = "left" | "center" | "right";
 export type TableColumnVerticalAlignment = "top" | "middle" | "bottom";
 export type TableColumnTextTransform = "none" | "uppercase" | "lowercase";
+export type TableColumnCellTextLayout = "truncate" | "wrap";
 
 export interface TableColumnPresentation {
   alignment: TableColumnAlignment;
@@ -12,6 +13,8 @@ export interface TableColumnPresentation {
   strikethrough: boolean;
   textColor: string | null;
   cellColor: string | null;
+  cellTextLayout: TableColumnCellTextLayout;
+  filterInPanel: boolean;
 }
 
 export const DEFAULT_COLUMN_PRESENTATION: TableColumnPresentation = {
@@ -24,7 +27,37 @@ export const DEFAULT_COLUMN_PRESENTATION: TableColumnPresentation = {
   strikethrough: false,
   textColor: null,
   cellColor: null,
+  cellTextLayout: "truncate",
+  filterInPanel: true,
 };
+
+/** Normaliza apresentação salva (prefs antigas) com defaults e meta da coluna. */
+export function mergeColumnPresentation(
+  stored: Partial<TableColumnPresentation> | undefined,
+  columnDefaults?: {
+    defaultCellTextLayout?: TableColumnCellTextLayout;
+    filterInPanelDefault?: boolean;
+  },
+): TableColumnPresentation {
+  return {
+    ...DEFAULT_COLUMN_PRESENTATION,
+    ...(columnDefaults?.defaultCellTextLayout
+      ? { cellTextLayout: columnDefaults.defaultCellTextLayout }
+      : {}),
+    ...(columnDefaults?.filterInPanelDefault !== undefined
+      ? { filterInPanel: columnDefaults.filterInPanelDefault }
+      : {}),
+    ...stored,
+    cellTextLayout:
+      stored?.cellTextLayout ??
+      columnDefaults?.defaultCellTextLayout ??
+      DEFAULT_COLUMN_PRESENTATION.cellTextLayout,
+    filterInPanel:
+      stored?.filterInPanel ??
+      columnDefaults?.filterInPanelDefault ??
+      DEFAULT_COLUMN_PRESENTATION.filterInPanel,
+  };
+}
 
 export function getColumnPresentationClasses(presentation: TableColumnPresentation): string {
   const alignmentClass = {

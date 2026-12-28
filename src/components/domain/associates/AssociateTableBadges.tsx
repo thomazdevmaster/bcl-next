@@ -3,6 +3,7 @@ import {
   ROLE_LABEL,
   type AuthenticatedRole,
 } from "@/core/auth/roles";
+import { TableCellBadgeRow } from "@/components/tables/cells/TableCellBadgeRow";
 import {
   statusBadgeClass,
   statusBadgeTone,
@@ -54,8 +55,11 @@ export function RoleBadges({ roles }: { roles: unknown }) {
     return <span className="text-[var(--muted)]">—</span>;
   }
   const sorted = sortRoles(roles.map(String));
+  const tooltipLabel = sorted
+    .map((role) => ROLE_LABEL[role as AuthenticatedRole] ?? role)
+    .join(", ");
   return (
-    <div className="flex max-w-md flex-wrap gap-1.5">
+    <TableCellBadgeRow tooltipLabel={tooltipLabel}>
       {sorted.map((role) => {
         const key = role as AuthenticatedRole;
         const tone = ROLE_BADGE_TONE[key];
@@ -63,12 +67,12 @@ export function RoleBadges({ roles }: { roles: unknown }) {
           ? statusBadgeClass(tone)
           : "bcl-status-badge bcl-status-badge--muted";
         return (
-          <span key={role} className={className}>
+          <span key={role} className={`shrink-0 ${className}`}>
             {ROLE_LABEL[key] ?? role}
           </span>
         );
       })}
-    </div>
+    </TableCellBadgeRow>
   );
 }
 

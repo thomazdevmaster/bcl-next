@@ -12,6 +12,8 @@ interface TableFilterPopoverProps {
   active?: boolean;
   /** Botão na mesma linha do título (cabeçalho compacto). */
   inline?: boolean;
+  /** Ícone menor no cabeçalho da tabela (segunda linha). */
+  compact?: boolean;
   children: ReactNode;
 }
 
@@ -21,6 +23,7 @@ export function TableFilterPopover({
   icon,
   active = false,
   inline = false,
+  compact = false,
   children,
 }: TableFilterPopoverProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -85,9 +88,12 @@ export function TableFilterPopover({
         popoverTargetAction="toggle"
         title={`Clique para abrir ${label.toLocaleLowerCase("pt-BR")}`}
         onClick={() => setIsOpen((current) => !current)}
-        className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-[var(--radius)] border bg-[var(--input)] text-[var(--table-header-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] hover:bg-[var(--card-secondary)] ${active ? "border-[var(--primary)]" : "border-[var(--border)]"}`}
+        className={`inline-flex cursor-pointer items-center justify-center rounded-[var(--radius)] border bg-[var(--input)] text-[var(--table-header-fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] hover:bg-[var(--card-secondary)] ${compact ? "min-h-7 min-w-7 max-[959px]:min-h-11 max-[959px]:min-w-11" : "min-h-11 min-w-11"} ${active ? "border-[var(--primary)]" : "border-[var(--border)]"}`}
       >
-        <span className="material-icons text-base" aria-hidden="true">
+        <span
+          className={`material-icons leading-none ${compact ? "text-[0.8125rem] max-[959px]:text-xl" : "text-base"}`}
+          aria-hidden="true"
+        >
           {icon}
         </span>
       </button>

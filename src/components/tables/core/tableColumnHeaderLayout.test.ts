@@ -6,7 +6,6 @@ import {
   minSizeForColumnDef,
   TABLE_COLUMN_COMPACT_BELOW_PX,
   TABLE_COLUMN_MIN_SIZE_DEFAULT,
-  TABLE_COLUMN_MIN_SIZE_WITH_INLINE_FILTER,
   withTableColumnMinSize,
 } from "./tableColumnHeaderLayout";
 
@@ -19,7 +18,7 @@ describe("tableColumnHeaderLayout", () => {
     );
   });
 
-  it("define piso de largura conforme tipo de filtro", () => {
+  it("usa largura mínima padrão para qualquer coluna", () => {
     const base = {
       accessorKey: "name",
     } as TableColumnDef<Record<string, unknown>>;
@@ -27,7 +26,7 @@ describe("tableColumnHeaderLayout", () => {
       TABLE_COLUMN_MIN_SIZE_DEFAULT,
     );
     expect(minSizeForColumnDef({ ...base, meta: { filterVariant: "select" } })).toBe(
-      TABLE_COLUMN_MIN_SIZE_WITH_INLINE_FILTER,
+      TABLE_COLUMN_MIN_SIZE_DEFAULT,
     );
     expect(minSizeForColumnDef({ ...base, meta: { filterVariant: "date" } })).toBe(
       TABLE_COLUMN_MIN_SIZE_DEFAULT,
