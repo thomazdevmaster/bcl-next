@@ -65,7 +65,7 @@ export function createDomainTableColumns(
                   : ("includesAnyString" as const),
               ...(column.format === "roles"
                 ? {
-                    sortingFn: (
+                    sortFn: (
                       rowA: { getValue: (id: string) => unknown },
                       rowB: { getValue: (id: string) => unknown },
                       columnId: string,

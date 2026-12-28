@@ -312,7 +312,7 @@ export function createAssociateTableColumns(
       id: "roles",
       header: "Perfis",
       filterFn: "includesAnyStringInCell",
-      sortingFn: (rowA, rowB, columnId) => {
+      sortFn: (rowA, rowB, columnId) => {
         const join = (row: typeof rowA) =>
           normalizeFilterSelectCellTokens(row.getValue(columnId))
             .sort((a, b) => a.localeCompare(b, "pt-BR"))
