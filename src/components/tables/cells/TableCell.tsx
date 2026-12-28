@@ -10,7 +10,9 @@ import { DEFAULT_COLUMN_PRESENTATION, getColumnPresentationClasses } from "../co
 import type { TableColumnPresentation } from "../core/tableColumnPresentation";
 import { tableFeatures } from "../core/table-features";
 import type { TableState } from "../core/table-features";
+import { isInternalTableColumnId } from "../core/tableInternalColumns";
 import { tableButtonMotion, tableIconMotion, tableSortableMotion } from "../core/tableMotion";
+import { TableCellTruncatedContent } from "./TableCellTruncatedContent";
 
 type TableInstance<TData extends RowData> = ReactTable<typeof tableFeatures, TData, TableState>;
 type TableCellStyle = CSSProperties & { "--table-cell-color"?: string };
@@ -53,6 +55,9 @@ export function TableCell<TData extends RowData>({
         : cell.row.getDisplayIndex() % 2 === 0
           ? "bg-[var(--card)]"
           : "bg-[var(--card-secondary)]";
+  const skipTruncation = isInternalTableColumnId(cell.column.id);
+  const wrapCell =
+    !skipTruncation && presentation.cellTextLayout === "wrap" && !cell.getIsGrouped();
 
   return (
     <td
@@ -63,25 +68,39 @@ export function TableCell<TData extends RowData>({
       tabIndex={cell.getCanSelect() ? cell.getTabIndex() : undefined}
       onMouseDown={cell.getCanSelect() ? cell.getSelectionStartHandler() : undefined}
       onMouseEnter={cell.getCanSelect() ? cell.getSelectionExtendHandler() : undefined}
-      className={`border-b border-r border-[var(--border)] px-3 py-2 text-sm ${presentation.textColor ? "" : "text-[var(--foreground)]"} ${tableSortableMotion} group-hover:bg-[var(--accent)] ${backgroundClass} ${groupedClass} ${presentationClasses} ${cell.getCanSelect() ? "cursor-cell focus:outline-none" : ""} ${cell.getIsFocused() ? "ring-2 ring-inset ring-[var(--ring)]" : ""}`}
+      className={`border-b border-r border-[var(--border)] px-3 py-2 text-sm ${wrapCell ? "" : "overflow-hidden"} ${presentation.textColor ? "" : "text-[var(--foreground)]"} ${tableSortableMotion} group-hover:bg-[var(--accent)] ${backgroundClass} ${groupedClass} ${presentationClasses} ${cell.getCanSelect() ? "cursor-cell focus:outline-none" : ""} ${cell.getIsFocused() ? "ring-2 ring-inset ring-[var(--ring)]" : ""}`}
     >
       {cell.getIsGrouped() ? (
         <button
           type="button"
           aria-expanded={cell.row.getIsExpanded()}
-          className={`group inline-flex min-h-11 cursor-pointer items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${tableButtonMotion}`}
+          className={`group inline-flex min-h-11 w-full min-w-0 max-w-full cursor-pointer items-center gap-1 rounded px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] ${tableButtonMotion}`}
           onClick={cell.row.getToggleExpandedHandler()}
         >
           <span
-            className={`material-icons text-base ${cell.row.getIsExpanded() ? "rotate-180" : ""} ${tableIconMotion}`}
+            className={`material-icons shrink-0 text-base ${cell.row.getIsExpanded() ? "rotate-180" : ""} ${tableIconMotion}`}
             aria-hidden="true"
           >
             expand_more
           </span>
-          <table.FlexRender cell={cell} /> ({cell.row.subRows.length})
+          <TableCellTruncatedContent className="min-w-0 flex-1">
+            <table.FlexRender cell={cell} />
+          </TableCellTruncatedContent>
+          <span className="shrink-0 whitespace-nowrap">
+            {" "}
+            ({cell.row.subRows.length})
+          </span>
         </button>
-      ) : (
+      ) : skipTruncation ? (
         <table.FlexRender cell={cell} />
+      ) : wrapCell ? (
+        <div className="min-w-0 break-words whitespace-normal">
+          <table.FlexRender cell={cell} />
+        </div>
+      ) : (
+        <TableCellTruncatedContent>
+          <table.FlexRender cell={cell} />
+        </TableCellTruncatedContent>
       )}
     </td>
   );

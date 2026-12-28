@@ -11,7 +11,7 @@ describe("domain table columns", () => {
     );
 
     expect(columns[0]?.meta?.filterVariant).toBe("text");
-    expect(columns[0]?.filterFn).toBeUndefined();
+    expect(columns[0]?.filterFn).toBe("textColumn");
   });
 
   it("selects filter variants from the column format", () => {

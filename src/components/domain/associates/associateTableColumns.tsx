@@ -5,7 +5,9 @@ import { formatCell } from "@/components/domain/formatCell";
 import { tableFeatures } from "@/components/tables/core/table-features";
 import type { TableColumnDef } from "@/components/tables/core/table-features";
 import type { CrudOption } from "@/domains/crudConfig";
+import { ROLE_LABEL, type Role } from "@/core/auth/roles";
 import { getValue } from "@/domains/crudConfig";
+import { normalizeFilterSelectCellTokens } from "@/components/tables/filters/tableColumnSelectFilterValues";
 import { formatPersonAddress } from "@/domains/people/structuredAddress";
 import { fullNameFormValueFromItem } from "@/domains/people/personName";
 import {
@@ -166,6 +168,7 @@ export function createAssociateTableColumns(
     helper.accessor((row) => String(row.enrollmentNumber ?? ""), {
       id: "enrollmentNumber",
       header: "Inscrição",
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "enrollmentNumber"),
@@ -179,6 +182,7 @@ export function createAssociateTableColumns(
     helper.accessor((row) => fullNameFormValueFromItem(row), {
       id: "fullName",
       header: "Nome",
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "fullName"),
@@ -255,6 +259,7 @@ export function createAssociateTableColumns(
     helper.accessor((row) => String(row.username ?? ""), {
       id: "username",
       header: "Nome de usuário",
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "username"),
@@ -267,6 +272,7 @@ export function createAssociateTableColumns(
     helper.accessor((row) => String(row.email ?? ""), {
       id: "email",
       header: "E-mail",
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "email"),
@@ -276,6 +282,7 @@ export function createAssociateTableColumns(
     helper.accessor((row) => String(row.phone ?? ""), {
       id: "phone",
       header: "Telefone",
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "phone", "phone"),
@@ -286,27 +293,36 @@ export function createAssociateTableColumns(
       id: "address",
       header: "Endereço",
       enableSorting: false,
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
+        defaultCellTextLayout: "wrap",
         exportValue: (row) => formatExport(row, "address"),
       },
       cell: ({ row }) => {
         const line = formatPersonAddress(row.original);
         return line ? (
-          <span className="block max-w-md whitespace-normal text-sm leading-snug">
-            {line}
-          </span>
+          <span className="block min-w-0 text-sm">{line}</span>
         ) : (
           <span className="text-[var(--muted)]">—</span>
         );
       },
     }),
-    helper.accessor((row) => (Array.isArray(row.roles) ? row.roles.join(",") : ""), {
+    helper.accessor((row) => (Array.isArray(row.roles) ? [...row.roles] : []), {
       id: "roles",
       header: "Perfis",
-      filterFn: "includesAnyString",
+      filterFn: "includesAnyStringInCell",
+      sortingFn: (rowA, rowB, columnId) => {
+        const join = (row: typeof rowA) =>
+          normalizeFilterSelectCellTokens(row.getValue(columnId))
+            .sort((a, b) => a.localeCompare(b, "pt-BR"))
+            .join(",");
+        return join(rowA).localeCompare(join(rowB), "pt-BR");
+      },
       meta: {
         filterVariant: "select",
+        filterSelectFacet: "arrayElements",
+        filterSelectOptionLabel: (role) => ROLE_LABEL[role as Role] ?? role,
         exportValue: (row) => formatExport(row, "roles"),
       },
       cell: ({ row }) => <RoleBadges roles={row.original.roles} />,
@@ -415,6 +431,7 @@ export function createAssociateTableColumns(
     }, {
       id: "createdBy",
       header: "Criado por",
+      filterFn: "textColumn",
       meta: {
         filterVariant: "text",
         exportValue: (row) => formatExport(row, "createdBy"),

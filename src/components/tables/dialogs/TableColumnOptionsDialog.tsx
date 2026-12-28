@@ -6,6 +6,8 @@ import type { Column, RowData, ReactTable } from "@tanstack/react-table";
 import { EntityDialog } from "../../shared/EntityDialog";
 import { tableFeatures } from "../core/table-features";
 import type { TableState } from "../core/table-features";
+import { IconCheckbox } from "@/components/shared/IconCheckbox";
+import { filterVariantLabel } from "../filters/tableFilterPanelColumns";
 import { getColumnPresentationClasses } from "../core/tableColumnPresentation";
 import type {
   TableColumnAlignment,
@@ -140,7 +142,10 @@ export function TableColumnOptionsDialog<TData extends RowData>({
   minSize,
   maxSize,
 }: TableColumnOptionsDialogProps<TData>) {
+  const displayTitleId = useId();
+  const filtersTitleId = useId();
   const formattingTitleId = useId();
+  const filterVariant = column.columnDef.meta?.filterVariant;
   const alignments: { value: TableColumnAlignment; label: string; icon: string }[] = [
     { value: "left", label: "Alinhar à esquerda", icon: "format_align_left" },
     { value: "center", label: "Centralizar texto", icon: "format_align_center" },
@@ -232,6 +237,76 @@ export function TableColumnOptionsDialog<TData extends RowData>({
             {column.getIsGrouped() ? "Remover agrupamento" : "Agrupar por esta coluna"}
           </button>
         )}
+
+        <section
+          aria-labelledby={displayTitleId}
+          className="flex flex-col gap-3 border-b border-[var(--border)] pb-3"
+        >
+          <h3 id={displayTitleId} className="text-sm font-semibold">
+            Exibição do conteúdo
+          </h3>
+          <div
+            role="group"
+            aria-label="Texto nas células"
+            className="flex flex-col gap-2 sm:flex-row"
+          >
+            {(
+              [
+                { value: "truncate", label: "Truncar com reticências" },
+                { value: "wrap", label: "Quebrar linha" },
+              ] as const
+            ).map((choice) => (
+              <button
+                key={choice.value}
+                type="button"
+                aria-pressed={columnPresentation.cellTextLayout === choice.value}
+                onClick={() =>
+                  onColumnPresentationChange({
+                    ...columnPresentation,
+                    cellTextLayout: choice.value,
+                  })
+                }
+                className={menuChoiceClass(columnPresentation.cellTextLayout === choice.value)}
+              >
+                {choice.label}
+              </button>
+            ))}
+          </div>
+          {columnPresentation.cellTextLayout === "truncate" ? (
+            <p className="text-sm text-[var(--muted)]">
+              Textos longos ficam em uma linha; passe o mouse para ver o conteúdo completo.
+            </p>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">
+              O texto pode ocupar várias linhas na célula.
+            </p>
+          )}
+        </section>
+
+        {column.getCanFilter() ? (
+          <section
+            aria-labelledby={filtersTitleId}
+            className="flex flex-col gap-3 border-b border-[var(--border)] pb-3"
+          >
+            <h3 id={filtersTitleId} className="text-sm font-semibold">
+              Filtros
+            </h3>
+            <IconCheckbox
+              checked={columnPresentation.filterInPanel}
+              onChange={(checked) =>
+                onColumnPresentationChange({
+                  ...columnPresentation,
+                  filterInPanel: checked,
+                })
+              }
+              label="Exibir no painel de filtros"
+              icon="filter_list"
+            />
+            <p className="text-sm text-[var(--muted)]">
+              Tipo de filtro: {filterVariantLabel(filterVariant)}
+            </p>
+          </section>
+        ) : null}
 
         <section
           aria-labelledby={formattingTitleId}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ConfirmationDialog } from "@/components/shared/ConfirmationDialog";
 import { EntityDialog } from "@/components/shared/EntityDialog";
@@ -69,6 +69,8 @@ interface DomainWorkspaceProps {
   hideHeader?: boolean;
   /** Esconde o botão Novo (cadastro via outro fluxo). */
   hideCreateAction?: boolean;
+  /** Ação principal na barra da tabela (ex.: link «Novo associado»). */
+  toolbarPrimaryAction?: ReactNode;
   /** Noun used by the create action and dialog when embedded in a workspace. */
   createNoun?: string;
   /** @deprecated Columns and fields now come from the domain CRUD configuration. */
@@ -103,6 +105,7 @@ function GenericDomainWorkspace({
   hideHeader = false,
   hideCreateAction = false,
   createNoun = "cadastro",
+  toolbarPrimaryAction,
 }: DomainWorkspaceProps) {
   const domain = getDomain(resource);
   const config = getCrudConfig(resource);
@@ -634,18 +637,6 @@ function GenericDomainWorkspace({
           </header>
         ) : null}
 
-        {hideHeader && canCreate ? (
-          <div className="mb-3 hidden justify-end min-[960px]:flex">
-            <button
-              type="button"
-              className={`btn-primary min-h-11 ${buttonMotion}`}
-              onClick={openCreate}
-            >
-              {createLabel}
-            </button>
-          </div>
-        ) : null}
-
         {!hideHeader ? (
           <div className="grid gap-4 md:grid-cols-3">
             <article className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 shadow-[var(--shadow-soft)]">
@@ -667,8 +658,8 @@ function GenericDomainWorkspace({
           </div>
         ) : null}
 
-        <article className="rounded-xl bg-[var(--card)]">
-          <div className="p-4">
+        <article className={hideHeader ? "min-w-0" : "rounded-xl bg-[var(--card)]"}>
+          <div className={hideHeader ? "min-w-0" : "p-4"}>
             <TableView
               tableId={resource}
               data={rows}
@@ -746,15 +737,16 @@ function GenericDomainWorkspace({
                         : undefined
               }
               mobilePrimaryAction={
-                canCreate ? (
+                toolbarPrimaryAction ??
+                (canCreate ? (
                   <button
                     type="button"
-                    className={"btn-primary min-h-11 w-full " + buttonMotion}
+                    className={`btn-primary min-h-11 w-full min-[960px]:w-auto ${buttonMotion}`}
                     onClick={openCreate}
                   >
                     {createLabel}
                   </button>
-                ) : undefined
+                ) : undefined)
               }
               mobileSelectionEnabled={canDelete}
               onDeleteSelected={(targets, clearSelection) => {

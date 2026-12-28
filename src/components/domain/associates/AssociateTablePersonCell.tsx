@@ -29,11 +29,13 @@ export function AssociateTablePersonCell({ row }: { row: AssociateRow }) {
         className="h-9 w-9 shrink-0 text-[36px] leading-none"
       />
       {minorPending ? (
-        <span className={ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS}>
+        <span
+          className={`min-w-0 truncate ${ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS}`}
+        >
           {name}
         </span>
       ) : (
-        <span>{name}</span>
+        <span className="min-w-0 truncate">{name}</span>
       )}
     </span>
   );

@@ -15,7 +15,7 @@ import type {
   RowData,
   Updater,
 } from "@tanstack/react-table";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode, RefObject } from "react";
 
 import { MusicLoader } from "@/components/MusicLoader";
@@ -49,7 +49,16 @@ import { TableOverflowFullscreen } from "./TableOverflowFullscreen";
 import type { MobileTableAction } from "./table-actions";
 import { tableFeatures } from "./table-features";
 import type { TableColumnDef, TableState } from "./table-features";
-import type { TableColumnPresentation } from "./tableColumnPresentation";
+import {
+  mergeColumnPresentation,
+  type TableColumnPresentation,
+} from "./tableColumnPresentation";
+import {
+  TableFiltersPanel,
+  TableFiltersPanelContent,
+  countTableFiltersPanelActives,
+} from "../filters/TableFiltersPanel";
+import { useTableFullscreen } from "./useTableFullscreen";
 import { withTableColumnMinSize } from "./tableColumnHeaderLayout";
 import { resolveTableColumnSizes } from "./tableColumnSizing";
 import { tableButtonMotion, tableIconMotion } from "./tableMotion";
@@ -58,130 +67,18 @@ import {
   TABLE_ROW_ACTIONS_COLUMN_ID as ROW_ACTIONS_ID,
   TABLE_ROW_CONTROLS_COLUMN_ID as ROW_CONTROLS_ID,
 } from "./tableInternalColumns";
+import {
+  TABLE_PREFERENCES_VERSION,
+  filterPersistedQueryState,
+  parseTablePreferences,
+  serializeTablePreferences,
+  tableHasActiveFilterState,
+  type PersistedTablePreferences,
+} from "./tablePreferences";
+
+export { parseTablePreferences } from "./tablePreferences";
+
 const DEFAULT_PAGE_SIZES = [10, 20, 30, 50, 100, Infinity];
-const TABLE_PREFERENCES_VERSION = 1;
-
-interface PersistedTablePreferences {
-  version: typeof TABLE_PREFERENCES_VERSION;
-  columnPresentations: Record<string, TableColumnPresentation>;
-  columnOrder: string[];
-  columnPinning: TableState["columnPinning"];
-  columnSizing: TableState["columnSizing"];
-  columnVisibility: TableState["columnVisibility"];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isColumnPresentation(
-  value: unknown,
-): value is TableColumnPresentation {
-  if (!isRecord(value)) return false;
-  return (
-    isHorizontalAlignment(value.alignment) &&
-    isVerticalAlignment(value.verticalAlignment) &&
-    isTextTransform(value.textTransform) &&
-    hasTextStyleFlags(value) &&
-    hasValidColors(value)
-  );
-}
-
-function isHorizontalAlignment(value: unknown): boolean {
-  return value === "left" || value === "center" || value === "right";
-}
-
-function isVerticalAlignment(value: unknown): boolean {
-  return value === "top" || value === "middle" || value === "bottom";
-}
-
-function isTextTransform(value: unknown): boolean {
-  return value === "none" || value === "uppercase" || value === "lowercase";
-}
-
-function hasTextStyleFlags(value: Record<string, unknown>): boolean {
-  return (
-    typeof value.bold === "boolean" &&
-    typeof value.italic === "boolean" &&
-    typeof value.underline === "boolean" &&
-    typeof value.strikethrough === "boolean"
-  );
-}
-
-function hasValidColors(value: Record<string, unknown>): boolean {
-  return isNullableString(value.textColor) && isNullableString(value.cellColor);
-}
-
-function isNullableString(value: unknown): boolean {
-  return typeof value === "string" || value === null;
-}
-
-export function parseTablePreferences(
-  value: unknown,
-): PersistedTablePreferences | null {
-  if (!isRecord(value) || value.version !== TABLE_PREFERENCES_VERSION)
-    return null;
-  if (!isStringArray(value.columnOrder)) return null;
-  if (!isColumnPresentationMap(value.columnPresentations)) return null;
-  if (!isColumnPinning(value.columnPinning)) return null;
-  if (!isColumnSizing(value.columnSizing)) return null;
-  if (!isColumnVisibility(value.columnVisibility)) return null;
-
-  return value as unknown as PersistedTablePreferences;
-}
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
-function isColumnPresentationMap(
-  value: unknown,
-): value is Record<string, TableColumnPresentation> {
-  return isRecord(value) && Object.values(value).every(isColumnPresentation);
-}
-
-function isColumnPinning(
-  value: unknown,
-): value is TableState["columnPinning"] {
-  return (
-    isRecord(value) &&
-    isStringArray(value.start) &&
-    isStringArray(value.end)
-  );
-}
-
-function isColumnSizing(value: unknown): value is TableState["columnSizing"] {
-  return (
-    isRecord(value) &&
-    Object.values(value).every(
-      (size) => typeof size === "number" && Number.isFinite(size),
-    )
-  );
-}
-
-function isColumnVisibility(
-  value: unknown,
-): value is TableState["columnVisibility"] {
-  return (
-    isRecord(value) &&
-    Object.values(value).every((visible) => typeof visible === "boolean")
-  );
-}
-
-function serializeTablePreferences(
-  state: TableState,
-  columnPresentations: Record<string, TableColumnPresentation>,
-): string {
-  const preferences: PersistedTablePreferences = {
-    version: TABLE_PREFERENCES_VERSION,
-    columnPresentations,
-    columnOrder: state.columnOrder,
-    columnPinning: state.columnPinning,
-    columnSizing: state.columnSizing,
-    columnVisibility: state.columnVisibility,
-  };
-  return JSON.stringify(preferences);
-}
 
 export interface TableViewFeatures {
   rowControls?: boolean;
@@ -318,6 +215,7 @@ export function TableView<TData extends RowData>({
   const globalFilterEnabled = features?.globalFilter !== false;
   const columnVisibilityEnabled = features?.columnVisibility !== false;
   const exportEnabled = features?.export !== false;
+  const persistQueryState = !serverSearch;
   const tableColumns = useMemo(() => {
     const columnHelper = createColumnHelper<typeof tableFeatures, TData>();
     const result: TableColumnDef<TData>[] = [];
@@ -523,7 +421,9 @@ export function TableView<TData extends RowData>({
     bottom: {},
   });
   const [resetKey, setResetKey] = useState(0);
+  const [filtersPanelExpanded, setFiltersPanelExpanded] = useState(false);
   const [resetConfirmationOpen, setResetConfirmationOpen] = useState(false);
+  const { isFullscreen, toggleFullscreen } = useTableFullscreen(fullscreenContainerRef);
   const [exportDialogMode, setExportDialogMode] =
     useState<TableExportMode | null>(null);
   const [availableTableWidth, setAvailableTableWidth] = useState(0);
@@ -546,6 +446,7 @@ export function TableView<TData extends RowData>({
     persistenceSnapshotRef.current = serializeTablePreferences(
       preferencesTable.state,
       {},
+      { persistQueryState },
     );
 
     let storedPreferences: PersistedTablePreferences | null = null;
@@ -616,6 +517,10 @@ export function TableView<TData extends RowData>({
           knownColumnIdSet.has(id),
         ),
       );
+      const queryState = filterPersistedQueryState(
+        storedPreferences,
+        knownColumnIdSet,
+      );
       const restoredPreferences: PersistedTablePreferences = {
         version: TABLE_PREFERENCES_VERSION,
         columnPresentations: savedPresentations,
@@ -623,19 +528,44 @@ export function TableView<TData extends RowData>({
         columnPinning,
         columnSizing,
         columnVisibility,
+        ...(persistQueryState && queryState.sorting?.length
+          ? { sorting: queryState.sorting }
+          : {}),
+        ...(persistQueryState && queryState.columnFilters?.length
+          ? { columnFilters: queryState.columnFilters }
+          : {}),
+        ...(persistQueryState && queryState.globalFilter !== undefined
+          ? { globalFilter: queryState.globalFilter }
+          : {}),
       };
 
       preferencesTable.setColumnOrder(columnOrder);
       preferencesTable.setColumnPinning(columnPinning);
       preferencesTable.setColumnSizing(columnSizing);
       preferencesTable.setColumnVisibility(columnVisibility);
-      persistenceSnapshotRef.current = JSON.stringify(restoredPreferences);
+      if (persistQueryState) {
+        if (queryState.sorting?.length) {
+          preferencesTable.setSorting(queryState.sorting);
+        }
+        if (queryState.columnFilters?.length) {
+          preferencesTable.setColumnFilters(queryState.columnFilters);
+        }
+        if (storedPreferences.globalFilter !== undefined) {
+          preferencesTable.setGlobalFilter(storedPreferences.globalFilter);
+        }
+      }
+      persistenceSnapshotRef.current = serializeTablePreferences(
+        preferencesTable.state,
+        savedPresentations,
+        { persistQueryState },
+      );
     } else if (initialColumnVisibility) {
       const columnVisibility = resolveColumnVisibility(null);
       preferencesTable.setColumnVisibility(columnVisibility);
       persistenceSnapshotRef.current = serializeTablePreferences(
         preferencesTable.state,
         {},
+        { persistQueryState },
       );
     }
 
@@ -644,7 +574,23 @@ export function TableView<TData extends RowData>({
       if (!isCurrent) return;
       loadedPreferencesTableRef.current = tableId;
       if (storedPreferences) {
-        setColumnPresentations(storedPreferences.columnPresentations);
+        const mergedPresentations = Object.fromEntries(
+          knownColumnIds.map((id) => {
+            const column = preferencesTable.getColumn(id);
+            const meta = column?.columnDef.meta;
+            return [
+              id,
+              mergeColumnPresentation(
+                storedPreferences.columnPresentations[id],
+                {
+                  defaultCellTextLayout: meta?.defaultCellTextLayout,
+                  filterInPanelDefault: meta?.filterInPanelDefault,
+                },
+              ),
+            ];
+          }),
+        );
+        setColumnPresentations(mergedPresentations);
       } else {
         setColumnPresentations((current) =>
           Object.keys(current).length === 0 ? current : {},
@@ -655,7 +601,7 @@ export function TableView<TData extends RowData>({
     return () => {
       isCurrent = false;
     };
-  }, [initialColumnVisibility, preferencesStorageKey, tableId]);
+  }, [initialColumnVisibility, persistQueryState, preferencesStorageKey, tableId]);
 
   useEffect(() => {
     if (!preferencesLoaded || loadedPreferencesTableRef.current !== tableId)
@@ -664,6 +610,7 @@ export function TableView<TData extends RowData>({
     const serialized = serializeTablePreferences(
       table.state,
       columnPresentations,
+      { persistQueryState },
     );
     if (skipPreferencesPersistenceRef.current) {
       skipPreferencesPersistenceRef.current = false;
@@ -688,8 +635,53 @@ export function TableView<TData extends RowData>({
     table.state.columnPinning,
     table.state.columnSizing,
     table.state.columnVisibility,
+    table.state.columnFilters,
+    table.state.globalFilter,
+    table.state.sorting,
+    persistQueryState,
     tableId,
   ]);
+
+  const resolvedColumnPresentations = useMemo(() => {
+    const resolved: Record<string, TableColumnPresentation> = {};
+    for (const column of table.getAllLeafColumns()) {
+      const meta = column.columnDef.meta;
+      resolved[column.id] = mergeColumnPresentation(
+        columnPresentations[column.id],
+        {
+          defaultCellTextLayout: meta?.defaultCellTextLayout,
+          filterInPanelDefault: meta?.filterInPanelDefault,
+        },
+      );
+    }
+    return resolved;
+  }, [table, columnPresentations]);
+
+  const hasActiveFilters = useMemo(() => {
+    if (serverSearch) {
+      return String(serverSearch.value).trim().length > 0;
+    }
+    return tableHasActiveFilterState(table.state);
+  }, [serverSearch, table.state.columnFilters, table.state.globalFilter]);
+
+  const clearTableFilters = useCallback(() => {
+    if (serverSearch) {
+      serverSearch.onChange("");
+      serverPagination?.onChange((current) => ({ ...current, pageIndex: 0 }));
+      return;
+    }
+    table.setGlobalFilter("");
+    table.setColumnFilters([]);
+    table.setPageIndex(0);
+    setResetKey((current) => current + 1);
+  }, [serverPagination, serverSearch, table]);
+
+  const filtersToolbarEnabled =
+    Boolean(serverSearch) ||
+    (persistQueryState &&
+      (globalFilterEnabled ||
+        features?.columnFilters !== false ||
+        features?.sorting !== false));
 
   useEffect(() => {
     const container = tableRef.current;
@@ -820,6 +812,22 @@ export function TableView<TData extends RowData>({
     toolbarLabels?.section?.replace(/^Controles de\s+/i, "") ||
     tableId;
 
+  const filtersPanelEnabled =
+    features?.columnFilters !== false && !serverSearch && persistQueryState;
+  const filtersPanelActiveCount = useMemo(
+    () =>
+      filtersPanelEnabled
+        ? countTableFiltersPanelActives(table, resolvedColumnPresentations)
+        : 0,
+    [
+      filtersPanelEnabled,
+      table,
+      resolvedColumnPresentations,
+      table.state.columnFilters,
+      table.state.columnVisibility,
+    ],
+  );
+
   const runExport = (mode: TableExportMode, columnIds: string[]) => {
     const { headers, rows } = buildExportMatrix(table, columnIds);
     if (mode === "csv") {
@@ -835,7 +843,7 @@ export function TableView<TData extends RowData>({
   return (
     <section
       ref={fullscreenContainerRef}
-      className="flex min-w-0 flex-col gap-4 text-[var(--foreground)] [&:fullscreen]:fixed [&:fullscreen]:inset-0 [&:fullscreen]:z-[100] [&:fullscreen]:gap-3 [&:fullscreen]:overflow-auto [&:fullscreen]:bg-[var(--background)] [&:fullscreen]:p-3 [&:fullscreen]:sm:p-6"
+      className="flex min-w-0 flex-col gap-4 text-[var(--foreground)] min-[960px]:gap-3 [&:fullscreen]:fixed [&:fullscreen]:inset-0 [&:fullscreen]:z-[100] [&:fullscreen]:gap-3 [&:fullscreen]:overflow-auto [&:fullscreen]:bg-[var(--background)] [&:fullscreen]:p-3 [&:fullscreen]:sm:p-6"
     >
       {cellSelectionEnabled && (
         <CellSelectionHotkeys table={table} target={tableRef} />
@@ -851,6 +859,8 @@ export function TableView<TData extends RowData>({
         onRefresh={onRefresh}
         isLoading={loading}
         onReset={() => setResetConfirmationOpen(true)}
+        onClearFilters={filtersToolbarEnabled ? clearTableFilters : undefined}
+        hasActiveFilters={hasActiveFilters}
         selectedRowCount={selectedRowCount}
         totalRowCount={totalRowCount}
         onClearRows={() => {
@@ -896,6 +906,40 @@ export function TableView<TData extends RowData>({
         onPrint={
           exportEnabled ? () => setExportDialogMode("print") : undefined
         }
+        filtersPanel={
+          filtersPanelEnabled ? (
+            <TableFiltersPanel
+              table={table}
+              columnPresentations={resolvedColumnPresentations}
+              resetKey={resetKey}
+              enabled={persistQueryState}
+            />
+          ) : null
+        }
+        filtersToggle={
+          filtersPanelEnabled
+            ? {
+                enabled: true,
+                expanded: filtersPanelExpanded,
+                onToggle: () => setFiltersPanelExpanded((current) => !current),
+                activeCount: filtersPanelActiveCount,
+              }
+            : undefined
+        }
+        filtersPanelContent={
+          filtersPanelEnabled ? (
+            <TableFiltersPanelContent
+              table={table}
+              columnPresentations={resolvedColumnPresentations}
+              resetKey={resetKey}
+              enabled={persistQueryState}
+            />
+          ) : null
+        }
+        fullscreen={{
+          isFullscreen,
+          onToggle: () => void toggleFullscreen(),
+        }}
       />
       <TableExportColumnsDialog
         open={exportDialogMode !== null}
@@ -1072,12 +1116,15 @@ export function TableView<TData extends RowData>({
                           header.column.id !== ROW_CONTROLS_ID &&
                           header.column.id !== ROW_ACTIONS_ID
                         }
-                        resetKey={resetKey}
                         columnSizes={columnSizes}
                         columnPresentation={
-                          columnPresentations[header.column.id]
+                          resolvedColumnPresentations[header.column.id]
                         }
                         compact={header.column.id === ROW_CONTROLS_ID}
+                        showColumnOptions={
+                          header.column.id !== ROW_CONTROLS_ID &&
+                          header.column.id !== ROW_ACTIONS_ID
+                        }
                         onColumnPresentationChange={(presentation) => {
                           setColumnPresentations((current) => ({
                             ...current,
@@ -1099,7 +1146,7 @@ export function TableView<TData extends RowData>({
                 table={table}
                 topOffset={pinnedOffsets.top[row.id]}
                 columnSizes={columnSizes}
-                columnPresentations={columnPresentations}
+                columnPresentations={resolvedColumnPresentations}
                 onRowClick={onRowClick}
                 rowLabel={getRowLabel?.(row.original) ?? row.id}
               />
@@ -1165,7 +1212,7 @@ export function TableView<TData extends RowData>({
                           cell={cell}
                           table={table}
                           columnSizes={columnSizes}
-                          columnPresentations={columnPresentations}
+                          columnPresentations={resolvedColumnPresentations}
                         />
                       </SortableContext>
                     ))}
@@ -1180,7 +1227,7 @@ export function TableView<TData extends RowData>({
                 table={table}
                 bottomOffset={pinnedOffsets.bottom[row.id]}
                 columnSizes={columnSizes}
-                columnPresentations={columnPresentations}
+                columnPresentations={resolvedColumnPresentations}
                 onRowClick={onRowClick}
                 rowLabel={getRowLabel?.(row.original) ?? row.id}
               />

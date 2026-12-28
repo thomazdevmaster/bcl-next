@@ -1,6 +1,26 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { matchesAnySelectedString, tableFeatures } from "./table-features";
+import {
+  matchesAnySelectedString,
+  textColumnFilterMatches,
+  tableFeatures,
+} from "./table-features";
+
+describe("textColumnFilterMatches", () => {
+  it("matches contains and exact modes", () => {
+    expect(textColumnFilterMatches("Maria Silva", "maria")).toBe(true);
+    expect(textColumnFilterMatches("Maria Silva", { text: "silva", match: "contains" })).toBe(
+      true,
+    );
+    expect(textColumnFilterMatches("Maria Silva", { text: "Maria Silva", match: "exact" })).toBe(
+      true,
+    );
+    expect(textColumnFilterMatches("Maria Silva", { text: "João", match: "exact" })).toBe(
+      false,
+    );
+    expect(textColumnFilterMatches("Maria Silva", "")).toBe(true);
+  });
+});
 
 describe("matchesAnySelectedString", () => {
   it("matches a row when its value is among the selected options", () => {

@@ -53,7 +53,9 @@ describe("AssociateTablePersonCell", () => {
     );
 
     const name = screen.getByText("Ana Souza");
-    expect(name.className).toBe(ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS);
+    expect(name.className).toBe(
+      `min-w-0 truncate ${ASSOCIATE_MINOR_WITHOUT_GUARDIAN_TEXT_CLASS}`,
+    );
     expect(container.querySelector("img")?.className).not.toContain(
       "text-[var(--destructive)]",
     );
