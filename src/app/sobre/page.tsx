@@ -5,7 +5,7 @@ import { Playfair_Display } from 'next/font/google';
 import { SobreInteractiveMap } from '@/components/public/SobreInteractiveMap';
 import { SobreAssociadosDialog } from '@/components/public/SobreAssociadosDialog';
 import { SobreBoardSection } from '@/components/public/SobreBoardSection';
-import { buildShareMetadata } from '@/lib/shareMetadata';
+import { buildShareMetadataForPage } from '@/lib/shareMetadata.server';
 import { fetchPublicBoardMembers } from '@/lib/publicApi';
 
 const playfair = Playfair_Display({
@@ -15,12 +15,14 @@ const playfair = Playfair_Display({
   style: ['normal', 'italic'],
 });
 
-export const metadata: Metadata = buildShareMetadata({
-  title: 'Sobre',
-  description:
-    'Fundada em 1894 em Luminárias (MG), a Banda Carmelitana Luminarense é patrimônio cultural vivo: mais de 130 anos de música, fé e formação gratuita de jovens músicos. Nossa missão é Preservar e transmitir a tradição musical de Luminárias desde 1894: levar música às celebrações, às ruas e às praças da cidade e formar, de forma gratuita, novos músicos, para que cada geração dê continuidade a esse patrimônio.',
-  path: '/sobre',
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: 'Sobre',
+    description:
+      'Fundada em 1894 em Luminárias (MG), a Banda Carmelitana Luminarense é patrimônio cultural vivo: mais de 130 anos de música, fé e formação gratuita de jovens músicos. Nossa missão é Preservar e transmitir a tradição musical de Luminárias desde 1894: levar música às celebrações, às ruas e às praças da cidade e formar, de forma gratuita, novos músicos, para que cada geração dê continuidade a esse patrimônio.',
+    path: '/sobre',
+  });
+}
 
 const ADDRESS = {
   street: 'Rua Silva Pinto, 96',

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
 import { LegalDocumentPageLoader } from "@/components/public/LegalDocumentPageLoader";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Cookies",
-  path: "/cookies",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Cookies",
+    path: "/cookies",
+  });
+}
 
 export default function CookiesPage() {
   return <LegalDocumentPageLoader path="/cookies" />;

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 
 import { TransparencyDocumentList } from "@/components/public/TransparencyDocumentList";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Transparência",
-  description:
-    "Documentos públicos da Banda Carmelitana Luminarense: estatuto, prestação de contas, certidões e demais publicações institucionais.",
-  path: "/transparencia",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Transparência",
+    description:
+      "Documentos públicos da Banda Carmelitana Luminarense: estatuto, prestação de contas, certidões e demais publicações institucionais.",
+    path: "/transparencia",
+  });
+}
 
 export default function TransparenciaPage() {
   return (

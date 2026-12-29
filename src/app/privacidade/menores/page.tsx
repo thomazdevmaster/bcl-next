@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
 import { LegalDocumentPageLoader } from "@/components/public/LegalDocumentPageLoader";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Privacidade — menores",
-  path: "/privacidade/menores",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Privacidade — menores",
+    path: "/privacidade/menores",
+  });
+}
 
 export default function PrivacidadeMenoresPage() {
   return <LegalDocumentPageLoader path="/privacidade/menores" />;

@@ -2,6 +2,10 @@ import { cache } from "react";
 
 import type { PortalBrandingPublished } from "@/domains/homepage/branding";
 import {
+  type HomepageDocument,
+  parseHomepagePayload,
+} from "@/domains/homepage/types";
+import {
   buildMetadataIcons,
   buildWebManifest,
   defaultPortalVisuals,
@@ -11,16 +15,28 @@ import { getServerApiUrl } from "@/lib/serverApiUrl";
 
 const REVALIDATE_SECONDS = 300;
 
-async function fetchHomepagePayload(): Promise<unknown | null> {
+async function fetchHomepagePayload(
+  cacheMode: RequestCache | { next: { revalidate: number } } = {
+    next: { revalidate: REVALIDATE_SECONDS },
+  },
+): Promise<unknown | null> {
   try {
     const response = await fetch(`${getServerApiUrl()}/homepage`, {
-      next: { revalidate: REVALIDATE_SECONDS },
+      cache: typeof cacheMode === "string" ? cacheMode : undefined,
+      ...(typeof cacheMode === "object" ? cacheMode : {}),
     });
     if (!response.ok) return null;
     return await response.json();
   } catch {
     return null;
   }
+}
+
+/** Home para hidratar logo/capa no primeiro paint (sem depender só do fetch no cliente). */
+export async function fetchPortalHomepageDocument(): Promise<HomepageDocument | null> {
+  const payload = await fetchHomepagePayload("no-store");
+  if (!payload) return null;
+  return parseHomepagePayload(payload);
 }
 
 export const getPortalBrandingPublished = cache(

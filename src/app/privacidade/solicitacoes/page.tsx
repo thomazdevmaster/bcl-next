@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PublicPrivacyRequestForm } from "@/components/public/PublicPrivacyRequestForm";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Direitos LGPD",
-  path: "/privacidade/solicitacoes",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Direitos LGPD",
+    path: "/privacidade/solicitacoes",
+  });
+}
 
 export default function PrivacidadeSolicitacoesPage() {
   return (

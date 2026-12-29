@@ -1,7 +1,5 @@
-import Image from "next/image";
-
+import { PortalBrandingImage } from "@/components/shared/PortalBrandingImage";
 import { usePortalBranding } from "@/contexts/PortalBrandingContext";
-import { portalImageSrc } from "@/lib/portalImageSrc";
 
 type Props = {
   /** Lado externo do círculo (px). */
@@ -24,8 +22,8 @@ export function BrandLogo({
   emphasis = false,
   src: srcProp,
 }: Props) {
-  const { logoUrl } = usePortalBranding();
-  const src = portalImageSrc(srcProp ?? logoUrl);
+  const { logoUrl, cacheRevision } = usePortalBranding();
+  const src = srcProp ?? logoUrl;
   const padding = Math.max(4, Math.round(size * 0.12));
   const imageSize = size - padding * 2;
   const ringClass = emphasis
@@ -37,8 +35,9 @@ export function BrandLogo({
       style={{ width: size, height: size, padding }}
       aria-hidden
     >
-      <Image
+      <PortalBrandingImage
         src={src}
+        cacheRevision={cacheRevision}
         alt=""
         width={imageSize}
         height={imageSize}

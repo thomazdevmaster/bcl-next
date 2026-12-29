@@ -121,6 +121,35 @@ export function resolvePortalLogoUrl(
   return DEFAULT_PORTAL_LOGO_PATH;
 }
 
+export function portalBrandingRevision(branding: PortalBrandingConfig): number {
+  if (typeof branding.publishedRevision === "number" && branding.publishedRevision > 0) {
+    return branding.publishedRevision;
+  }
+  const published = branding.published?.revision;
+  return typeof published === "number" && published > 0 ? published : 0;
+}
+
+/** Brasão e capa já publicados — uso no portal público (evita rascunho divergente do snapshot). */
+export function resolvePortalLogoUrlPublic(
+  branding: PortalBrandingConfig,
+): string {
+  if (portalBrandingRevision(branding) > 0) {
+    const published = branding.published?.logoUrl?.trim();
+    if (published) return published;
+  }
+  return resolvePortalLogoUrl(branding);
+}
+
+export function resolvePortalCoverUrlPublic(
+  branding: PortalBrandingConfig,
+): string {
+  if (portalBrandingRevision(branding) > 0) {
+    const published = branding.published?.coverUrl?.trim();
+    if (published) return published;
+  }
+  return resolvePortalCoverUrl(branding);
+}
+
 export function resolvePortalCoverUrl(
   branding: PortalBrandingConfig,
 ): string {

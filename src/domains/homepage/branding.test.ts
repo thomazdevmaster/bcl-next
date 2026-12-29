@@ -6,7 +6,9 @@ import {
   defaultPortalBranding,
   parsePortalBranding,
   resolvePortalCoverUrl,
+  resolvePortalCoverUrlPublic,
   resolvePortalLogoUrl,
+  resolvePortalLogoUrlPublic,
   syncHomepageBranding,
   validatePortalBranding,
 } from "@/domains/homepage/branding";
@@ -34,6 +36,51 @@ describe("portal branding", () => {
         },
       }),
     ).toBe("https://api.example/files/media/cover.png");
+  });
+
+  it("usa snapshot publicado no portal quando há revisão", () => {
+    expect(
+      resolvePortalCoverUrlPublic({
+        ...defaultPortalBranding(),
+        coverSource: "custom",
+        coverCustomUrl: "https://api.example/files/media/draft.jpg",
+        publishedRevision: 3,
+        published: {
+          revision: 3,
+          publishedAt: "2026-01-01T00:00:00.000Z",
+          logoUrl: DEFAULT_PORTAL_LOGO_PATH,
+          coverUrl: "https://api.example/files/media/live.jpg",
+          icons: {
+            faviconPng: "",
+            icon192: "",
+            icon512: "",
+            maskable512: "",
+            appleTouch: "",
+          },
+        },
+      }),
+    ).toBe("https://api.example/files/media/live.jpg");
+    expect(
+      resolvePortalLogoUrlPublic({
+        ...defaultPortalBranding(),
+        appIconSource: "custom",
+        appIconCustomUrl: "https://api.example/files/media/draft-logo.png",
+        publishedRevision: 2,
+        published: {
+          revision: 2,
+          publishedAt: "2026-01-01T00:00:00.000Z",
+          logoUrl: "https://api.example/files/branding/logo.png",
+          coverUrl: DEFAULT_PORTAL_COVER_PATH,
+          icons: {
+            faviconPng: "",
+            icon192: "",
+            icon512: "",
+            maskable512: "",
+            appleTouch: "",
+          },
+        },
+      }),
+    ).toBe("https://api.example/files/branding/logo.png");
   });
 
   it("mantém caminhos padrão quando a origem é default", () => {

@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Agenda",
-  description:
-    "Apresentações e compromissos públicos da Banda Carmelitana Luminarense.",
-  path: "/agenda",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Agenda",
+    description:
+      "Apresentações e compromissos públicos da Banda Carmelitana Luminarense.",
+    path: "/agenda",
+  });
+}
 
 export default function AgendaLayout({ children }: { children: ReactNode }) {
   return children;
