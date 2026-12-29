@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
       { pathname: "/share-files/**" },
       { pathname: "/imgs/**", search: "" },
       { pathname: "/assets/**", search: "" },
+      { pathname: "/branding/**", search: "" },
     ],
   },
   // Sem isso o Next bloqueia /_next/* quando o celular acessa o dev server

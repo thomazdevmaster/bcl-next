@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useState, type ReactNode } from 'react';
-import { LegalFooterLinks } from '@/components/public/LegalFooterLinks';
+import { ApplicationFooter } from '@/components/public/ApplicationFooter';
 import { PUBLIC_NAV } from '@/core/navigation/menus';
 
 export function PublicShell({ children }: { children: ReactNode }) {
@@ -139,14 +139,17 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="border-t border-[var(--border)] bg-[var(--card)] py-8 text-sm text-[var(--muted)] pb-[max(2rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 md:flex-row md:justify-between">
-          <div>
-            <p className="font-semibold text-[var(--foreground)]">Banda Carmelitana Luminarense</p>
-            <p className="mt-2 max-w-sm">Portal público · Luminárias, Minas Gerais</p>
-          </div>
-          <div className="space-y-4">
-            <nav className="grid grid-cols-2 gap-x-6 gap-y-1 sm:flex sm:flex-wrap" aria-label="Links do portal">
+      <ApplicationFooter
+        topSlot={
+          <div className="flex flex-col gap-6 md:flex-row md:justify-between">
+            <div>
+              <p className="font-semibold text-[var(--foreground)]">Banda Carmelitana Luminarense</p>
+              <p className="mt-2 max-w-sm">Portal público · Luminárias, Minas Gerais</p>
+            </div>
+            <nav
+              className="grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-wrap sm:gap-x-6 sm:gap-y-2"
+              aria-label="Links do portal"
+            >
               {PUBLIC_NAV.map((item) => (
                 <Link
                   key={item.href}
@@ -163,10 +166,9 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 Entrar
               </Link>
             </nav>
-            <LegalFooterLinks />
           </div>
-        </div>
-      </footer>
+        }
+      />
     </div>
   );
 }

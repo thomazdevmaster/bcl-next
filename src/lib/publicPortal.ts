@@ -1,6 +1,8 @@
 import type { MediaKind, MediaPost } from "@/domains/media/types";
 import type { Presentation } from "@/domains/presentations/types";
 
+export type FeedLoadStatus = "loading" | "success" | "failed";
+
 const KIND_LABELS: Record<MediaKind, string> = {
   article: "Matéria",
   photo: "Galeria",
@@ -31,6 +33,40 @@ export function formatPresentationWhen(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
+}
+
+const AGENDA_TIME_ZONE = "America/Sao_Paulo";
+
+export function formatAgendaMonthGroupLabel(iso: string): string {
+  const formatted = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: AGENDA_TIME_ZONE,
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+}
+
+export function formatAgendaTimelineWhen(iso: string): string {
+  const parts = presentationDateParts(iso);
+  return `${parts.day} ${parts.month} · ${parts.time}`;
+}
+
+export function groupPresentationsByMonth(
+  events: Presentation[],
+): { monthLabel: string; events: Presentation[] }[] {
+  const groups: { monthLabel: string; events: Presentation[] }[] = [];
+  const labelToIndex = new Map<string, number>();
+  for (const event of events) {
+    const monthLabel = formatAgendaMonthGroupLabel(event.startsAt);
+    const idx = labelToIndex.get(monthLabel);
+    if (idx === undefined) {
+      labelToIndex.set(monthLabel, groups.length);
+      groups.push({ monthLabel, events: [event] });
+    } else {
+      groups[idx].events.push(event);
+    }
+  }
+  return groups;
 }
 
 export function presentationDateParts(iso: string): {
@@ -67,8 +103,6 @@ export function formatPublishedDate(iso?: string): string | null {
     year: "numeric",
   });
 }
-
-const AGENDA_TIME_ZONE = "America/Sao_Paulo";
 
 function saoPauloDateParts(iso: string): { year: number; month: number; day: number } {
   const formatted = new Intl.DateTimeFormat("en-CA", {

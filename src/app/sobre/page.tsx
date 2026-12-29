@@ -5,6 +5,7 @@ import { Playfair_Display } from 'next/font/google';
 import { SobreInteractiveMap } from '@/components/public/SobreInteractiveMap';
 import { SobreAssociadosDialog } from '@/components/public/SobreAssociadosDialog';
 import { SobreBoardSection } from '@/components/public/SobreBoardSection';
+import { SobreDevelopmentCard } from '@/components/public/SobreDevelopmentCard';
 import { buildShareMetadataForPage } from '@/lib/shareMetadata.server';
 import { fetchPublicBoardMembers } from '@/lib/publicApi';
 
@@ -534,6 +535,8 @@ export default async function SobrePage() {
           </div>
         </div>
       </section>
+
+      <SobreDevelopmentCard />
     </div>
   );
 }

@@ -18,6 +18,24 @@ describe("apiFileImagePatterns", () => {
     expect(patterns?.some((pattern) => pattern.hostname === "api.bandacarmelitana.org" && pattern.protocol === "https")).toBe(true);
   });
 
+  it("adds configured local API port for next/image", () => {
+    const patterns = apiFileImagePatterns("http://localhost:8089");
+    expect(
+      patterns?.some(
+        (pattern) =>
+          pattern.hostname === "localhost" &&
+          pattern.port === "8089" &&
+          pattern.pathname === "/files/**",
+      ),
+    ).toBe(true);
+    expect(
+      patterns?.some(
+        (pattern) =>
+          pattern.hostname === "127.0.0.1" && pattern.port === "8089",
+      ),
+    ).toBe(true);
+  });
+
   it("in development allows prod file URLs when API local (dump de prod)", () => {
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = "development";

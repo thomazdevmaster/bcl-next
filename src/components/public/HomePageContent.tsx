@@ -17,18 +17,25 @@ import type { HomeSection, HomepageDocument } from "@/domains/homepage/types";
 import type { MediaPost } from "@/domains/media/types";
 import type { Presentation } from "@/domains/presentations/types";
 import {
+  type FeedLoadStatus,
   latestPublishedMediaPosts,
   upcomingPublicPresentations,
 } from "@/lib/publicPortal";
+import type { PortalSocialFeedsDocument } from "@/domains/social/types";
+import { HomeAgendaTimeline } from "@/components/public/HomeAgendaTimeline";
+import { SocialFeedSection } from "@/components/public/SocialFeedSection";
 import { PortalBrandingImage } from "@/components/shared/PortalBrandingImage";
-
-export type FeedLoadStatus = "loading" | "success" | "failed";
 
 interface HomePageContentProps {
   document: HomepageDocument;
   events: Presentation[];
   posts: MediaPost[];
-  feedStatus: { events: FeedLoadStatus; blog: FeedLoadStatus };
+  socialFeeds: PortalSocialFeedsDocument;
+  feedStatus: {
+    events: FeedLoadStatus;
+    blog: FeedLoadStatus;
+    social: FeedLoadStatus;
+  };
   isLoggedIn: boolean;
   showEditorLink: boolean;
   proposal?: string;
@@ -48,6 +55,7 @@ export function HomePageContent({
   document,
   events,
   posts,
+  socialFeeds,
   feedStatus,
   isLoggedIn,
   showEditorLink,
@@ -74,6 +82,7 @@ export function HomePageContent({
           heroCoverRevision={heroCoverRevision}
           events={events}
           posts={posts}
+          socialFeeds={socialFeeds}
           feedStatus={feedStatus}
           isLoggedIn={isLoggedIn}
           onCta={onCta}
@@ -104,6 +113,7 @@ export function HomePageContent({
             section={section}
             events={events}
             posts={posts}
+            socialFeeds={socialFeeds}
             feedStatus={feedStatus}
             isLoggedIn={isLoggedIn}
             onCta={onCta}
@@ -120,6 +130,7 @@ function HomeSectionBlock({
   heroCoverRevision = 0,
   events,
   posts,
+  socialFeeds,
   feedStatus,
   isLoggedIn,
   onCta,
@@ -130,7 +141,12 @@ function HomeSectionBlock({
   heroCoverRevision?: number;
   events: Presentation[];
   posts: MediaPost[];
-  feedStatus: { events: FeedLoadStatus; blog: FeedLoadStatus };
+  socialFeeds: PortalSocialFeedsDocument;
+  feedStatus: {
+    events: FeedLoadStatus;
+    blog: FeedLoadStatus;
+    social: FeedLoadStatus;
+  };
   isLoggedIn: boolean;
   onCta: () => void;
   showDonationLink?: boolean;
@@ -232,32 +248,29 @@ function HomeSectionBlock({
     );
   }
 
-  if (section.type === "highlights") {
+  if (section.type === "timeline") {
+    const upcoming = upcomingPublicPresentations(events, section.limit);
+    if (
+      feedStatus.events === "failed" ||
+      (feedStatus.events === "success" &&
+        upcoming.length === 0 &&
+        section.hideWhenEmpty)
+    ) {
+      return null;
+    }
+
     return (
-      <section
-        data-home-section="highlights"
-        className={`${fullWidthSectionClass} grid grid-cols-1 gap-0 border-y border-[var(--border)] sm:grid-cols-3`}
-      >
-        {section.items.map((item) => (
-          <div
-            key={`${item.value}-${item.label}`}
-            data-home-highlight="true"
-            className="flex min-h-[74px] items-center gap-4 border-b border-[var(--border)] px-4 py-[14px] last:border-b-0 sm:min-h-[94px] sm:border-b-0 sm:border-r sm:px-[22px] sm:py-[18px] sm:last:border-r-0"
-          >
-            <p className="m-0 text-[clamp(1.75rem,3vw,2.25rem)] font-extrabold leading-none text-[var(--home-accent-text)]">
-              {item.value}
-            </p>
-            <span className="max-w-[18ch] text-sm leading-[1.4] text-[var(--muted)]">
-              {item.label}
-            </span>
-          </div>
-        ))}
-      </section>
+      <HomeAgendaTimeline
+        section={section}
+        events={upcoming}
+        loading={feedStatus.events === "loading"}
+        className={fullWidthSectionClass}
+      />
     );
   }
 
   if (section.type === "events") {
-    const upcoming = upcomingPublicPresentations(events, section.limit);
+    const upcoming = upcomingPublicPresentations(events, 1);
     if (
       feedStatus.events === "failed" ||
       (feedStatus.events === "success" &&
@@ -292,28 +305,27 @@ function HomeSectionBlock({
             </p>
           </div>
         ) : (
-          <div data-home-event-grid="true" className="grid grid-cols-1 gap-4">
+          <div data-home-event-grid="true">
             <PresentationEventCard
               event={upcoming[0]}
               compact
               featured
               layout="home"
             />
-            {upcoming.length > 1 ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {upcoming.slice(1).map((event) => (
-                  <PresentationEventCard
-                    key={event.id}
-                    event={event}
-                    compact
-                    layout="home"
-                  />
-                ))}
-              </div>
-            ) : null}
           </div>
         )}
       </section>
+    );
+  }
+
+  if (section.type === "social") {
+    return (
+      <SocialFeedSection
+        section={section}
+        feeds={socialFeeds}
+        feedStatus={feedStatus.social}
+        className={fullWidthSectionClass}
+      />
     );
   }
 
@@ -399,35 +411,6 @@ function HomeSectionBlock({
                 fill
                 className="object-cover"
                 sizes="(max-width: 768px) 50vw, 25vw"
-              />
-            </div>
-          ))}
-        </div>
-      </section>
-    );
-  }
-
-  if (section.type === "videos") {
-    const ids = section.videoIds.slice(0, section.limit);
-    return (
-      <section data-home-section="videos" className={fullWidthSectionClass}>
-        <PublicSectionHeading
-          title={section.title}
-          description={section.description}
-        />
-        <div className="grid grid-cols-1 gap-[14px] min-[701px]:grid-cols-3 min-[701px]:gap-[18px]">
-          {ids.map((id, index) => (
-            <div
-              key={id}
-              className="relative aspect-video overflow-hidden rounded-xl bg-[var(--color-ink)] shadow-[var(--shadow-soft)]"
-            >
-              <iframe
-                src={`https://www.youtube.com/embed/${id}`}
-                title={`Vídeo ${index + 1} — Banda Carmelitana`}
-                className="h-full w-full border-0"
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
               />
             </div>
           ))}
