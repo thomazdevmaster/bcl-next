@@ -7,6 +7,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { defaultHomepage } from "@/domains/homepage/types";
+import type { PortalSocialFeedsDocument } from "@/domains/social/types";
 import type { MediaPost } from "@/domains/media/types";
 import type { Presentation } from "@/domains/presentations/types";
 
@@ -29,6 +30,62 @@ const post = (
   updatedAt: publishedAt,
   publishedAt,
 });
+
+const emptySocialFeeds: PortalSocialFeedsDocument = {
+  fetchedAt: "",
+  networks: {},
+};
+
+const sampleSocialFeeds: PortalSocialFeedsDocument = {
+  fetchedAt: "2026-03-29T12:00:00Z",
+  networks: {
+    youtube: {
+      status: "ok",
+      profileUrl: "https://www.youtube.com/example",
+      items: [
+        {
+          id: "yt1",
+          title: "Concerto de Páscoa",
+          publishedAt: "2026-03-10T12:00:00Z",
+          url: "https://www.youtube.com/watch?v=yt1",
+          thumbnailUrl: "https://i.ytimg.com/vi/yt1/hqdefault.jpg",
+        },
+        {
+          id: "yt2",
+          title: "Ensaio aberto",
+          publishedAt: "2026-03-09T12:00:00Z",
+          url: "https://www.youtube.com/watch?v=yt2",
+          thumbnailUrl: "https://i.ytimg.com/vi/yt2/hqdefault.jpg",
+        },
+        {
+          id: "yt3",
+          title: "Hino tradicional",
+          publishedAt: "2026-03-08T12:00:00Z",
+          url: "https://www.youtube.com/watch?v=yt3",
+          thumbnailUrl: "https://i.ytimg.com/vi/yt3/hqdefault.jpg",
+        },
+      ],
+    },
+    facebook: {
+      status: "ok",
+      profileUrl: "https://www.facebook.com/example",
+      items: [
+        {
+          id: "fb1",
+          title: "Aviso de ensaio",
+          publishedAt: "2026-03-07T12:00:00Z",
+          url: "https://www.facebook.com/post/1",
+          thumbnailUrl: "",
+        },
+      ],
+    },
+    instagram: {
+      status: "empty",
+      profileUrl: "https://www.instagram.com/example",
+      items: [],
+    },
+  },
+};
 
 const event = (id: number, title: string, startsAt: string): Presentation => ({
   id,
@@ -66,7 +123,8 @@ describe("HomePageContent", () => {
           post(2, "Missa dos 132 anos", "2026-11-23T12:00:00.000Z"),
           post(3, "Rascunho interno", "2026-12-01T12:00:00.000Z", "draft"),
         ]}
-        feedStatus={{ events: "success", blog: "success" }}
+        socialFeeds={emptySocialFeeds}
+        feedStatus={{ events: "success", blog: "success", social: "success" }}
         isLoggedIn={false}
         showEditorLink
       />,
@@ -79,6 +137,9 @@ describe("HomePageContent", () => {
     expect(screen.getByRole("heading", { name: "Do blog" })).toBeTruthy();
     expect(screen.getByText("Próximo compromisso")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Missa comemorativa" })).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: "Apresentação de Natal" }),
+    ).toBeNull();
     expect(screen.getByText("Última publicação")).toBeTruthy();
     expect(
       screen.getByRole("heading", { level: 2, name: "Missa dos 132 anos" }),
@@ -100,7 +161,8 @@ describe("HomePageContent", () => {
         document={document}
         events={[]}
         posts={[]}
-        feedStatus={{ events: "success", blog: "success" }}
+        socialFeeds={emptySocialFeeds}
+        feedStatus={{ events: "success", blog: "success", social: "success" }}
         isLoggedIn={false}
         showEditorLink={false}
       />,
@@ -122,7 +184,8 @@ describe("HomePageContent", () => {
         document={document}
         events={[]}
         posts={[]}
-        feedStatus={{ events: "success", blog: "success" }}
+        socialFeeds={emptySocialFeeds}
+        feedStatus={{ events: "success", blog: "success", social: "success" }}
         isLoggedIn={false}
         showEditorLink={false}
       />,
@@ -137,5 +200,34 @@ describe("HomePageContent", () => {
       expect(cell.className).toContain("h-full");
       expect(cell.className).not.toContain("min-h-0");
     }
+  });
+
+  it("rendersSocialCardsWithDatesAndHidesEmptyInstagramWhenConfigured", () => {
+    const document = defaultHomepage();
+    document.sections = document.sections.map((section) =>
+      section.type === "social" ? section : { ...section, enabled: false },
+    );
+
+    render(
+      <HomePageContent
+        document={document}
+        events={[]}
+        posts={[]}
+        socialFeeds={sampleSocialFeeds}
+        feedStatus={{ events: "success", blog: "success", social: "success" }}
+        isLoggedIn={false}
+        showEditorLink={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Veja o que está acontecendo em nossas redes sociais",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("10 de mar. de 2026")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: /Concerto de Páscoa/i }).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Nenhuma publicação disponível no momento.")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Instagram", level: 3 })).toBeNull();
   });
 });

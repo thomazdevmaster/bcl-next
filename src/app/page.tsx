@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import {
-  type FeedLoadStatus,
-  HomePageContent,
-} from "@/components/public/HomePageContent";
+import { HomePageContent } from "@/components/public/HomePageContent";
+import { parsePortalSocialFeeds } from "@/domains/social/types";
+import type { FeedLoadStatus } from "@/lib/publicPortal";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import { usePortalHomepage } from "@/contexts/PortalBrandingContext";
@@ -20,12 +19,17 @@ export default function HomePage() {
   const homepage = usePortalHomepage();
   const [events, setEvents] = useState<Presentation[]>([]);
   const [posts, setPosts] = useState<MediaPost[]>([]);
+  const [socialFeeds, setSocialFeeds] = useState(
+    parsePortalSocialFeeds(null),
+  );
   const [feedStatus, setFeedStatus] = useState<{
     events: FeedLoadStatus;
     blog: FeedLoadStatus;
+    social: FeedLoadStatus;
   }>({
     events: "loading",
     blog: "loading",
+    social: "loading",
   });
 
   useEffect(() => {
@@ -53,6 +57,17 @@ export default function HomePage() {
         setPosts([]);
         setFeedStatus((current) => ({ ...current, blog: "failed" }));
       });
+    apiFetch<unknown>("/portal/social-feeds")
+      .then((payload) => {
+        if (!active) return;
+        setSocialFeeds(parsePortalSocialFeeds(payload));
+        setFeedStatus((current) => ({ ...current, social: "success" }));
+      })
+      .catch(() => {
+        if (!active) return;
+        setSocialFeeds(parsePortalSocialFeeds(null));
+        setFeedStatus((current) => ({ ...current, social: "failed" }));
+      });
     return () => {
       active = false;
     };
@@ -63,6 +78,7 @@ export default function HomePage() {
       document={homepage}
       events={events}
       posts={posts}
+      socialFeeds={socialFeeds}
       feedStatus={feedStatus}
       isLoggedIn={isLoggedIn}
       showEditorLink={

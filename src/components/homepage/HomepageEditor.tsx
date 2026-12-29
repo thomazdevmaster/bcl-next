@@ -11,11 +11,11 @@ import { syncHomepageBranding } from "@/domains/homepage/branding";
 import {
   type FeedSection,
   HOME_SECTION_LABELS,
-  type HomeHighlight,
   type HomeSection,
   type HomepageDocument,
+  type SocialSection,
+  type SocialNetworkBlockConfig,
   type StorySection,
-  type VideosSection,
   defaultHomepage,
   parseHomepagePayload,
   validateHomepage,
@@ -125,8 +125,8 @@ export function HomepageEditor() {
           Página inicial
         </h1>
         <p className="mt-2 text-[var(--muted)]">
-          Defina a ordem, o que aparece e os textos da home. Eventos e posts
-          continuam vindo da agenda e do blog.
+          Defina a ordem, o que aparece e os textos da home. Eventos, blog e
+          redes sociais são preenchidos automaticamente pela API.
         </p>
       </header>
 
@@ -330,70 +330,20 @@ function SectionFields({
     );
   }
 
-  if (section.type === "highlights") {
-    const updateItem = (index: number, patch: Partial<HomeHighlight>) => {
-      const items = section.items.slice();
-      items[index] = { ...items[index], ...patch };
-      onChange({ ...section, items });
-    };
-    return (
-      <div className="space-y-3">
-        {section.items.map((item, index) => (
-          <div key={index} className="grid gap-3 sm:grid-cols-[7rem_1fr_auto]">
-            <Field
-              label="Valor"
-              value={item.value}
-              onChange={(value) => updateItem(index, { value })}
-            />
-            <Field
-              label="Legenda"
-              value={item.label}
-              onChange={(label) => updateItem(index, { label })}
-            />
-            <button
-              type="button"
-              className="btn-outline-primary min-h-11 self-end px-3 text-sm"
-              onClick={() =>
-                onChange({
-                  ...section,
-                  items: section.items.filter(
-                    (_, itemIndex) => itemIndex !== index,
-                  ),
-                })
-              }
-              disabled={section.items.length <= 1}
-            >
-              Remover
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className="btn-outline-primary min-h-11 px-4 text-sm"
-          disabled={section.items.length >= 6}
-          onClick={() =>
-            onChange({
-              ...section,
-              items: [...section.items, { value: "", label: "" }],
-            })
-          }
-        >
-          Adicionar número
-        </button>
-      </div>
-    );
+  if (
+    section.type === "events" ||
+    section.type === "blog" ||
+    section.type === "timeline"
+  ) {
+    return <FeedFields section={section} onChange={onChange} />;
   }
 
-  if (section.type === "events" || section.type === "blog") {
-    return <FeedFields section={section} onChange={onChange} />;
+  if (section.type === "social") {
+    return <SocialFields section={section} onChange={onChange} />;
   }
 
   if (section.type === "story") {
     return <StoryFields section={section} onChange={onChange} />;
-  }
-
-  if (section.type === "videos") {
-    return <VideoFields section={section} onChange={onChange} />;
   }
 
   if (section.type === "donations") {
@@ -494,6 +444,105 @@ function SectionFields({
   );
 }
 
+function SocialNetworkFields({
+  label,
+  block,
+  onChange,
+}: {
+  label: string;
+  block: SocialNetworkBlockConfig;
+  onChange: (next: SocialNetworkBlockConfig) => void;
+}) {
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-[var(--border)] px-4 py-4">
+      <legend className="px-1 text-sm font-semibold">{label}</legend>
+      <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+        <input
+          type="checkbox"
+          className="h-5 w-5"
+          checked={block.enabled}
+          onChange={(event) =>
+            onChange({ ...block, enabled: event.target.checked })
+          }
+        />
+        Mostrar bloco
+      </label>
+      <Field
+        label="Título do bloco"
+        value={block.title}
+        onChange={(title) => onChange({ ...block, title })}
+      />
+      <Field
+        label="Texto do link para o perfil"
+        value={block.linkLabel}
+        onChange={(linkLabel) => onChange({ ...block, linkLabel })}
+      />
+      <FormFieldValidationShell
+        label="Ocultar quando não houver publicações"
+        value={String(block.hideWhenEmpty)}
+        onValueChange={(value) =>
+          onChange({ ...block, hideWhenEmpty: value === "true" })
+        }
+        renderControl={({ id, describedBy, className }) => (
+          <input
+            id={id}
+            type="checkbox"
+            checked={block.hideWhenEmpty}
+            aria-describedby={describedBy}
+            className={`min-h-11 min-w-11 accent-[var(--color-brand)] ${className}`}
+            onChange={(event) =>
+              onChange({ ...block, hideWhenEmpty: event.target.checked })
+            }
+          />
+        )}
+      />
+    </fieldset>
+  );
+}
+
+function SocialFields({
+  section,
+  onChange,
+}: {
+  section: SocialSection;
+  onChange: (section: HomeSection) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-[var(--muted)]">
+        As três publicações mais recentes de cada rede vêm das contas
+        configuradas na API. Aqui você controla títulos e visibilidade.
+      </p>
+      <Field
+        label="Título da seção"
+        value={section.title}
+        onChange={(title) => onChange({ ...section, title })}
+      />
+      <Field
+        label="Descrição"
+        value={section.description}
+        onChange={(description) => onChange({ ...section, description })}
+        multiline
+      />
+      <SocialNetworkFields
+        label="YouTube"
+        block={section.youtube}
+        onChange={(youtube) => onChange({ ...section, youtube })}
+      />
+      <SocialNetworkFields
+        label="Facebook"
+        block={section.facebook}
+        onChange={(facebook) => onChange({ ...section, facebook })}
+      />
+      <SocialNetworkFields
+        label="Instagram"
+        block={section.instagram}
+        onChange={(instagram) => onChange({ ...section, instagram })}
+      />
+    </div>
+  );
+}
+
 function FeedFields({
   section,
   onChange,
@@ -519,13 +568,20 @@ function FeedFields({
         value={section.linkLabel}
         onChange={(linkLabel) => onChange({ ...section, linkLabel })}
       />
-      <Field
-        label="Quantidade (1 a 6)"
-        value={String(section.limit)}
-        onChange={(value) =>
-          onChange({ ...section, limit: Number(value) || section.limit })
-        }
-      />
+      {section.type === "events" ? (
+        <p className="text-sm text-[var(--muted)]">
+          Esta seção exibe somente o próximo evento público. Use a linha do tempo ou a
+          agenda completa para listar mais compromissos.
+        </p>
+      ) : (
+        <Field
+          label="Quantidade (1 a 6)"
+          value={String(section.limit)}
+          onChange={(value) =>
+            onChange({ ...section, limit: Number(value) || section.limit })
+          }
+        />
+      )}
       <FormFieldValidationShell
         label="Ocultar quando não houver conteúdo"
         value={String(section.hideWhenEmpty)}
@@ -596,51 +652,6 @@ function StoryFields({
           />
         </div>
       ))}
-    </div>
-  );
-}
-
-function VideoFields({
-  section,
-  onChange,
-}: {
-  section: VideosSection;
-  onChange: (section: HomeSection) => void;
-}) {
-  return (
-    <div className="space-y-3">
-      <Field
-        label="Título"
-        value={section.title}
-        onChange={(title) => onChange({ ...section, title })}
-      />
-      <Field
-        label="Descrição"
-        value={section.description}
-        onChange={(description) => onChange({ ...section, description })}
-        multiline
-      />
-      <Field
-        label="Quantos vídeos mostrar"
-        value={String(section.limit)}
-        onChange={(value) =>
-          onChange({ ...section, limit: Number(value) || section.limit })
-        }
-      />
-      <Field
-        label="IDs do YouTube, um por linha"
-        value={section.videoIds.join("\n")}
-        onChange={(value) =>
-          onChange({
-            ...section,
-            videoIds: value
-              .split("\n")
-              .map((item) => item.trim())
-              .filter(Boolean),
-          })
-        }
-        multiline
-      />
     </div>
   );
 }

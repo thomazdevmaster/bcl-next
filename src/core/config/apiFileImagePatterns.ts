@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 type RemotePatterns = NonNullable<NextConfig["images"]>["remotePatterns"];
+type RemotePattern = NonNullable<RemotePatterns>[number];
 
 /** Host público da API (arquivos `/files/*` no MinIO via backend). */
 export const PUBLIC_API_FILES_HOST = "api.bandacarmelitana.org";
@@ -28,7 +29,7 @@ function patternForApiHost(
   protocol: "http" | "https",
   hostname: string,
   port?: string,
-): NonNullable<RemotePatterns>[number] {
+): RemotePattern {
   return {
     protocol,
     hostname,
@@ -37,8 +38,21 @@ function patternForApiHost(
   };
 }
 
-function hasPatternHostname(patterns: RemotePatterns, hostname: string): boolean {
-  return Boolean(patterns?.some((pattern) => pattern.hostname === hostname));
+function hasPattern(patterns: RemotePatterns, candidate: RemotePattern): boolean {
+  return Boolean(
+    patterns?.some(
+      (pattern) =>
+        pattern.protocol === candidate.protocol &&
+        pattern.hostname === candidate.hostname &&
+        (pattern.port ?? "") === (candidate.port ?? ""),
+    ),
+  );
+}
+
+function pushPattern(patterns: RemotePatterns, candidate: RemotePattern) {
+  if (!hasPattern(patterns, candidate)) {
+    patterns?.push(candidate);
+  }
 }
 
 export function apiFileImagePatterns(rawApiUrl?: string): RemotePatterns {
@@ -50,29 +64,29 @@ export function apiFileImagePatterns(rawApiUrl?: string): RemotePatterns {
 
   // Dump de prod no Postgres local: mídia continua com URL absoluta da API pública.
   if (process.env.NODE_ENV === "development") {
-    if (!hasPatternHostname(patterns, PUBLIC_API_FILES_HOST)) {
-      patterns.push(patternForApiHost("https", PUBLIC_API_FILES_HOST));
-    }
+    pushPattern(patterns, patternForApiHost("https", PUBLIC_API_FILES_HOST));
   }
 
   const raw = rawApiUrl?.trim();
   if (!raw) return patterns;
+
   try {
     const url = new URL(raw);
-    if (!url.hostname || url.hostname === "localhost" || url.hostname === "127.0.0.1") {
-      return patterns;
+    if (!url.hostname) return patterns;
+
+    const protocol = url.protocol === "https:" ? "https" : "http";
+    const port = url.port || undefined;
+    pushPattern(patterns, patternForApiHost(protocol, url.hostname, port));
+
+    if (url.hostname === "localhost" && port) {
+      pushPattern(patterns, patternForApiHost("http", "127.0.0.1", port));
     }
-    if (!hasPatternHostname(patterns, url.hostname)) {
-      patterns.push(
-        patternForApiHost(
-          url.protocol === "https:" ? "https" : "http",
-          url.hostname,
-          url.port || undefined,
-        ),
-      );
+    if (url.hostname === "127.0.0.1" && port) {
+      pushPattern(patterns, patternForApiHost("http", "localhost", port));
     }
   } catch {
     // URL inválida: mantém somente os padrões locais.
   }
+
   return patterns;
 }

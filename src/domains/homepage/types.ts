@@ -1,10 +1,10 @@
 export const HOME_SECTION_TYPES = [
   "hero",
-  "highlights",
+  "timeline",
   "events",
   "blog",
+  "social",
   "story",
-  "videos",
   "donations",
   "cta",
 ] as const;
@@ -13,26 +13,22 @@ export type HomeSectionType = (typeof HOME_SECTION_TYPES)[number];
 
 export const HOME_SECTION_LABELS: Record<HomeSectionType, string> = {
   hero: "Destaque",
-  highlights: "Números",
+  timeline: "Linha do tempo da agenda",
   events: "Próximos eventos",
   blog: "Blog",
+  social: "Redes sociais",
   story: "Institucional",
-  videos: "Vídeos",
   donations: "Doações",
   cta: "Chamada final",
 };
 
 export const DEFAULT_PIX_KEY = "20.408.324/0001-70";
+export const DEFAULT_INSTITUTION_CNPJ = DEFAULT_PIX_KEY;
 export const DEFAULT_PIX_QR_PATH = "/imgs/pix-doacao.png";
 
 export interface HomeLink {
   label: string;
   href: string;
-}
-
-export interface HomeHighlight {
-  value: string;
-  label: string;
 }
 
 export interface HomeImage {
@@ -54,13 +50,8 @@ export interface HeroSection extends HomeSectionBase {
   links: HomeLink[];
 }
 
-export interface HighlightsSection extends HomeSectionBase {
-  type: "highlights";
-  items: HomeHighlight[];
-}
-
 export interface FeedSection extends HomeSectionBase {
-  type: "events" | "blog";
+  type: "events" | "blog" | "timeline";
   title: string;
   description: string;
   linkLabel: string;
@@ -76,12 +67,20 @@ export interface StorySection extends HomeSectionBase {
   images: HomeImage[];
 }
 
-export interface VideosSection extends HomeSectionBase {
-  type: "videos";
+export interface SocialNetworkBlockConfig {
+  enabled: boolean;
+  hideWhenEmpty: boolean;
+  title: string;
+  linkLabel: string;
+}
+
+export interface SocialSection extends HomeSectionBase {
+  type: "social";
   title: string;
   description: string;
-  videoIds: string[];
-  limit: number;
+  youtube: SocialNetworkBlockConfig;
+  facebook: SocialNetworkBlockConfig;
+  instagram: SocialNetworkBlockConfig;
 }
 
 export interface DonationsSection extends HomeSectionBase {
@@ -119,12 +118,23 @@ export type { PortalBrandingConfig } from "@/domains/homepage/branding";
 
 export type HomeSection =
   | HeroSection
-  | HighlightsSection
   | FeedSection
   | StorySection
-  | VideosSection
+  | SocialSection
   | DonationsSection
   | CtaSection;
+
+function defaultSocialNetworkBlock(
+  title: string,
+  linkLabel: string,
+): SocialNetworkBlockConfig {
+  return {
+    enabled: true,
+    hideWhenEmpty: true,
+    title,
+    linkLabel,
+  };
+}
 
 export interface HomepageDocument {
   id: "home";
@@ -156,13 +166,14 @@ export function defaultHomepage(): HomepageDocument {
         ],
       },
       {
-        type: "highlights",
+        type: "timeline",
         enabled: true,
-        items: [
-          { value: "1894", label: "Origens da tradição musical local" },
-          { value: "1912", label: "Primeiro estatuto" },
-          { value: "Hoje", label: "Formação, ensaios e concertos" },
-        ],
+        title: "Linha do tempo",
+        description:
+          "Próximas apresentações e compromissos públicos, em ordem cronológica.",
+        linkLabel: "Agenda completa",
+        limit: 5,
+        hideWhenEmpty: true,
       },
       {
         type: "events",
@@ -171,7 +182,7 @@ export function defaultHomepage(): HomepageDocument {
         description:
           "Eventos abertos ao público. Confira horário e local antes de ir.",
         linkLabel: "Agenda completa",
-        limit: 3,
+        limit: 1,
         hideWhenEmpty: true,
       },
       {
@@ -182,6 +193,16 @@ export function defaultHomepage(): HomepageDocument {
         linkLabel: "Ver todas as publicações",
         limit: 3,
         hideWhenEmpty: true,
+      },
+      {
+        type: "social",
+        enabled: true,
+        title: "Veja o que está acontecendo em nossas redes sociais",
+        description:
+          "Últimas publicações no YouTube, Facebook e Instagram da banda.",
+        youtube: defaultSocialNetworkBlock("YouTube", "Ver no YouTube"),
+        facebook: defaultSocialNetworkBlock("Facebook", "Ver no Facebook"),
+        instagram: defaultSocialNetworkBlock("Instagram", "Ver no Instagram"),
       },
       {
         type: "story",
@@ -198,20 +219,6 @@ export function defaultHomepage(): HomepageDocument {
           { src: "/imgs/img3.jpg", alt: "Ensaio aberto na praça" },
           { src: "/imgs/img4.jpg", alt: "Tradição musical em Luminárias" },
         ],
-      },
-      {
-        type: "videos",
-        enabled: true,
-        title: "Vídeos",
-        description: "Registros de apresentações e momentos da banda.",
-        videoIds: [
-          "TbUGOc36r9s",
-          "zgNL45Nl1qA",
-          "eTjkMqHKOvo",
-          "sldhCGZ-KgQ",
-          "jaFIxhNqYnw",
-        ],
-        limit: 3,
       },
       {
         type: "donations",
@@ -274,11 +281,6 @@ export function safeInternalHref(value: string, fallback: string): string {
   return fallback;
 }
 
-export function safeYoutubeId(value: string): string | null {
-  const trimmed = value.trim();
-  return /^[\w-]{6,20}$/.test(trimmed) ? trimmed : null;
-}
-
 function sectionOf<T extends HomeSection>(type: T["type"]): T {
   const found = defaultHomepage().sections.find(
     (section) => section.type === type,
@@ -286,8 +288,38 @@ function sectionOf<T extends HomeSection>(type: T["type"]): T {
   return structuredClone(found) as T;
 }
 
+function sanitizeSocialNetworkBlock(
+  raw: unknown,
+  fallback: SocialNetworkBlockConfig,
+): SocialNetworkBlockConfig {
+  if (!isRecord(raw)) return fallback;
+  return {
+    enabled: asBoolean(raw.enabled, fallback.enabled),
+    hideWhenEmpty: asBoolean(raw.hideWhenEmpty, fallback.hideWhenEmpty),
+    title: asString(raw.title, fallback.title),
+    linkLabel: asString(raw.linkLabel, fallback.linkLabel),
+  };
+}
+
+function normalizeLegacyHomeSection(raw: unknown): unknown {
+  if (!isRecord(raw) || raw.type !== "highlights") return raw;
+  const timelineDefault = sectionOf<Extract<FeedSection, { type: "timeline" }>>(
+    "timeline",
+  );
+  return {
+    type: "timeline",
+    enabled: raw.enabled,
+    title: timelineDefault.title,
+    description: timelineDefault.description,
+    linkLabel: timelineDefault.linkLabel,
+    limit: timelineDefault.limit,
+    hideWhenEmpty: timelineDefault.hideWhenEmpty,
+  };
+}
+
 function sanitizeSection(raw: unknown): HomeSection | null {
   if (!isRecord(raw) || typeof raw.type !== "string") return null;
+  if (raw.type === "transparency") return null;
   if (!HOME_SECTION_TYPES.includes(raw.type as HomeSectionType)) return null;
   const type = raw.type as HomeSectionType;
 
@@ -318,24 +350,7 @@ function sanitizeSection(raw: unknown): HomeSection | null {
     };
   }
 
-  if (type === "highlights") {
-    const base = sectionOf<HighlightsSection>("highlights");
-    const items = Array.isArray(raw.items) ? raw.items : base.items;
-    const parsed = items.slice(0, 6).flatMap((item) => {
-      if (!isRecord(item)) return [];
-      const value = asString(item.value, "").trim();
-      const label = asString(item.label, "").trim();
-      if (!value && !label) return [];
-      return [{ value, label }];
-    });
-    return {
-      type: "highlights",
-      enabled: asBoolean(raw.enabled, base.enabled),
-      items: parsed.length > 0 ? parsed : base.items,
-    };
-  }
-
-  if (type === "events" || type === "blog") {
+  if (type === "events" || type === "blog" || type === "timeline") {
     const base = sectionOf<FeedSection>(type);
     return {
       type,
@@ -343,7 +358,10 @@ function sanitizeSection(raw: unknown): HomeSection | null {
       title: asString(raw.title, base.title),
       description: asString(raw.description, base.description),
       linkLabel: asString(raw.linkLabel, base.linkLabel),
-      limit: clampLimit(raw.limit, base.limit),
+      limit:
+        type === "events"
+          ? 1
+          : clampLimit(raw.limit, base.limit),
       hideWhenEmpty: asBoolean(raw.hideWhenEmpty, base.hideWhenEmpty),
     };
   }
@@ -368,21 +386,16 @@ function sanitizeSection(raw: unknown): HomeSection | null {
     };
   }
 
-  if (type === "videos") {
-    const base = sectionOf<VideosSection>("videos");
-    const ids = Array.isArray(raw.videoIds)
-      ? raw.videoIds.flatMap((item) => {
-          const id = safeYoutubeId(String(item ?? ""));
-          return id ? [id] : [];
-        })
-      : base.videoIds;
+  if (type === "social") {
+    const base = sectionOf<SocialSection>("social");
     return {
-      type: "videos",
+      type: "social",
       enabled: asBoolean(raw.enabled, base.enabled),
       title: asString(raw.title, base.title),
       description: asString(raw.description, base.description),
-      videoIds: ids.length > 0 ? ids.slice(0, 8) : base.videoIds,
-      limit: clampLimit(raw.limit, base.limit),
+      youtube: sanitizeSocialNetworkBlock(raw.youtube, base.youtube),
+      facebook: sanitizeSocialNetworkBlock(raw.facebook, base.facebook),
+      instagram: sanitizeSocialNetworkBlock(raw.instagram, base.instagram),
     };
   }
 
@@ -430,7 +443,7 @@ export function parseHomepagePayload(payload: unknown): HomepageDocument {
   const used = new Set<HomeSectionType>();
   const sections: HomeSection[] = [];
   for (const raw of row.sections) {
-    const section = sanitizeSection(raw);
+    const section = sanitizeSection(normalizeLegacyHomeSection(raw));
     if (!section || used.has(section.type)) continue;
     used.add(section.type);
     sections.push(section);
@@ -460,8 +473,9 @@ export function validateHomepage(document: HomepageDocument): string | null {
     if (
       (section.type === "events" ||
         section.type === "blog" ||
+        section.type === "timeline" ||
+        section.type === "social" ||
         section.type === "story" ||
-        section.type === "videos" ||
         section.type === "donations") &&
       !section.title.trim()
     ) {

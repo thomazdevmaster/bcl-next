@@ -4,6 +4,9 @@ import type { Presentation } from "@/domains/presentations/types";
 import type { MediaPost } from "@/domains/media/types";
 import {
   formatPresentationWhen,
+  formatAgendaMonthGroupLabel,
+  formatAgendaTimelineWhen,
+  groupPresentationsByMonth,
   latestPublishedMediaPosts,
   orderMediaPosts,
   isUpcomingPortalPresentation,
@@ -27,6 +30,41 @@ const mediaPost = (
   createdAt: publishedAt,
   updatedAt: publishedAt,
   publishedAt,
+});
+
+describe("agenda timeline grouping", () => {
+  const presentation = (id: number, startsAt: string): Presentation => ({
+    id,
+    title: `Evento ${id}`,
+    venue: "Sede",
+    startsAt,
+    repertoireIds: [],
+    isPublic: true,
+    status: "scheduled",
+    createdAt: startsAt,
+    updatedAt: startsAt,
+  });
+
+  it("groups events by calendar month in São Paulo", () => {
+    expect(formatAgendaMonthGroupLabel("2099-12-20T19:00:00.000Z")).toBe(
+      "Dezembro de 2099",
+    );
+    const groups = groupPresentationsByMonth([
+      presentation(1, "2099-11-28T19:00:00.000Z"),
+      presentation(2, "2099-12-05T19:00:00.000Z"),
+      presentation(3, "2099-12-20T19:00:00.000Z"),
+    ]);
+    expect(groups).toHaveLength(2);
+    expect(groups[0]?.monthLabel).toBe("Novembro de 2099");
+    expect(groups[0]?.events.map((e) => e.id)).toEqual([1]);
+    expect(groups[1]?.events.map((e) => e.id)).toEqual([2, 3]);
+  });
+
+  it("formats timeline when label with day and time", () => {
+    expect(formatAgendaTimelineWhen("2026-11-20T22:00:00.000Z")).toBe(
+      "20 nov · 19:00",
+    );
+  });
 });
 
 describe("formatPresentationWhen", () => {
