@@ -59,6 +59,10 @@ export interface FeedSection extends HomeSectionBase {
   hideWhenEmpty: boolean;
 }
 
+export type TimelineSection = Omit<FeedSection, "type"> & {
+  type: "timeline";
+};
+
 export interface StorySection extends HomeSectionBase {
   type: "story";
   title: string;
@@ -303,9 +307,7 @@ function sanitizeSocialNetworkBlock(
 
 function normalizeLegacyHomeSection(raw: unknown): unknown {
   if (!isRecord(raw) || raw.type !== "highlights") return raw;
-  const timelineDefault = sectionOf<Extract<FeedSection, { type: "timeline" }>>(
-    "timeline",
-  );
+  const timelineDefault = sectionOf<TimelineSection>("timeline");
   return {
     type: "timeline",
     enabled: raw.enabled,
