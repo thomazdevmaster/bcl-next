@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { PublicSectionHeading } from "@/components/public/PublicSectionHeading";
 import { CancelledPresentationBadge } from "@/components/public/CancelledPresentationBadge";
-import type { FeedSection } from "@/domains/homepage/types";
+import type { TimelineSection } from "@/domains/homepage/types";
 import type { Presentation } from "@/domains/presentations/types";
 import {
   formatAgendaTimelineWhen,
@@ -13,7 +13,7 @@ import {
 } from "@/lib/publicPortal";
 
 interface HomeAgendaTimelineProps {
-  section: Extract<FeedSection, { type: "timeline" }>;
+  section: TimelineSection;
   events: Presentation[];
   loading: boolean;
   className: string;

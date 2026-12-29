@@ -13,7 +13,11 @@ import {
   portalBrandingRevision,
   resolvePortalCoverUrlPublic,
 } from "@/domains/homepage/branding";
-import type { HomeSection, HomepageDocument } from "@/domains/homepage/types";
+import type {
+  HomeSection,
+  HomepageDocument,
+  TimelineSection,
+} from "@/domains/homepage/types";
 import type { MediaPost } from "@/domains/media/types";
 import type { Presentation } from "@/domains/presentations/types";
 import {
@@ -261,7 +265,7 @@ function HomeSectionBlock({
 
     return (
       <HomeAgendaTimeline
-        section={section}
+        section={section as TimelineSection}
         events={upcoming}
         loading={feedStatus.events === "loading"}
         className={fullWidthSectionClass}
