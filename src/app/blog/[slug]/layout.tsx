@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { fetchPublishedMediaBySlug } from "@/lib/publicApi";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
 interface BlogPostLayoutProps {
   children: ReactNode;
@@ -17,12 +17,12 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await fetchPublishedMediaBySlug(slug);
   if (!post) {
-    return buildShareMetadata({
+    return buildShareMetadataForPage({
       title: "Publicação",
       path: `/blog/${slug}`,
     });
   }
-  return buildShareMetadata({
+  return buildShareMetadataForPage({
     title: post.title,
     description: post.excerpt || undefined,
     imageUrl: post.coverUrl,

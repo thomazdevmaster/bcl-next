@@ -1,8 +1,8 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef, useState, type TransitionEvent } from 'react';
-import Image from 'next/image';
 
+import { PortalBrandingImage } from '@/components/shared/PortalBrandingImage';
 import { usePortalBranding } from '@/contexts/PortalBrandingContext';
 import { portalImageSrc } from '@/lib/portalImageSrc';
 
@@ -25,9 +25,8 @@ export function releasePortalIntroLock() {
 }
 
 export function PortalIntroSplash({ playKey }: PortalIntroSplashProps) {
-  const { logoUrl, coverUrl: rawCoverUrl } = usePortalBranding();
-  const coverUrl = portalImageSrc(rawCoverUrl);
-  const introLogoUrl = portalImageSrc(logoUrl);
+  const { logoUrl, coverUrl: rawCoverUrl, cacheRevision, hydrated } = usePortalBranding();
+  const introLogoUrl = portalImageSrc(logoUrl, cacheRevision);
   const shellRef = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<IntroPhase>('visible');
   const [playMotion, setPlayMotion] = useState(false);
@@ -124,15 +123,17 @@ export function PortalIntroSplash({ playKey }: PortalIntroSplashProps) {
       onTransitionEnd={handleShellTransitionEnd}
     >
       <div className="portal-intro-splash__bg" aria-hidden>
-        <Image
-          key={coverUrl}
-          src={coverUrl}
-          alt=""
-          fill
-          className="portal-intro-splash__bg-photo object-cover"
-          priority
-          sizes="100vw"
-        />
+        {hydrated ? (
+          <PortalBrandingImage
+            src={rawCoverUrl}
+            cacheRevision={cacheRevision}
+            alt=""
+            fill
+            className="portal-intro-splash__bg-photo object-cover"
+            priority
+            sizes="100vw"
+          />
+        ) : null}
         <div className="portal-intro-splash__scrim" />
         <div className="portal-intro-splash__veil" />
       </div>

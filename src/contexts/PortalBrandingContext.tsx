@@ -12,44 +12,63 @@ import {
 import {
   DEFAULT_PORTAL_COVER_PATH,
   DEFAULT_PORTAL_LOGO_PATH,
-  resolvePortalCoverUrl,
-  resolvePortalLogoUrl,
+  portalBrandingRevision,
+  resolvePortalCoverUrlPublic,
+  resolvePortalLogoUrlPublic,
   type PortalBrandingConfig,
   defaultPortalBranding,
 } from "@/domains/homepage/branding";
-import { parseHomepagePayload } from "@/domains/homepage/types";
+import {
+  type HomepageDocument,
+  defaultHomepage,
+  parseHomepagePayload,
+} from "@/domains/homepage/types";
 import { STATIC_PWA_ICONS } from "@/lib/portalBranding";
 import { apiFetch } from "@/lib/api";
 
 type PortalBrandingValue = {
   logoUrl: string;
   coverUrl: string;
+  cacheRevision: number;
   notificationIcon: string;
+  /** Home da API já carregada (servidor ou cliente). */
+  homepage: HomepageDocument;
   hydrated: boolean;
 };
 
 const PortalBrandingContext = createContext<PortalBrandingValue>({
   logoUrl: DEFAULT_PORTAL_LOGO_PATH,
   coverUrl: DEFAULT_PORTAL_COVER_PATH,
+  cacheRevision: 0,
   notificationIcon: STATIC_PWA_ICONS.icon192,
+  homepage: defaultHomepage(),
   hydrated: false,
 });
 
-export function PortalBrandingProvider({ children }: { children: ReactNode }) {
-  const [branding, setBranding] = useState<PortalBrandingConfig>(
-    defaultPortalBranding(),
+type PortalBrandingProviderProps = {
+  children: ReactNode;
+  /** Hidratação do layout (SSR) para evitar flash de capa/brasão padrão. */
+  initialHomepage?: HomepageDocument | null;
+};
+
+export function PortalBrandingProvider({
+  children,
+  initialHomepage,
+}: PortalBrandingProviderProps) {
+  const [homepage, setHomepage] = useState<HomepageDocument>(
+    () => initialHomepage ?? defaultHomepage(),
   );
-  const [hydrated, setHydrated] = useState(false);
+  const [hydrated, setHydrated] = useState(() => Boolean(initialHomepage));
 
   useEffect(() => {
     let active = true;
     apiFetch<unknown>("/homepage")
       .then((payload) => {
         if (!active) return;
-        setBranding(parseHomepagePayload(payload).branding);
+        setHomepage(parseHomepagePayload(payload));
       })
       .catch(() => {
-        /* mantém padrões locais */
+        /* mantém último snapshot (initial ou padrão) */
       })
       .finally(() => {
         if (active) setHydrated(true);
@@ -59,15 +78,20 @@ export function PortalBrandingProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const branding = homepage.branding ?? defaultPortalBranding();
+  const cacheRevision = portalBrandingRevision(branding);
+
   const value = useMemo<PortalBrandingValue>(
     () => ({
-      logoUrl: resolvePortalLogoUrl(branding),
-      coverUrl: resolvePortalCoverUrl(branding),
+      logoUrl: resolvePortalLogoUrlPublic(branding),
+      coverUrl: resolvePortalCoverUrlPublic(branding),
+      cacheRevision,
       notificationIcon:
         branding.published?.icons?.icon192 ?? STATIC_PWA_ICONS.icon192,
+      homepage,
       hydrated,
     }),
-    [branding, hydrated],
+    [branding, cacheRevision, homepage, hydrated],
   );
 
   return (
@@ -79,4 +103,8 @@ export function PortalBrandingProvider({ children }: { children: ReactNode }) {
 
 export function usePortalBranding() {
   return useContext(PortalBrandingContext);
+}
+
+export function usePortalHomepage(): HomepageDocument {
+  return useContext(PortalBrandingContext).homepage;
 }

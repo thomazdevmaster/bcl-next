@@ -8,11 +8,7 @@ import {
 } from "@/components/public/HomePageContent";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
-import {
-  type HomepageDocument,
-  defaultHomepage,
-  parseHomepagePayload,
-} from "@/domains/homepage/types";
+import { usePortalHomepage } from "@/contexts/PortalBrandingContext";
 import type { MediaPost } from "@/domains/media/types";
 import { listPortalAgendaEvents } from "@/domains/internalAgenda/portalApi";
 import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
@@ -21,7 +17,7 @@ import { apiFetch } from "@/lib/api";
 
 export default function HomePage() {
   const { isLoggedIn, isHydrated, roles, permissions } = useAuth();
-  const [homepage, setHomepage] = useState<HomepageDocument>(defaultHomepage);
+  const homepage = usePortalHomepage();
   const [events, setEvents] = useState<Presentation[]>([]);
   const [posts, setPosts] = useState<MediaPost[]>([]);
   const [feedStatus, setFeedStatus] = useState<{
@@ -34,13 +30,6 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    apiFetch<unknown>("/homepage")
-      .then((payload) => {
-        if (active) setHomepage(parseHomepagePayload(payload));
-      })
-      .catch(() => {
-        if (active) setHomepage(defaultHomepage());
-      });
     listPortalAgendaEvents()
       .then((rows) => rows.map(portalAgendaEventToPresentation))
       .then((presentations) => {

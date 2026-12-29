@@ -9,6 +9,10 @@ vi.mock("@/config/environment", () => ({
   getApiUrl: () => "https://api.bandacarmelitana.org",
 }));
 
+vi.mock("@/lib/portalShareCover.server", () => ({
+  getPortalShareCoverPath: async () => "/imgs/img1.jpg",
+}));
+
 const baseEvent: Presentation = {
   id: 6,
   title: "Apresentação de teste",
@@ -24,9 +28,9 @@ const baseEvent: Presentation = {
 };
 
 describe("buildAgendaEventShareMetadata", () => {
-  it("uses title, description e capa otimizada para Open Graph", () => {
+  it("uses title, description e capa otimizada para Open Graph", async () => {
     vi.stubEnv("VERCEL", "1");
-    const metadata = buildAgendaEventShareMetadata("6", baseEvent);
+    const metadata = await buildAgendaEventShareMetadata("6", baseEvent);
     expect(metadata.openGraph).toMatchObject({
       title: "Apresentação de teste",
       description: "Descrição curta",
@@ -42,8 +46,8 @@ describe("buildAgendaEventShareMetadata", () => {
     vi.unstubAllEnvs();
   });
 
-  it("falls back quando o evento não é público na API", () => {
-    const metadata = buildAgendaEventShareMetadata("99", null);
+  it("falls back quando o evento não é público na API", async () => {
+    const metadata = await buildAgendaEventShareMetadata("99", null);
     expect(metadata.openGraph).toMatchObject({
       title: "Evento na agenda",
       url: "https://www.bandacarmelitana.org/agenda/99",

@@ -15,4 +15,15 @@ describe("portalImageSrc", () => {
     expect(portalImageSrc("/imgs/img1.jpg")).toBe("/imgs/img1.jpg");
     expect(portalImageSrc("/assets/logo.png")).toBe("/assets/logo.png");
   });
+
+  it("acrescenta revisão publicada na query", () => {
+    expect(
+      portalImageSrc("/share-files/media/capa.jpg", 4),
+    ).toBe("/share-files/media/capa.jpg?bcl=4");
+  });
+
+  it("não acrescenta query em capa estática do Next", () => {
+    expect(portalImageSrc("/imgs/img1.jpg", 4)).toBe("/imgs/img1.jpg");
+    expect(portalImageSrc("/assets/logo.png", 2)).toBe("/assets/logo.png");
+  });
 });

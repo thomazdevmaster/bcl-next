@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
 import { LegalDocumentPageLoader } from "@/components/public/LegalDocumentPageLoader";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Conduta digital",
-  path: "/conduta",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Conduta digital",
+    path: "/conduta",
+  });
+}
 
 export default function CondutaPage() {
   return <LegalDocumentPageLoader path="/conduta" />;

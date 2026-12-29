@@ -103,16 +103,31 @@ describe("buildShareMetadata", () => {
     vi.unstubAllEnvs();
   });
 
-  it("usa defaults institucionais sem descrição nem capa", () => {
-    const metadata = buildShareMetadata({ title: "Agenda" });
+  it("usa fallback da home quando a rota não define capa", () => {
+    vi.stubEnv("VERCEL", "1");
+    const metadata = buildShareMetadata({
+      title: "Agenda",
+      fallbackShareImage: "/share-files/branding/cover.jpg?bcl=2",
+    });
     expect(metadata.description).toBe(SITE_DESCRIPTION);
-    expect(metadata.openGraph).toMatchObject({
-      images: [
-        {
-          url: "https://www.bandacarmelitana.org/imgs/sede.jpg",
-          alt: "Agenda",
-        },
-      ],
+    const imageUrl = String(metadata.openGraph?.images?.[0]?.url ?? "");
+    expect(imageUrl).toContain("/_next/image?");
+    expect(imageUrl).toContain(
+      encodeURIComponent(
+        "https://api.bandacarmelitana.org/files/branding/cover.jpg",
+      ),
+    );
+    vi.unstubAllEnvs();
+  });
+
+  it("prioriza imageUrl da página em relação ao fallback do portal", () => {
+    const metadata = buildShareMetadata({
+      title: "História",
+      imageUrl: "/imgs/historia-livro-capa.png",
+      fallbackShareImage: "/share-files/branding/cover.jpg",
+    });
+    expect(metadata.openGraph?.images?.[0]).toMatchObject({
+      url: "https://www.bandacarmelitana.org/imgs/historia-livro-capa.png",
     });
   });
 

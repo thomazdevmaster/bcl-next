@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
 import { LegalDocumentPageLoader } from "@/components/public/LegalDocumentPageLoader";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Retenção de dados",
-  path: "/retencao",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Retenção de dados",
+    path: "/retencao",
+  });
+}
 
 export default function RetencaoPage() {
   return <LegalDocumentPageLoader path="/retencao" />;

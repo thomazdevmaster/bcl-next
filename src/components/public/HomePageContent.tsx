@@ -10,7 +10,8 @@ import { PresentationEventCard } from "@/components/public/PresentationEventCard
 import { PublicSectionHeading } from "@/components/public/PublicSectionHeading";
 import {
   defaultPortalBranding,
-  resolvePortalCoverUrl,
+  portalBrandingRevision,
+  resolvePortalCoverUrlPublic,
 } from "@/domains/homepage/branding";
 import type { HomeSection, HomepageDocument } from "@/domains/homepage/types";
 import type { MediaPost } from "@/domains/media/types";
@@ -19,7 +20,7 @@ import {
   latestPublishedMediaPosts,
   upcomingPublicPresentations,
 } from "@/lib/publicPortal";
-import { portalImageSrc } from "@/lib/portalImageSrc";
+import { PortalBrandingImage } from "@/components/shared/PortalBrandingImage";
 
 export type FeedLoadStatus = "loading" | "success" | "failed";
 
@@ -60,9 +61,9 @@ export function HomePageContent({
   const showDonationLink = visible.some(
     (section) => section.type === "donations",
   );
-  const heroCoverUrl = portalImageSrc(
-    resolvePortalCoverUrl(document.branding ?? defaultPortalBranding()),
-  );
+  const branding = document.branding ?? defaultPortalBranding();
+  const heroCoverUrl = resolvePortalCoverUrlPublic(branding);
+  const heroCoverRevision = portalBrandingRevision(branding);
 
   return (
     <div className="w-full pt-[30px] md:pt-9" data-proposal={proposal}>
@@ -70,6 +71,7 @@ export function HomePageContent({
         <HomeSectionBlock
           section={hero}
           heroCoverUrl={heroCoverUrl}
+          heroCoverRevision={heroCoverRevision}
           events={events}
           posts={posts}
           feedStatus={feedStatus}
@@ -115,6 +117,7 @@ export function HomePageContent({
 function HomeSectionBlock({
   section,
   heroCoverUrl,
+  heroCoverRevision = 0,
   events,
   posts,
   feedStatus,
@@ -124,6 +127,7 @@ function HomeSectionBlock({
 }: {
   section: HomeSection;
   heroCoverUrl?: string;
+  heroCoverRevision?: number;
   events: Presentation[];
   posts: MediaPost[];
   feedStatus: { events: FeedLoadStatus; blog: FeedLoadStatus };
@@ -148,9 +152,9 @@ function HomeSectionBlock({
           data-home-image="true"
           className="relative order-first min-h-[220px] w-full shrink-0 overflow-hidden rounded-b-[var(--radius)] max-[700px]:block min-[701px]:absolute min-[701px]:inset-0 min-[701px]:min-h-0 min-[701px]:rounded-none"
         >
-          <Image
-            key={heroCoverUrl ?? section.imageUrl}
+          <PortalBrandingImage
             src={heroCoverUrl ?? section.imageUrl}
+            cacheRevision={heroCoverRevision}
             alt=""
             fill
             className="object-cover min-[701px]:object-[center_28%]"

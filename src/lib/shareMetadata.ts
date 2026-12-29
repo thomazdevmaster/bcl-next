@@ -61,8 +61,9 @@ function isHostedProduction(): boolean {
 
 /** `/share-files/...` → URL de `/files/...` na API (fonte do otimizador). */
 export function apiFileUrlFromSharePath(sharePath: string): string | null {
-  if (!sharePath.startsWith(`${SHARE_FILES_PREFIX}/`)) return null;
-  const key = sharePath.slice(SHARE_FILES_PREFIX.length + 1).replace(/^\//, "");
+  const pathOnly = sharePath.split("?")[0] ?? sharePath;
+  if (!pathOnly.startsWith(`${SHARE_FILES_PREFIX}/`)) return null;
+  const key = pathOnly.slice(SHARE_FILES_PREFIX.length + 1).replace(/^\//, "");
   if (!key) return null;
   return `${getApiUrl().replace(/\/$/, "")}/files/${key}`;
 }
@@ -91,7 +92,10 @@ export function normalizeShareDescription(text: string): string {
 export function buildShareMetadata(input: {
   title: string;
   description?: string | null;
+  /** Capa exclusiva desta página (blog, evento, etc.). */
   imageUrl?: string | null;
+  /** Usada só quando `imageUrl` está vazia (ex.: capa publicada da home). */
+  fallbackShareImage?: string | null;
   path?: string;
   type?: "website" | "article";
 }): Metadata {
@@ -99,7 +103,10 @@ export function buildShareMetadata(input: {
   const description = normalizeShareDescription(
     input.description?.trim() || SITE_DESCRIPTION,
   );
-  const resolvedImage = resolveShareImageUrl(input.imageUrl);
+  const explicitImage = input.imageUrl?.trim();
+  const resolvedImage = resolveShareImageUrl(
+    explicitImage || input.fallbackShareImage?.trim() || DEFAULT_SHARE_IMAGE,
+  );
   const image = buildOpenGraphImageUrl(resolvedImage);
   const pageUrl = input.path ? toAbsoluteShareUrl(input.path) : undefined;
 

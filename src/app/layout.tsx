@@ -7,9 +7,13 @@ import { PortalBrandingProvider } from "@/contexts/PortalBrandingContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { PORTAL_MANIFEST_SHORT_NAME } from "@/domains/homepage/branding";
 import { RootShell } from "@/layouts/RootShell";
-import { getPortalMetadataIcons } from "@/lib/portalBranding.server";
 import {
-  DEFAULT_SHARE_IMAGE,
+  fetchPortalHomepageDocument,
+  getPortalMetadataIcons,
+} from "@/lib/portalBranding.server";
+import { getPortalShareCoverPath } from "@/lib/portalShareCover.server";
+import {
+  buildOpenGraphImageUrl,
   SITE_DESCRIPTION,
   SITE_NAME,
 } from "@/lib/shareMetadata";
@@ -29,10 +33,21 @@ const materialIcons = localFont({
   preload: true,
 });
 
+function facebookAppId(): string | undefined {
+  const raw =
+    process.env.NEXT_PUBLIC_FACEBOOK_APP_ID?.trim() ||
+    process.env.FACEBOOK_APP_ID?.trim();
+  return raw || undefined;
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const icons = await getPortalMetadataIcons();
+  const siteUrl = getSiteUrl();
+  const canonicalUrl = new URL("/", siteUrl).href;
+  const shareCover = buildOpenGraphImageUrl(await getPortalShareCoverPath());
+  const fbAppId = facebookAppId();
   return {
-    metadataBase: getSiteUrl(),
+    metadataBase: siteUrl,
     title: {
       default: SITE_NAME,
       template: `%s · ${SITE_NAME}`,
@@ -45,19 +60,24 @@ export async function generateMetadata(): Promise<Metadata> {
       title: PORTAL_MANIFEST_SHORT_NAME,
       statusBarStyle: "default",
     },
+    alternates: {
+      canonical: "/",
+    },
+    ...(fbAppId ? { facebook: { appId: fbAppId } } : {}),
     openGraph: {
       type: "website",
       locale: "pt_BR",
       siteName: SITE_NAME,
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
-      images: [{ url: DEFAULT_SHARE_IMAGE, alt: SITE_NAME }],
+      url: canonicalUrl,
+      images: [{ url: shareCover, alt: SITE_NAME, width: 1200, height: 675 }],
     },
     twitter: {
       card: "summary_large_image",
       title: SITE_NAME,
       description: SITE_DESCRIPTION,
-      images: [DEFAULT_SHARE_IMAGE],
+      images: [shareCover],
     },
   };
 }
@@ -66,11 +86,13 @@ export const viewport: Viewport = {
   themeColor: "#0b1c2c",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialHomepage = await fetchPortalHomepageDocument();
+
   return (
     <html
       lang="pt-BR"
@@ -95,7 +117,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <AuthProvider>
-            <PortalBrandingProvider>
+            <PortalBrandingProvider initialHomepage={initialHomepage}>
               <RootShell>{children}</RootShell>
             </PortalBrandingProvider>
           </AuthProvider>

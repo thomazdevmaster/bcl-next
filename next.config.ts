@@ -9,6 +9,12 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: apiFileImagePatterns(process.env.NEXT_PUBLIC_API_URL),
     dangerouslyAllowLocalIP: allowsLocalApiImages(process.env.NEXT_PUBLIC_API_URL),
+    // Next 16: query em src local exige padrão; capa publicada usa ?bcl= em /share-files/.
+    localPatterns: [
+      { pathname: "/share-files/**" },
+      { pathname: "/imgs/**", search: "" },
+      { pathname: "/assets/**", search: "" },
+    ],
   },
   // Sem isso o Next bloqueia /_next/* quando o celular acessa o dev server
   // pelo IP da rede local, o React não hidrata e os onClick não respondem.

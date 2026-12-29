@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 
 import { LegalDocumentPageLoader } from "@/components/public/LegalDocumentPageLoader";
-import { buildShareMetadata } from "@/lib/shareMetadata";
+import { buildShareMetadataForPage } from "@/lib/shareMetadata.server";
 
-export const metadata: Metadata = buildShareMetadata({
-  title: "Direitos autorais",
-  path: "/direitos-autorais",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildShareMetadataForPage({
+    title: "Direitos autorais",
+    path: "/direitos-autorais",
+  });
+}
 
 export default function DireitosAutoraisPage() {
   return <LegalDocumentPageLoader path="/direitos-autorais" />;
