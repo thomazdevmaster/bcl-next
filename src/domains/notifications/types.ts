@@ -20,6 +20,10 @@ export const NOTIFICATION_TYPES = [
   "registration_expired",
   "registration_inactive",
   "privacy_request_received",
+  "community_story_submitted",
+  "community_story_awaiting_author",
+  "community_story_revision_requested",
+  "community_story_published",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -47,6 +51,10 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   registration_expired: "Cadastro",
   registration_inactive: "Cadastro",
   privacy_request_received: "LGPD",
+  community_story_submitted: "Relatos da comunidade",
+  community_story_awaiting_author: "Relatos da comunidade",
+  community_story_revision_requested: "Relatos da comunidade",
+  community_story_published: "Relatos da comunidade",
 };
 
 export function notificationTypeLabel(

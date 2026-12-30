@@ -49,9 +49,12 @@ export function getSelectFilterOptionValues<TData extends RowData>(
   selectedValues: string[],
 ): string[] {
   const facet = column.columnDef.meta?.filterSelectFacet;
+  const fixedOptions = column.columnDef.meta?.filterSelectOptions;
   let uniqueValues: string[];
 
-  if (facet === "arrayElements") {
+  if (fixedOptions?.length) {
+    uniqueValues = [...fixedOptions];
+  } else if (facet === "arrayElements") {
     const values = new Set<string>();
     for (const row of column.getFacetedRowModel().rows) {
       for (const token of normalizeFilterSelectCellTokens(

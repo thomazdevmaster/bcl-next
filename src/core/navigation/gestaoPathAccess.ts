@@ -58,6 +58,21 @@ function gestaoPermissionRule(path: string): GestaoPathAccess | null {
     return { kind: "deny", resource: "media", action: "read" };
   }
 
+  if (/^\/gestao\/communityStories\/\d+\/ver$/.test(path)) {
+    return { kind: "deny", resource: "community_stories", action: "read" };
+  }
+
+  if (
+    /^\/gestao\/communityStories\/\d+$/.test(path) &&
+    path !== "/gestao/communityStories"
+  ) {
+    return { kind: "deny", resource: "community_stories", action: "update" };
+  }
+
+  if (matchesGestaoSubpath(path, "/gestao/communityStories")) {
+    return { kind: "deny", resource: "community_stories", action: "read" };
+  }
+
   if (
     path === "/gestao/secretaria/documentos/novo" ||
     path === "/gestao/secretaria/documentos/gerar"

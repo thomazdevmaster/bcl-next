@@ -27,6 +27,7 @@ export const RESOURCES = [
   "enrollments",
   "enrollment_documents",
   "whatsapp",
+  "community_stories",
 ] as const;
 
 export type Resource = (typeof RESOURCES)[number];
@@ -72,6 +73,7 @@ export type CrudResource = Exclude<
   | "enrollment_documents"
   | "associate_registrations"
   | "whatsapp"
+  | "community_stories"
 >;
 
 export type PeopleReadScope = "none" | "students" | "members";
@@ -156,6 +158,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     enrollments: FULL_CRUD,
     enrollment_documents: FULL_CRUD,
     whatsapp: ["read", "create"],
+    community_stories: ["read", "update", "approve", "publish"],
   },
   maestro: {
     portal: ["read"],
@@ -176,6 +179,7 @@ const ROLE_ACTIONS: Record<Role, Partial<Record<Resource, Action[]>>> = {
     document_templates: [...FULL_CRUD, "publish"],
     privacy: FULL_CRUD,
     internal_agenda: ["read", "update"],
+    community_stories: ["read", "update", "approve", "publish"],
   },
   /**
    * Matriz de referência. Em runtime o administrador bypassa qualquer checagem
@@ -244,7 +248,8 @@ export function can(
       resource === "privacy" ||
       resource === "enrollments" ||
       resource === "enrollment_documents" ||
-      resource === "whatsapp"
+      resource === "whatsapp" ||
+      resource === "community_stories"
     ) {
       return roleMatrixAllows(roles, resource, action);
     }

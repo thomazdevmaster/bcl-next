@@ -3,6 +3,7 @@ import { AlbumBlock } from '@/components/blog/AlbumBlock';
 import { FreeformCanvas } from '@/components/blog/FreeformCanvas';
 import { outlinePostBlocks } from '@/domains/blog/reading';
 import type { MediaSize, PostBlock, SectionLayout } from '@/domains/media/types';
+import { postMediaSrc } from '@/lib/postMediaSrc';
 
 const IMAGE_LIMIT: Record<MediaSize, string> = {
   small: 'max-h-56 max-w-xs',
@@ -53,7 +54,7 @@ function SectionBlock({
     <figure className={`m-0 min-w-0 ${fitted ? 'w-full' : stacked ? 'mx-auto w-fit max-w-full' : ''}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- URLs definidos no post */}
       <img
-        src={block.src}
+        src={postMediaSrc(block.src)}
         alt={block.alt}
         className={
           fitted
@@ -108,7 +109,7 @@ function VideoFigure({ block, controls = null }: { block: Extract<PostBlock, { t
   if (!block.src) return null;
   return (
     <figure data-frame-content className="relative m-0 min-w-0">
-      <video src={block.src} controls className="aspect-video w-full rounded-2xl bg-black object-contain" />
+      <video src={postMediaSrc(block.src)} controls className="aspect-video w-full rounded-2xl bg-black object-contain" />
       {block.caption ? <figcaption className={captionClass}>{block.caption}</figcaption> : null}
       {controls}
     </figure>
@@ -190,7 +191,7 @@ function SingleBlock({
     return (
       <figure data-frame-content className={`relative m-0 ${fitted ? 'w-full' : 'mx-auto w-fit max-w-full'}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- URLs definidos no post */}
-        <img src={block.src} alt={block.alt} className={fitted ? fittedImageClass : `${naturalImageClass} ${IMAGE_LIMIT[block.size]}`} />
+        <img src={postMediaSrc(block.src)} alt={block.alt} className={fitted ? fittedImageClass : `${naturalImageClass} ${IMAGE_LIMIT[block.size]}`} />
         {block.caption ? <figcaption className={`${captionClass} text-center`}>{block.caption}</figcaption> : null}
         {controls}
       </figure>
@@ -200,7 +201,14 @@ function SingleBlock({
   if (block.type === 'album') {
     return (
       <div data-frame-content className={`relative ${fitted ? 'w-full' : 'mx-auto w-full max-w-4xl'}`}>
-        <AlbumBlock images={block.images} layout={block.layout} caption={block.caption} />
+        <AlbumBlock
+          images={block.images.map((image) => ({
+            ...image,
+            src: postMediaSrc(image.src),
+          }))}
+          layout={block.layout}
+          caption={block.caption}
+        />
         {controls}
       </div>
     );
@@ -218,7 +226,7 @@ function SingleBlock({
   return (
     <figure data-frame-content className={`relative m-0 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-4 ${fitted ? 'w-full' : readingColumnClass}`}>
       {block.title ? <figcaption className="mb-2 text-sm font-medium">{block.title}</figcaption> : null}
-      <audio src={block.src} controls className="w-full" />
+      <audio src={postMediaSrc(block.src)} controls className="w-full" />
       {controls}
     </figure>
   );

@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { CommunityStoriesEmptyIllustration } from "@/components/communityStories/CommunityStoriesEmptyIllustration";
+import { CommunityStoryCard } from "@/components/communityStories/CommunityStoryCard";
 import { BlogPostCard } from "@/components/public/BlogPostCard";
 import { HomeDonationSection } from "@/components/public/HomeDonationSection";
 import { PresentationEventCard } from "@/components/public/PresentationEventCard";
@@ -18,6 +20,7 @@ import type {
   HomepageDocument,
   TimelineSection,
 } from "@/domains/homepage/types";
+import type { PublicCommunityStory } from "@/domains/communityStories/types";
 import type { MediaPost } from "@/domains/media/types";
 import type { Presentation } from "@/domains/presentations/types";
 import {
@@ -34,10 +37,12 @@ interface HomePageContentProps {
   document: HomepageDocument;
   events: Presentation[];
   posts: MediaPost[];
+  communityStories: PublicCommunityStory[];
   socialFeeds: PortalSocialFeedsDocument;
   feedStatus: {
     events: FeedLoadStatus;
     blog: FeedLoadStatus;
+    experiences: FeedLoadStatus;
     social: FeedLoadStatus;
   };
   isLoggedIn: boolean;
@@ -45,7 +50,7 @@ interface HomePageContentProps {
   proposal?: string;
 }
 
-const LINK_ICONS = ["event", "article", "info"] as const;
+const LINK_ICONS = ["event", "article", "record_voice_over", "info"] as const;
 const sectionClass = "mb-[42px] md:mb-16";
 const fullWidthSectionClass = `${sectionClass} min-[961px]:col-span-full`;
 
@@ -59,6 +64,7 @@ export function HomePageContent({
   document,
   events,
   posts,
+  communityStories,
   socialFeeds,
   feedStatus,
   isLoggedIn,
@@ -86,6 +92,7 @@ export function HomePageContent({
           heroCoverRevision={heroCoverRevision}
           events={events}
           posts={posts}
+          communityStories={communityStories}
           socialFeeds={socialFeeds}
           feedStatus={feedStatus}
           isLoggedIn={isLoggedIn}
@@ -117,6 +124,7 @@ export function HomePageContent({
             section={section}
             events={events}
             posts={posts}
+            communityStories={communityStories}
             socialFeeds={socialFeeds}
             feedStatus={feedStatus}
             isLoggedIn={isLoggedIn}
@@ -134,6 +142,7 @@ function HomeSectionBlock({
   heroCoverRevision = 0,
   events,
   posts,
+  communityStories,
   socialFeeds,
   feedStatus,
   isLoggedIn,
@@ -145,10 +154,12 @@ function HomeSectionBlock({
   heroCoverRevision?: number;
   events: Presentation[];
   posts: MediaPost[];
+  communityStories: PublicCommunityStory[];
   socialFeeds: PortalSocialFeedsDocument;
   feedStatus: {
     events: FeedLoadStatus;
     blog: FeedLoadStatus;
+    experiences: FeedLoadStatus;
     social: FeedLoadStatus;
   };
   isLoggedIn: boolean;
@@ -216,7 +227,7 @@ function HomeSectionBlock({
             {section.links.map((link, index) =>
               link.label.trim() ? (
                 <Link
-                  key={link.href}
+                  key={`${link.href}-${index}`}
                   href={link.href}
                   className={
                     index === primaryIndex
@@ -330,6 +341,63 @@ function HomeSectionBlock({
         feedStatus={feedStatus.social}
         className={fullWidthSectionClass}
       />
+    );
+  }
+
+  if (section.type === "experiences") {
+    const visibleStories = communityStories.slice(0, section.limit);
+    const tellStoryHref = isLoggedIn
+      ? "/communityStories/contar"
+      : `/login?voltar=${encodeURIComponent("/communityStories/contar")}`;
+
+    if (feedStatus.experiences === "failed") {
+      return null;
+    }
+
+    return (
+      <section
+        data-home-section="experiences"
+        className={fullWidthSectionClass}
+      >
+        <PublicSectionHeading
+          title={section.title}
+          description={section.description}
+          href="/communityStories"
+          linkLabel={section.linkLabel}
+        />
+        {feedStatus.experiences === "loading" ? (
+          <p role="status" className="text-[var(--muted)]">
+            Carregando relatos da comunidade…
+          </p>
+        ) : visibleStories.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[color-mix(in_srgb,var(--color-brand)_35%,var(--border))] bg-[color-mix(in_srgb,var(--color-brand)_7%,var(--card))] px-6 py-10 text-center sm:px-8">
+            <div role="img" aria-label="Triste" className="mx-auto max-w-[13rem]">
+              <CommunityStoriesEmptyIllustration />
+            </div>
+            <p className="mt-3 text-base font-medium text-[var(--foreground)]">
+              Ainda não existe nenhuma experiência contada.
+            </p>
+            <p className="mt-1.5 text-sm font-medium text-[color-mix(in_srgb,var(--foreground)_78%,var(--muted))]">
+              Seja o primeiro!
+            </p>
+            <Link
+              href={tellStoryHref}
+              className="btn-primary mt-6 inline-flex min-h-11 items-center justify-center gap-2 px-5 text-sm font-semibold no-underline hover:no-underline"
+            >
+              <span className="material-icons text-lg" aria-hidden>
+                record_voice_over
+              </span>
+              Enviar relato
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {visibleStories.map((story) => (
+              <CommunityStoryCard key={story.id} story={story} />
+            ))}
+          </div>
+        )}
+      </section>
     );
   }
 

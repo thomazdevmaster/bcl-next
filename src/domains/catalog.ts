@@ -25,6 +25,15 @@ export const DOMAINS: DomainDefinition[] = [
     public: true,
   },
   {
+    id: "community_stories",
+    label: "Relatos da comunidade",
+    description: "Curadoria de relatos enviados pelo público.",
+    path: "/gestao/communityStories",
+    icon: "record_voice_over",
+    apiResource: "community_stories",
+    navGroup: "management",
+  },
+  {
     id: "media",
     label: "Posts do blog",
     description:

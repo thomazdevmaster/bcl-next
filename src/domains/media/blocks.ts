@@ -13,6 +13,14 @@ export function safeMediaUrl(value: string): string {
   if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
   if (trimmed.startsWith('https://')) return trimmed;
   if (trimmed.startsWith('data:image/') || trimmed.startsWith('data:audio/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' && parsed.pathname.includes('/files/')) {
+      return trimmed;
+    }
+  } catch {
+    return '';
+  }
   return '';
 }
 

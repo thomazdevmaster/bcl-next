@@ -50,4 +50,21 @@ describe("tableColumnSelectFilterValues", () => {
       "socio",
     ]);
   });
+
+  it("uses fixed option list when configured on column meta", () => {
+    const column = {
+      id: "status",
+      columnDef: {
+        meta: { filterSelectOptions: ["draft", "submitted", "published"] },
+      },
+      getFacetedRowModel: () => ({ rows: [] }),
+      getFacetedUniqueValues: () => new Map([["submitted", 1]]),
+    };
+    expect(getSelectFilterOptionValues(column as never, ["rejected"])).toEqual([
+      "draft",
+      "submitted",
+      "published",
+      "rejected",
+    ]);
+  });
 });

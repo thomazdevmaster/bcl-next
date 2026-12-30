@@ -39,6 +39,8 @@ interface ColumnMeta {
   filterVariant?: "text" | "range" | "date" | "datetime" | "select";
   /** Opções do multiselect por item do array da célula (ex.: cada perfil). */
   filterSelectFacet?: "arrayElements";
+  /** Lista fechada de valores do select (ex.: todos os status do domínio). */
+  filterSelectOptions?: readonly string[];
   filterSelectOptionLabel?: (value: string) => string;
   filterInPanelDefault?: boolean;
   defaultCellTextLayout?: "truncate" | "wrap";

@@ -4,7 +4,9 @@ export type PendencyKind =
   | "poll_vote"
   | "privacy_request"
   | "signup_correction"
-  | "signup_resubmit_review";
+  | "signup_resubmit_review"
+  | "story_author_approval"
+  | "story_curation_queue";
 
 export interface PendencyItem {
   kind: PendencyKind;
@@ -18,6 +20,7 @@ export interface PendencyItem {
   privacyRequestId?: number;
   /** Cadastro reenviado após correção (secretaria). */
   signupUserId?: number;
+  storyId?: number;
   applicantMessage?: string;
   deadline?: string | null;
 }
@@ -41,6 +44,8 @@ export const PENDENCY_KIND_LABEL: Record<PendencyKind, string> = {
   privacy_request: "Solicitação LGPD",
   signup_correction: "Cadastro",
   signup_resubmit_review: "Cadastro reenviado",
+  story_author_approval: "Relato da comunidade para aprovar",
+  story_curation_queue: "Curadoria — relatos da comunidade",
 };
 
 export function pendencyItemKey(item: PendencyItem): string {
@@ -52,6 +57,12 @@ export function pendencyItemKey(item: PendencyItem): string {
   }
   if (item.kind === "signup_correction") {
     return `${item.kind}-${item.title}`;
+  }
+  if (
+    item.kind === "story_author_approval" ||
+    item.kind === "story_curation_queue"
+  ) {
+    return `${item.kind}-${item.storyId ?? item.targetUrl}`;
   }
   if (item.kind === "signup_resubmit_review") {
     return `${item.kind}-${item.signupUserId ?? item.targetUrl}`;
