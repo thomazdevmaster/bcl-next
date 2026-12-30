@@ -28,7 +28,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
     };
   }, [menuOpen]);
 
-  const isActive = (href: string) => pathname === href;
+  const isActive = (href: string) =>
+    href === '/'
+      ? pathname === '/'
+      : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-[var(--background)] text-[var(--foreground)]">

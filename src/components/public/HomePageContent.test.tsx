@@ -124,7 +124,13 @@ describe("HomePageContent", () => {
           post(3, "Rascunho interno", "2026-12-01T12:00:00.000Z", "draft"),
         ]}
         socialFeeds={emptySocialFeeds}
-        feedStatus={{ events: "success", blog: "success", social: "success" }}
+        communityStories={[]}
+        feedStatus={{
+          events: "success",
+          blog: "success",
+          experiences: "success",
+          social: "success",
+        }}
         isLoggedIn={false}
         showEditorLink
       />,
@@ -162,7 +168,13 @@ describe("HomePageContent", () => {
         events={[]}
         posts={[]}
         socialFeeds={emptySocialFeeds}
-        feedStatus={{ events: "success", blog: "success", social: "success" }}
+        communityStories={[]}
+        feedStatus={{
+          events: "success",
+          blog: "success",
+          experiences: "success",
+          social: "success",
+        }}
         isLoggedIn={false}
         showEditorLink={false}
       />,
@@ -185,7 +197,13 @@ describe("HomePageContent", () => {
         events={[]}
         posts={[]}
         socialFeeds={emptySocialFeeds}
-        feedStatus={{ events: "success", blog: "success", social: "success" }}
+        communityStories={[]}
+        feedStatus={{
+          events: "success",
+          blog: "success",
+          experiences: "success",
+          social: "success",
+        }}
         isLoggedIn={false}
         showEditorLink={false}
       />,
@@ -214,7 +232,13 @@ describe("HomePageContent", () => {
         events={[]}
         posts={[]}
         socialFeeds={sampleSocialFeeds}
-        feedStatus={{ events: "success", blog: "success", social: "success" }}
+        communityStories={[]}
+        feedStatus={{
+          events: "success",
+          blog: "success",
+          experiences: "success",
+          social: "success",
+        }}
         isLoggedIn={false}
         showEditorLink={false}
       />,
@@ -229,5 +253,45 @@ describe("HomePageContent", () => {
     expect(screen.getAllByRole("link", { name: /Concerto de Páscoa/i }).length).toBeGreaterThan(0);
     expect(screen.queryByText("Nenhuma publicação disponível no momento.")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Instagram", level: 3 })).toBeNull();
+  });
+
+  it("mostra relatos da comunidade vazios com convite para o primeiro envio", () => {
+    const document = defaultHomepage();
+    document.sections = document.sections.map((section) =>
+      section.type === "experiences" ? section : { ...section, enabled: false },
+    );
+
+    const { container } = render(
+      <HomePageContent
+        document={document}
+        events={[]}
+        posts={[]}
+        socialFeeds={emptySocialFeeds}
+        communityStories={[]}
+        feedStatus={{
+          events: "success",
+          blog: "success",
+          experiences: "success",
+          social: "success",
+        }}
+        isLoggedIn={false}
+        showEditorLink={false}
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Relatos da comunidade" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Ainda não existe nenhuma experiência contada."),
+    ).toBeTruthy();
+    expect(screen.getByText("Seja o primeiro!")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Triste" })).toBeTruthy();
+    expect(
+      container.querySelector('[data-home-section="experiences"]'),
+    ).toBeTruthy();
+    const sendLink = screen.getByRole("link", { name: /Enviar relato/i });
+    expect(sendLink.getAttribute("href")).toContain("/login");
+    expect(sendLink.getAttribute("href")).toContain("communityStories%2Fcontar");
   });
 });

@@ -154,6 +154,32 @@ export function resolveNotificationLink(
       }
       return internalHref("/atualizar-cadastro");
     }
+    case "community_story_submitted":
+    case "community_story_revision_requested": {
+      const storyId = readPayloadId(payload, "storyId");
+      if (storyId) {
+        return internalHref(
+          `/gestao/communityStories/${encodeURIComponent(storyId)}`,
+        );
+      }
+      break;
+    }
+    case "community_story_awaiting_author": {
+      const storyId = readPayloadId(payload, "storyId");
+      if (storyId) {
+        return internalHref(
+          `/communityStories/minhas/${encodeURIComponent(storyId)}/aprovar`,
+        );
+      }
+      break;
+    }
+    case "community_story_published": {
+      const slug = typeof payload?.slug === "string" ? payload.slug.trim() : "";
+      if (slug) {
+        return internalHref(`/communityStories/${encodeURIComponent(slug)}`);
+      }
+      break;
+    }
     case "admin_message": {
       const documentId = readPayloadId(payload, "documentId");
       if (documentId) {

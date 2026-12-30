@@ -34,11 +34,21 @@ describe("menu público", () => {
       "/",
       "/agenda",
       "/blog",
+      "/communityStories",
       "/transparencia",
       "/sobre",
       "/historia",
     ]);
     expect(PUBLIC_NAV.some((item) => item.href === "/associados")).toBe(false);
+  });
+
+  it("nomeia relatos da comunidade e nossa história no menu", () => {
+    expect(
+      PUBLIC_NAV.find((item) => item.href === "/communityStories")?.label,
+    ).toBe("Relatos da comunidade");
+    expect(PUBLIC_NAV.find((item) => item.href === "/historia")?.label).toBe(
+      "Nossa história",
+    );
   });
 });
 
@@ -150,6 +160,12 @@ describe("Associados navigation", () => {
       expect.objectContaining({
         href: "/gestao/secretaria/whatsapp",
         label: "WhatsApp",
+      }),
+    );
+    expect(secretaria?.items).toContainEqual(
+      expect.objectContaining({
+        href: "/gestao/communityStories",
+        label: "Relatos da comunidade",
       }),
     );
     expect(titleForPath("/gestao/secretaria/whatsapp")).toBe("WhatsApp");

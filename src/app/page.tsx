@@ -8,6 +8,8 @@ import type { FeedLoadStatus } from "@/lib/publicPortal";
 import { useAuth } from "@/contexts/AuthContext";
 import { can } from "@/core/auth/permissions";
 import { usePortalHomepage } from "@/contexts/PortalBrandingContext";
+import { listPublicCommunityStories } from "@/domains/communityStories/api";
+import type { PublicCommunityStory } from "@/domains/communityStories/types";
 import type { MediaPost } from "@/domains/media/types";
 import { listPortalAgendaEvents } from "@/domains/internalAgenda/portalApi";
 import { portalAgendaEventToPresentation } from "@/domains/internalAgenda/portalEvent";
@@ -19,16 +21,21 @@ export default function HomePage() {
   const homepage = usePortalHomepage();
   const [events, setEvents] = useState<Presentation[]>([]);
   const [posts, setPosts] = useState<MediaPost[]>([]);
+  const [communityStories, setCommunityStories] = useState<
+    PublicCommunityStory[]
+  >([]);
   const [socialFeeds, setSocialFeeds] = useState(
     parsePortalSocialFeeds(null),
   );
   const [feedStatus, setFeedStatus] = useState<{
     events: FeedLoadStatus;
     blog: FeedLoadStatus;
+    experiences: FeedLoadStatus;
     social: FeedLoadStatus;
   }>({
     events: "loading",
     blog: "loading",
+    experiences: "loading",
     social: "loading",
   });
 
@@ -57,6 +64,17 @@ export default function HomePage() {
         setPosts([]);
         setFeedStatus((current) => ({ ...current, blog: "failed" }));
       });
+    listPublicCommunityStories()
+      .then((items) => {
+        if (!active) return;
+        setCommunityStories(items);
+        setFeedStatus((current) => ({ ...current, experiences: "success" }));
+      })
+      .catch(() => {
+        if (!active) return;
+        setCommunityStories([]);
+        setFeedStatus((current) => ({ ...current, experiences: "failed" }));
+      });
     apiFetch<unknown>("/portal/social-feeds")
       .then((payload) => {
         if (!active) return;
@@ -78,6 +96,7 @@ export default function HomePage() {
       document={homepage}
       events={events}
       posts={posts}
+      communityStories={communityStories}
       socialFeeds={socialFeeds}
       feedStatus={feedStatus}
       isLoggedIn={isLoggedIn}

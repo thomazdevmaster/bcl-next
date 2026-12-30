@@ -69,6 +69,10 @@ const SCREEN_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "WhatsApp",
     hint: "Secretaria — canal WhatsApp e testes da Cloud API.",
   },
+  community_stories: {
+    label: "Relatos da comunidade",
+    hint: "Curadoria de relatos enviados pelo público.",
+  },
 };
 
 const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = {
@@ -108,6 +112,10 @@ const ENTITY_COPY: Partial<Record<Resource, { label: string; hint: string }>> = 
     label: "WhatsApp",
     hint: "Enviar mensagens de teste pelo número da banda.",
   },
+  community_stories: {
+    label: "Relatos da comunidade",
+    hint: "Curadoria, aprovação e publicação de relatos.",
+  },
 };
 
 /** Telas: a ação `read` libera ou esconde a tela. Espelho do `PermissionCatalog` da API. */
@@ -137,6 +145,7 @@ const SCREEN_ACTIONS: Partial<Record<Resource, Action[]>> = {
   enrollments: ["read"],
   enrollment_documents: ["read"],
   whatsapp: ["read"],
+  community_stories: ["read"],
 };
 
 /** CRUDs e ações especiais. A visualização da tela fica em SCREEN_ACTIONS. */
@@ -162,6 +171,7 @@ const ENTITY_ACTIONS: Partial<Record<Resource, Action[]>> = {
   enrollments: ["create", "update", "delete"],
   enrollment_documents: ["create", "update", "delete"],
   whatsapp: ["create"],
+  community_stories: ["update", "approve", "publish"],
 };
 
 const SCREEN_ORDER = Object.keys(SCREEN_ACTIONS) as Resource[];

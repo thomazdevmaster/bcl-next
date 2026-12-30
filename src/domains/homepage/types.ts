@@ -3,6 +3,7 @@ export const HOME_SECTION_TYPES = [
   "timeline",
   "events",
   "blog",
+  "experiences",
   "social",
   "story",
   "donations",
@@ -16,6 +17,7 @@ export const HOME_SECTION_LABELS: Record<HomeSectionType, string> = {
   timeline: "Linha do tempo da agenda",
   events: "Próximos eventos",
   blog: "Blog",
+  experiences: "Relatos da comunidade",
   social: "Redes sociais",
   story: "Institucional",
   donations: "Doações",
@@ -51,7 +53,7 @@ export interface HeroSection extends HomeSectionBase {
 }
 
 export interface FeedSection extends HomeSectionBase {
-  type: "events" | "blog" | "timeline";
+  type: "events" | "blog" | "timeline" | "experiences";
   title: string;
   description: string;
   linkLabel: string;
@@ -166,6 +168,7 @@ export function defaultHomepage(): HomepageDocument {
         links: [
           { label: "Próximos eventos", href: "/agenda" },
           { label: "Blog e galeria", href: "/blog" },
+          { label: "Relatos da comunidade", href: "/communityStories" },
           { label: "Sobre a banda", href: "/sobre" },
         ],
       },
@@ -197,6 +200,15 @@ export function defaultHomepage(): HomepageDocument {
         linkLabel: "Ver todas as publicações",
         limit: 3,
         hideWhenEmpty: true,
+      },
+      {
+        type: "experiences",
+        enabled: true,
+        title: "Relatos da comunidade",
+        description: "Relatos de quem viveu momentos com a Carmelitana.",
+        linkLabel: "Ver relatos da comunidade",
+        limit: 3,
+        hideWhenEmpty: false,
       },
       {
         type: "social",
@@ -292,6 +304,73 @@ function sectionOf<T extends HomeSection>(type: T["type"]): T {
   return structuredClone(found) as T;
 }
 
+function parseHomeLink(raw: unknown, fallback: HomeLink): HomeLink {
+  if (!isRecord(raw)) return { ...fallback };
+  return {
+    label: asString(raw.label, fallback.label),
+    href: safeInternalHref(
+      asString(raw.href, fallback.href),
+      fallback.href,
+    ),
+  };
+}
+
+/** Evita dois botões com o mesmo href ao mesclar JSON antigo com slots padrão novos. */
+function mergeHeroLinksByIndex(
+  raw: unknown,
+  baseLinks: HomeLink[],
+): HomeLink[] {
+  if (!Array.isArray(raw)) return baseLinks.map((link) => ({ ...link }));
+
+  const thirdLegacySobre =
+    raw.length === 3 &&
+    baseLinks.length >= 4 &&
+    isRecord(raw[2]) &&
+    safeInternalHref(asString(raw[2].href, ""), "") === "/sobre" &&
+    !raw.some(
+      (item) =>
+        isRecord(item) &&
+        safeInternalHref(asString(item.href, ""), "") === "/communityStories",
+    );
+
+  if (thirdLegacySobre) {
+    return [
+      parseHomeLink(raw[0], baseLinks[0]!),
+      parseHomeLink(raw[1], baseLinks[1]!),
+      { ...baseLinks[2]! },
+      parseHomeLink(raw[2], baseLinks[3]!),
+    ];
+  }
+
+  return baseLinks.map((fallback, index) =>
+    parseHomeLink(raw[index], fallback),
+  );
+}
+
+function dedupeHeroLinks(
+  links: HomeLink[],
+  baseLinks: HomeLink[],
+): HomeLink[] {
+  const used = new Set<string>();
+  const result: HomeLink[] = [];
+  for (let index = 0; index < baseLinks.length; index += 1) {
+    const candidate = links[index] ?? baseLinks[index]!;
+    if (!used.has(candidate.href)) {
+      used.add(candidate.href);
+      result.push(candidate);
+      continue;
+    }
+    const replacement = baseLinks.find((link) => !used.has(link.href));
+    if (replacement) {
+      used.add(replacement.href);
+      result.push({ ...replacement });
+    } else {
+      result.push(candidate);
+    }
+  }
+  return result;
+}
+
 function sanitizeSocialNetworkBlock(
   raw: unknown,
   fallback: SocialNetworkBlockConfig,
@@ -327,7 +406,10 @@ function sanitizeSection(raw: unknown): HomeSection | null {
 
   if (type === "hero") {
     const base = sectionOf<HeroSection>("hero");
-    const links = Array.isArray(raw.links) ? raw.links : base.links;
+    const links = dedupeHeroLinks(
+      mergeHeroLinksByIndex(raw.links, base.links),
+      base.links,
+    );
     return {
       type: "hero",
       enabled: asBoolean(raw.enabled, base.enabled),
@@ -338,21 +420,16 @@ function sanitizeSection(raw: unknown): HomeSection | null {
         asString(raw.imageUrl, base.imageUrl),
         base.imageUrl,
       ),
-      links: base.links.map((fallback, index) => {
-        const link = links[index];
-        if (!isRecord(link)) return fallback;
-        return {
-          label: asString(link.label, fallback.label),
-          href: safeInternalHref(
-            asString(link.href, fallback.href),
-            fallback.href,
-          ),
-        };
-      }),
+      links,
     };
   }
 
-  if (type === "events" || type === "blog" || type === "timeline") {
+  if (
+    type === "events" ||
+    type === "blog" ||
+    type === "timeline" ||
+    type === "experiences"
+  ) {
     const base = sectionOf<FeedSection>(type);
     return {
       type,
@@ -454,13 +531,35 @@ export function parseHomepagePayload(payload: unknown): HomepageDocument {
     if (!used.has(fallback.type)) sections.push(fallback);
   }
 
+  const ordered = orderHomeSections(sections, defaults.sections);
+
   return syncHomepageBranding({
     id: "home",
     updatedAt:
       typeof row.updatedAt === "string" ? row.updatedAt : defaults.updatedAt,
     branding: parsePortalBranding(row.branding),
-    sections,
+    sections: ordered,
   });
+}
+
+/** Mantém a ordem canônica das seções ao mesclar JSON salvo com novos blocos padrão. */
+function orderHomeSections(
+  sections: HomeSection[],
+  canonical: HomeSection[],
+): HomeSection[] {
+  const order = canonical.map((section) => section.type);
+  const byType = new Map(sections.map((section) => [section.type, section]));
+  const result: HomeSection[] = [];
+  for (const type of order) {
+    const section = byType.get(type);
+    if (section) result.push(section);
+  }
+  for (const section of sections) {
+    if (!result.some((item) => item.type === section.type)) {
+      result.push(section);
+    }
+  }
+  return result;
 }
 
 export function validateHomepage(document: HomepageDocument): string | null {
@@ -476,6 +575,7 @@ export function validateHomepage(document: HomepageDocument): string | null {
       (section.type === "events" ||
         section.type === "blog" ||
         section.type === "timeline" ||
+        section.type === "experiences" ||
         section.type === "social" ||
         section.type === "story" ||
         section.type === "donations") &&

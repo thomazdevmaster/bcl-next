@@ -333,7 +333,8 @@ function SectionFields({
   if (
     section.type === "events" ||
     section.type === "blog" ||
-    section.type === "timeline"
+    section.type === "timeline" ||
+    section.type === "experiences"
   ) {
     return <FeedFields section={section} onChange={onChange} />;
   }

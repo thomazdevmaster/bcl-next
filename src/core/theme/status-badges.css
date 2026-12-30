@@ -243,3 +243,32 @@
   --bcl-badge-bg: color-mix(in srgb, var(--color-brand) 16%, var(--card));
   --bcl-badge-border: color-mix(in srgb, var(--color-brand) 40%, var(--border));
 }
+
+/* Superfícies de alerta (curadoria / foto rejeitada) — contraste no tema claro. */
+.bcl-surface-rejected {
+  border: 1px solid #f87171;
+  background-color: #fef2f2;
+}
+
+.dark .bcl-surface-rejected {
+  border-color: color-mix(in srgb, var(--destructive) 55%, var(--border));
+  background-color: color-mix(in srgb, var(--destructive) 10%, var(--card));
+}
+
+.bcl-text-rejected {
+  color: #991b1b;
+}
+
+.dark .bcl-text-rejected {
+  color: color-mix(in srgb, var(--destructive) 92%, var(--foreground));
+}
+
+.bcl-surface-curation-note {
+  border: 1px solid #fdba74;
+  background-color: #fff7ed;
+}
+
+.dark .bcl-surface-curation-note {
+  border-color: color-mix(in srgb, #f97316 45%, var(--border));
+  background-color: color-mix(in srgb, #f97316 10%, var(--card));
+}

@@ -36,9 +36,14 @@ export const PUBLIC_NAV: NavItem[] = [
   { href: "/", label: "Início", icon: "home" },
   { href: "/agenda", label: "Agenda", icon: "event" },
   { href: "/blog", label: "Blog", icon: "article" },
+  {
+    href: "/communityStories",
+    label: "Relatos da comunidade",
+    icon: "record_voice_over",
+  },
   { href: "/transparencia", label: "Transparência", icon: "visibility" },
   { href: "/sobre", label: "Sobre", icon: "info" },
-  { href: "/historia", label: "História", icon: "auto_stories" },
+  { href: "/historia", label: "Nossa história", icon: "history" },
 ];
 
 export const LEGAL_FOOTER_NAV: NavItem[] = [
@@ -102,6 +107,7 @@ const SECRETARIA_NAV_RESOURCES: Resource[] = [
   "privacy",
   "polls",
   "media",
+  "community_stories",
   "associates",
   "whatsapp",
 ];
@@ -411,6 +417,15 @@ export function titleForPath(pathname: string): string {
   }
   if (path.startsWith("/gestao/secretaria/enquetes")) {
     return "Enquetes";
+  }
+  if (/^\/gestao\/communityStories\/\d+\/ver$/.test(path)) {
+    return "Ver relato";
+  }
+  if (/^\/gestao\/communityStories\/\d+$/.test(path)) {
+    return "Curadoria do relato";
+  }
+  if (path.startsWith("/gestao/communityStories")) {
+    return "Relatos da comunidade";
   }
   if (path === "/associados") return "Associados";
   return "Banda Carmelitana";
