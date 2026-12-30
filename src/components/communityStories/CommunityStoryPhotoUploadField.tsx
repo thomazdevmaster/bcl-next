@@ -36,7 +36,7 @@ export function CommunityStoryPhotoUploadField({
     <FormFieldValidationShell
       name={inputId}
       label="Fotos"
-      optionalMessage={`Opcional · até ${maxPhotos} imagens (JPG, PNG ou WebP)`}
+      description={`Opcional · até ${maxPhotos} imagens (JPG, PNG ou WebP)`}
       value={photoUrls.length > 0 ? String(photoUrls.length) : ""}
       state={photoUrls.length > 0 ? "valid" : "info"}
       labelForControl={false}

@@ -53,6 +53,10 @@ const NOTIFICATION_MODULES: Record<NotificationType, string> = {
   registration_expired: "Conta",
   registration_inactive: "Conta",
   privacy_request_received: "Secretaria",
+  community_story_submitted: "Secretaria",
+  community_story_awaiting_author: "Relatos da comunidade",
+  community_story_revision_requested: "Relatos da comunidade",
+  community_story_published: "Relatos da comunidade",
 };
 
 type PreferenceVisibility =
@@ -88,6 +92,10 @@ const NOTIFICATION_PREFERENCE_VISIBILITY: Record<
   registration_expired: "account",
   registration_inactive: "account",
   privacy_request_received: "privacy:read",
+  community_story_submitted: "admin",
+  community_story_awaiting_author: "account",
+  community_story_revision_requested: "account",
+  community_story_published: "account",
 };
 
 function defaults(): Values {
